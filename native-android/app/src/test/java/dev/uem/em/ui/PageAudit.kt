@@ -91,6 +91,8 @@ internal class PageAudit(private val w: World, private val dp: Float, like: Page
         return out.joinToString(" < ")
     }
 
+    private val MARKS = Regex("[WL?•]{1,6}")
+
     fun texts(n: SemanticsNode): List<AnnotatedString> = n.config.getOrNull(SemanticsProperties.Text).orEmpty()
 
     fun clean(s: String) = s.trim().removePrefix("🏆").trim().trimStart('★', ' ').trimEnd(' ', '›', '★', '·').trim()
@@ -184,7 +186,8 @@ internal class PageAudit(private val w: World, private val dp: Float, like: Page
             for (a in texts(n)) {
                 val s = clean(a.text)
                 if (tappable(n) || a.getLinkAnnotations(0, a.length).isNotEmpty()) continue
-                if (skip(s)) continue
+                // (The schedule's marks of a day, "WL" or "LL" for two results: a made-up player may be called that.)
+                if (skip(s) || MARKS.matches(s)) continue
                 val kind = names[s]
                 if (kind != null) {
                     if (s !in own) {

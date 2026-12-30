@@ -26,9 +26,13 @@ import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
 import kotlin.math.roundToInt
 
+/** The parts of the page (vm.openAt opens it at one). */
+internal val BUSINESS_TABS = listOf("Partners", "Identity", "Creators", "Venue and events")
+
 /** Sponsors, content creators, the venue and fan events of your organisation. */
 @Composable
 fun BusinessScreen(vm: GameVm, w: World) {
+    var part by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(UiDefaults.start(BUSINESS_TABS)) }
     val org = w.orgs.getOrNull(w.userOrg)
     if (org == null) { Card("Business") { EmptyNote("Spectator careers have no organisation to run.") }; return }
     var note by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
@@ -46,11 +50,12 @@ fun BusinessScreen(vm: GameVm, w: World) {
             ))
             note?.let { Text(it, color = Ui.gold, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)) }
         }
-        item { CommercialCard(vm, w, org) }
-        // Content creators.
     }) {
-        item { IdentityCard(vm,w,org) }
-        item {
+        item { Tabs(BUSINESS_TABS, part) { part = it } }
+        if (part == 0) item { CommercialCard(vm, w, org) }
+        if (part == 1) item { IdentityCard(vm,w,org) }
+        // Content creators.
+        if (part == 2) item {
             Card("Content creators", right = { Muted("${org.creators.size} of ${Business.maxCreators(org)}", 11) }) {
                 Note("Creators bring fans, reputation and revenue (ad share, sponsored segments, merchandise) for a monthly fee. Their audiences grow with your results. A bigger venue makes room for more.", 11)
                 if (org.creators.isEmpty()) EmptyNote("No creators signed yet.")
@@ -74,7 +79,7 @@ fun BusinessScreen(vm: GameVm, w: World) {
             }
         }
         // Venue.
-        item {
+        if (part == 3) item {
             Card("Venue") {
                 org.sponsors.firstOrNull { it.industry=="Naming rights" && it.untilSeason>=w.season }?.let { KV("Venue name",it.name) }
                 val v = Business.VENUES[org.venue]
@@ -94,7 +99,7 @@ fun BusinessScreen(vm: GameVm, w: World) {
             }
         }
         // Fan events.
-        item {
+        if (part == 3) item {
             Card("Fan events") {
                 Note("One event every two weeks. Players attend: a little tiring, good for morale. Revenue depends on your fans, reputation and the venue's capacity.", 11)
                 for (k in Business.EVENTS) {

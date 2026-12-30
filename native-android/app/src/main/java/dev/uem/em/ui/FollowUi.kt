@@ -45,6 +45,9 @@ object Follow {
 
     fun current(vm: GameVm, w: World): Int? = vm.tickerTeam.takeIf { it in choices(w) } ?: choices(w).firstOrNull()
 
+    /** The game of that club: what a page with a choice of games opens with. */
+    fun game(vm: GameVm, w: World): String = current(vm, w)?.let { w.teams[it].titleId }?.takeIf { it in w.titles } ?: w.titles.first()
+
     /** Recent results (newest last) and upcoming fixtures of a team. */
     fun schedule(w: World, team: Int): Pair<List<Fixture>, List<Fixture>> =
         lines(w, listOf(team), 4)[team]?.results.orEmpty().filter { it.day >= w.day - 120 }.reversed() to upcoming(w, 5, 45) { it == team }

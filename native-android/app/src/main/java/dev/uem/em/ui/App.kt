@@ -193,6 +193,7 @@ private fun Root(vm: GameVm, exit: () -> Unit) {
                         Screen.Schedule -> ScheduleScreen(vm, w)
                         Screen.Stats -> StatsScreen(vm, w)
                         Screen.Settings -> SettingsScreen(vm, w)
+                        Screen.New -> WhatsNewScreen(vm, w)
                         is Screen.Comp -> CompScreen(vm, w, s.id)
                         is Screen.Team -> TeamScreen(vm, w, s.id, s.tab)
                         is Screen.Org -> OrgScreen(vm, w, s.id)
@@ -370,6 +371,7 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     Screen.Schedule -> "Schedule"
     Screen.Stats -> "Stats hub"
     Screen.Settings -> "Settings"
+    Screen.New -> "What's new"
     // Short enough for the top bar: the game's short name, and a league's split as "S2".
     is Screen.Comp -> w.comps.getOrNull(s.id)?.let { c ->
         val t = dev.uem.em.titles.Catalogue.get(c.titleId)

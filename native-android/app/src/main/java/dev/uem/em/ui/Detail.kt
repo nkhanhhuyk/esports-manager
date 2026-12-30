@@ -54,6 +54,10 @@ object UiDefaults {
     var tab = 0
     /** The tab a page replaced in place (a league's year or split) passes to the next one; -1: none. */
     var keepTab = -1
+    /** The tab the page opened by [GameVm.openAt] starts with, once; null: its first. */
+    var open: String? = null
+    /** The first tab of a page with these tabs. */
+    fun start(tabs: List<String>): Int = tabs.indexOf(open ?: "").takeIf { it >= 0 }?.also { open = null } ?: tab.coerceIn(0, tabs.size - 1)
 }
 
 /** The seven colours of ratings, from the lowest band up: bright ones on the dark theme, deep ones on the light theme (at least 4 : 1 against a card in both). */

@@ -103,10 +103,11 @@ fun SquadScreen(vm: GameVm, w: World) {
     val teams = userTeams(w)
     if (teams.isEmpty()) { Card { Note("Your organisation has no active team.") }; return }
     var ti by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(0) }
-    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(UiDefaults.tab.coerceAtMost(SQUAD_TABS.size - 1)) }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(UiDefaults.start(SQUAD_TABS)) }
     val team = teams[ti.coerceIn(0, teams.size - 1)]
     val t = Catalogue.get(team.titleId)
     var pickSlot by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(-1) }
+    var training by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(SCRIM_PLAN) }
     Workspace(vm, "Team operations", "Squad management", listOf(Screen.Schedule, Screen.Market), .40f, summary = {
         if (teams.size > 1) item { Tabs(teamTabs(w, teams), ti) { ti = it } }
         item {
@@ -117,7 +118,6 @@ fun SquadScreen(vm: GameVm, w: World) {
             ))
         }
         if(arena) item { StartingFive(w,team) }
-        item { AcademyCard(vm, w, team) }
         item { LoanCard(vm, w, team) }
         if (dev.uem.em.mgmt.AmateurJobs.runs(w, team)) item { OpenTrialCard(vm, w, team) }
     }) {
@@ -128,13 +128,17 @@ fun SquadScreen(vm: GameVm, w: World) {
         if (tab == 3 && !Roles.can(w, "staff")) item { Card { Muted(Roles.denyReason(w, "staff"), 12) } }
         // Each tab's parts are items of the page's list: they stand under each other and are built when they come into view.
         when (tab) {
-            0 -> item { SquadLineup(vm, w, team, t) { if (coach && Roles.handles(w, "lineups")) pickSlot = it else vm.toast = if (!coach) Roles.denyReason(w, "tactics") else "Lineups are delegated to your head coach (Settings → Delegation)" } }
+            0 -> {
+                item { SquadLineup(vm, w, team, t) { if (coach && Roles.handles(w, "lineups")) pickSlot = it else vm.toast = if (!coach) Roles.denyReason(w, "tactics") else "Lineups are delegated to your head coach (Settings → Your job → Delegation)" } }
+                item { AcademyCard(vm, w, team) }
+            }
             1 -> item { Locked(!coach) { SquadTactics(vm, w, team, t) } }
             2 -> {
-                item { PracticeCard(vm, w, team, -1) }
-                item { Locked(!coach) { SquadTraining(vm, w, team) } }
-                teamScrims(vm, w, team, showTraining = false, locked = !coach)
-                item { Locked(!coach) { SquadProgress(vm, w, team, t) } }
+                item(key = "s-parts") { Tabs(SCRIM_PARTS + "Players", training) { training = it } }
+                if (training == SCRIM_PLAN) item { Locked(!coach) { SquadTraining(vm, w, team) } }
+                if (training == SCRIM_PARTS.size) item { Locked(!coach) { SquadProgress(vm, w, team, t) } }
+                teamScrims(vm, w, team, training, showTraining = false, locked = !coach)
+                if (training == SCRIM_PLAN) item { PracticeCard(vm, w, team, -1) }
             }
             3 -> item { SquadStaffPanel(vm, w, team) }
             else -> item { SquadContracts(vm, w, team) }
@@ -784,6 +788,9 @@ fun InboxScreen(vm: GameVm, w: World) {
     }
 }
 
+/** The parts of the finances (one page of twelve cards until 30 Dec 2026). */
+internal val FINANCE_TABS = listOf("Overview", "Planning", "Sponsors", "Facilities", "Accounts")
+
 @Composable
 fun FinancesScreen(vm: GameVm, w: World) {
     if (w.userOrg < 0) { Card { Note("Spectator mode: no club finances.") }; return }
@@ -792,6 +799,7 @@ fun FinancesScreen(vm: GameVm, w: World) {
     val prizes = org.ledger.filter { it.kind == "prize" }.sumOf { it.amount }
     val ledgerTable = rememberTableState(0)
     val ledger = remember(org.id, org.ledger.size, org.ledger.lastOrNull()) { org.ledger.asReversed().take(200) }
+    var part by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(UiDefaults.start(FINANCE_TABS)) }
     Workspace(vm, "Financial position", "Accounts and facilities", listOf(Screen.Business, Screen.Board), .43f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -807,113 +815,125 @@ fun FinancesScreen(vm: GameVm, w: World) {
             ))
         }
     }) {
-        item { FinancialPlanning(vm,w,org) }
-        item { CommercialCard(vm, w, org) }
-        item {
-            for ((label, map, col) in listOf(Triple("Revenue breakdown (projected month)", b.revenue, Ui.win), Triple("Expenditure breakdown (projected month)", b.expenses, Ui.loss))) {
-                val total = map.values.sum().coerceAtLeast(1.0)
-                Card(label, right = { Text(formatMoney(map.values.sum()), color = col, fontSize = 13.sp, fontWeight = FontWeight.Bold) }) {
-                    for ((k, v) in map.entries.sortedByDescending { it.value }) Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(k.replaceFirstChar { it.uppercase() }, color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(110.dp))
-                        Bar(v, total, col, Modifier.weight(1f))
-                        Text(formatMoney(v), color = Ui.text, fontSize = 12.sp, modifier = Modifier.width(72.dp).padding(start = 6.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        item { Tabs(FINANCE_TABS, part) { part = it } }
+        when (part) {
+            0 -> {
+                item {
+                    for ((label, map, col) in listOf(Triple("Revenue breakdown (projected month)", b.revenue, Ui.win), Triple("Expenditure breakdown (projected month)", b.expenses, Ui.loss))) {
+                        val total = map.values.sum().coerceAtLeast(1.0)
+                        Card(label, right = { Text(formatMoney(map.values.sum()), color = col, fontSize = 13.sp, fontWeight = FontWeight.Bold) }) {
+                            for ((k, v) in map.entries.sortedByDescending { it.value }) Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(k.replaceFirstChar { it.uppercase() }, color = Ui.muted, fontSize = 12.sp, modifier = Modifier.width(110.dp))
+                                Bar(v, total, col, Modifier.weight(1f))
+                                Text(formatMoney(v), color = Ui.text, fontSize = 12.sp, modifier = Modifier.width(72.dp).padding(start = 6.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                            }
+                        }
                     }
                 }
-            }
-        }
-        item {
-            Card("Balance history") {
-                // (The months' ends, then today.)
-                val now = Dates.year(w.day) * 12 + Dates.month(w.day) + (Dates.dom(w.day) - 1) / 31f
-                val pts = org.months.map { (it.month.toFloat()) to (it.balance / 1000).toFloat() } + (maxOf(now, (org.months.lastOrNull()?.month ?: 0) + 0.1f) to (org.balance / 1000).toFloat())
-                val mn = pts.minOf { it.second }
-                val mx = pts.maxOf { it.second }
-                val pad = ((mx - mn) * 0.15f).coerceAtLeast(kotlin.math.abs(mx) * 0.05f + 1f)
-                val lo = mn - pad
-                val hi = mx + pad
-                LineChart(listOf(Series("Balance (thousands)", Ui.accent, pts)), lo, hi, { m -> "${(m.toInt() - 1) % 12 + 1}/${(m.toInt() - 1) / 12}" }, 160.dp)
-            }
-        }
-        item {
-            Card("Cash forecast (next 12 months)") {
-                var bal = org.balance
-                val net = b.income - b.costs
-                var shortfall: Int? = null
-                val startMonth = Dates.month(w.day)
-                for (i in 1..12) {
-                    val m = (startMonth - 1 + i) % 12 + 1
-                    val seasonOf = Dates.year(w.day) + (startMonth - 1 + i) / 12
-                    bal += Economy.forecastNet(w, org, net, i)
-                    if (bal < 0 && shortfall == null) shortfall = i
-                    if (i % 3 == 0 || (shortfall == i)) KV("Month $m/${seasonOf}", formatMoney(bal), if (bal >= 0) Ui.text else Ui.loss)
-                }
-                Muted(if (shortfall != null) "Shortfall projected in ${count(shortfall, "month")}: cut wages or sell players." else "No shortfall projected (sponsors that expire are removed from the forecast).", 11)
-            }
-        }
-        item {
-            Card("Divisions") {
-                for (tid in org.teams) {
-                    val tm = w.teams[tid]
-                    val pay = Economy.wages(w, tm)
-                    val st = tm.staffIds.sumOf { w.staff[it].salary }
-                    Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Team(tid)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TitleTag(tm.titleId)
-                        Column(Modifier.weight(1f)) { Text(tm.name, color = Ui.text, fontSize = 13.sp); Muted("players ${formatMoney(pay)} · staff ${formatMoney(st)} per season", 10) }
-                        Text(formatMoney((pay + st) / 12), color = Ui.loss, fontSize = 12.sp)
-                        Muted(" /mo", 10)
+                item {
+                    Card("Cash forecast (next 12 months)") {
+                        var bal = org.balance
+                        val net = b.income - b.costs
+                        var shortfall: Int? = null
+                        val startMonth = Dates.month(w.day)
+                        for (i in 1..12) {
+                            val m = (startMonth - 1 + i) % 12 + 1
+                            val seasonOf = Dates.year(w.day) + (startMonth - 1 + i) / 12
+                            bal += Economy.forecastNet(w, org, net, i)
+                            if (bal < 0 && shortfall == null) shortfall = i
+                            if (i % 3 == 0 || (shortfall == i)) KV("Month $m/${seasonOf}", formatMoney(bal), if (bal >= 0) Ui.text else Ui.loss)
+                        }
+                        Muted(if (shortfall != null) "Shortfall projected in ${count(shortfall, "month")}: cut wages or sell players." else "No shortfall projected (sponsors that expire are removed from the forecast).", 11)
                     }
                 }
-            }
-        }
-        item {
-            Card("Supporters") {
-                dev.uem.em.mgmt.Supporters.ensure(org)
-                Text("${(org.fans / 1000).roundToInt()}K fans", color = Ui.text, fontWeight = FontWeight.Bold)
-                dev.uem.em.mgmt.Supporters.SEGMENTS.forEachIndexed { i, n -> Muted("$n: ${formatMoney(org.fanSeg[i]).removePrefix("$")}", 13) }
-                Note("Core fans buy merchandise; casual fans follow results; local fans follow the league; international fans follow internationals.", 11)
-            }
-        }
-        item {
-            Card("Sponsors") {
-                for (s in org.sponsors) Muted("${s.name}: ${formatMoney(s.perMonth)}/month until ${s.untilSeason}", 13)
-                if (org.sponsors.isEmpty()) Note("Sponsors sign at the start of each month.")
-            }
-        }
-        item {
-            Card("Facilities") {
-                val names = listOf("Training centre (player growth)", "Analytics (match preparation)", "Academy (youth intake)")
-                names.forEachIndexed { i, n ->
-                    val lvl = org.facilities[i]
-                    val cost = (40000 * Math.pow(lvl + 1.0, 1.7) * (0.4 + dev.uem.em.data.GameData.economy(org.region)) / 1000).roundToInt() * 1000.0
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) { Text(n, color = Ui.text, fontSize = 13.sp); Muted("Level $lvl / 10") }
-                        if (lvl < 10 && Roles.can(w, "facilities")) Ghost("Upgrade ${formatMoney(cost)}") {
-                            if (org.balance < cost) vm.toast = "Not enough money" else { Economy.ledger(w, org, "facility", -cost, "$n level ${lvl + 1}"); org.facilities[i]++; vm.edit() }
+                item {
+                    Card("Balance history") {
+                        // (The months' ends, then today.)
+                        val now = Dates.year(w.day) * 12 + Dates.month(w.day) + (Dates.dom(w.day) - 1) / 31f
+                        val pts = org.months.map { (it.month.toFloat()) to (it.balance / 1000).toFloat() } + (maxOf(now, (org.months.lastOrNull()?.month ?: 0) + 0.1f) to (org.balance / 1000).toFloat())
+                        val mn = pts.minOf { it.second }
+                        val mx = pts.maxOf { it.second }
+                        val pad = ((mx - mn) * 0.15f).coerceAtLeast(kotlin.math.abs(mx) * 0.05f + 1f)
+                        val lo = mn - pad
+                        val hi = mx + pad
+                        LineChart(listOf(Series("Balance (thousands)", Ui.accent, pts)), lo, hi, { m -> "${(m.toInt() - 1) % 12 + 1}/${(m.toInt() - 1) / 12}" }, 160.dp)
+                    }
+                }
+                item {
+                    Card("Divisions") {
+                        for (tid in org.teams) {
+                            val tm = w.teams[tid]
+                            val pay = Economy.wages(w, tm)
+                            val st = tm.staffIds.sumOf { w.staff[it].salary }
+                            Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Team(tid)) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                TitleTag(tm.titleId)
+                                Column(Modifier.weight(1f)) { Text(tm.name, color = Ui.text, fontSize = 13.sp); Muted("players ${formatMoney(pay)} · staff ${formatMoney(st)} per season", 10) }
+                                Text(formatMoney((pay + st) / 12), color = Ui.loss, fontSize = 12.sp)
+                                Muted(" /mo", 10)
+                            }
                         }
                     }
                 }
             }
-        }
-        item {
-            Card("Months") {
-                val rows = org.months.asReversed()
-                Table(listOf(Col("Month", 70.dp, false), Col("Income", 80.dp), Col("Expenses", 80.dp), Col("Balance", 86.dp)), rows.size) { r, c ->
-                    val m = rows[r]
-                    when (c) {
-                        0 -> Num("${(m.month - 1) % 12 + 1}/${(m.month - 1) / 12}")
-                        1 -> Num(formatMoney(m.income), Ui.win)
-                        2 -> Num(formatMoney(m.expenses), Ui.loss)
-                        else -> Num(formatMoney(m.balance), bold = true)
+            1 -> item { FinancialPlanning(vm, w, org) }
+            2 -> {
+                item { CommercialCard(vm, w, org) }
+                item {
+                    Card("Sponsors") {
+                        for (s in org.sponsors) Muted("${s.name}: ${formatMoney(s.perMonth)}/month until ${s.untilSeason}", 13)
+                        if (org.sponsors.isEmpty()) Note("Sponsors sign at the start of each month.")
+                    }
+                }
+                item {
+                    Card("Supporters") {
+                        dev.uem.em.mgmt.Supporters.ensure(org)
+                        Text("${(org.fans / 1000).roundToInt()}K fans", color = Ui.text, fontWeight = FontWeight.Bold)
+                        dev.uem.em.mgmt.Supporters.SEGMENTS.forEachIndexed { i, n -> Muted("$n: ${formatMoney(org.fanSeg[i]).removePrefix("$")}", 13) }
+                        Note("Core fans buy merchandise; casual fans follow results; local fans follow the league; international fans follow internationals.", 11)
                     }
                 }
             }
+            3 -> {
+                item {
+                    Card("Facilities") {
+                        val names = listOf("Training centre (player growth)", "Analytics (match preparation)", "Academy (youth intake)")
+                        names.forEachIndexed { i, n ->
+                            val lvl = org.facilities[i]
+                            val cost = (40000 * Math.pow(lvl + 1.0, 1.7) * (0.4 + dev.uem.em.data.GameData.economy(org.region)) / 1000).roundToInt() * 1000.0
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) { Text(n, color = Ui.text, fontSize = 13.sp); Muted("Level $lvl / 10") }
+                                if (lvl < 10 && Roles.can(w, "facilities")) Ghost("Upgrade ${formatMoney(cost)}") {
+                                    if (org.balance < cost) vm.toast = "Not enough money" else { Economy.ledger(w, org, "facility", -cost, "$n level ${lvl + 1}"); org.facilities[i]++; vm.edit() }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            else -> {
+                item {
+                    Card("Months") {
+                        val rows = org.months.asReversed()
+                        Table(listOf(Col("Month", 70.dp, false), Col("Income", 80.dp), Col("Expenses", 80.dp), Col("Balance", 86.dp)), rows.size) { r, c ->
+                            val m = rows[r]
+                            when (c) {
+                                0 -> Num("${(m.month - 1) % 12 + 1}/${(m.month - 1) / 12}")
+                                1 -> Num(formatMoney(m.income), Ui.win)
+                                2 -> Num(formatMoney(m.expenses), Ui.loss)
+                                else -> Num(formatMoney(m.balance), bold = true)
+                            }
+                        }
+                    }
+                }
+                longTable("ledger", "Ledger", ledgerTable, ledger, listOf(
+                    SCol<dev.uem.em.model.LedgerLine>("Date", 64.dp, false, key = { it.day.toDouble() }) { l -> Muted(Dates.short(l.day), 11) },
+                    SCol("Type", 70.dp, false) { l -> Muted(l.kind, 11) },
+                    SCol("Amount", 76.dp, key = { it.amount }) { l -> Num(formatMoney(l.amount), if (l.amount >= 0) Ui.win else Ui.loss) },
+                    SCol("Note", 200.dp, false) { l -> Text(l.note, color = Ui.text, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2) },
+                ), key = { "${it.day}|${it.kind}|${it.amount}|${it.note}" })
+            }
         }
-        longTable("ledger", "Ledger", ledgerTable, ledger, listOf(
-            SCol<dev.uem.em.model.LedgerLine>("Date", 64.dp, false, key = { it.day.toDouble() }) { l -> Muted(Dates.short(l.day), 11) },
-            SCol("Type", 70.dp, false) { l -> Muted(l.kind, 11) },
-            SCol("Amount", 76.dp, key = { it.amount }) { l -> Num(formatMoney(l.amount), if (l.amount >= 0) Ui.win else Ui.loss) },
-            SCol("Note", 200.dp, false) { l -> Text(l.note, color = Ui.text, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2) },
-        ), key = { "${it.day}|${it.kind}|${it.amount}|${it.note}" })
+        item { Gap(16) }
     }
 }
 

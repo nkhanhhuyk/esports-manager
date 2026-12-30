@@ -53,28 +53,52 @@ fun CircuitsScreen(vm: GameVm, w: World) {
     val prospects = steadyReport(vm, w, "prospects|$titleId") { Circuits.prospects(w, titleId, 12) }
     Workspace(vm, "Development pathways", "Regional circuits", listOf(Screen.World, Screen.SoloQ), .4f, summary = {
         item {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) { Explain("How the circuits work") {
                 Note("Community clubs of unsigned players and university teams, with their own events. A roster place there is not a contract: professional teams can sign any of these players. Results are scouting evidence (with how much they say), not hidden ratings.", 11)
-            }
+            } }
         }
         item { Tabs(games.map { Catalogue.get(it).short }, g) { g = it } }
         if (w.teams.none { it.kind.isNotEmpty() }) item { Card { Note("The circuits start on the next day of the calendar.") } }
         item {
             val mine = w.orgs.getOrNull(w.userOrg)?.teams?.map { w.teams[it] }?.filter { it.titleId == titleId }.orEmpty()
-            if (mine.isNotEmpty()) Card("Your eligibility") {
+            if (mine.isNotEmpty()) Card("Your eligibility") { Explain("What your teams can enter") {
                 for (tm in mine) Muted("${tm.name}: " + when (tm.kind) {
                     "" -> "a professional team — not eligible for amateur or university events (contracted players). It can enter open qualifiers where the ruleset has them; sign circuit players from the Market or develop them in the academy."
                     Circuits.AMATEUR, Circuits.COUNTRY -> "an amateur club: its country's amateur league from February to June, the region's Community Cups and the Amateur Championship, whose champion can move up (see below)."
                     Circuits.COLLEGIATE -> "a university team: enters the university events of its region."
                     else -> "enters its circuit's events, whose champion can move up (see below)."
                 }, 11)
-            }
+            } }
         }
     }) {
+        item {
+            Card("Prospects from circuit results") {
+                if (prospects == null) Instructions(if (vm.sim != null) "The list updates when the simulation pauses." else "Reading the results…")
+                else if (prospects.isEmpty()) Note("No circuit results yet this season.", 11)
+                for ((p, e) in prospects.orEmpty()) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(p.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PlayerPic(p, 20.dp); HGap(6)
+                    Column(Modifier.weight(1f)) {
+                        LinkedText(p.handle + (if (p.teamId >= 0 && w.teams[p.teamId].kind.isEmpty()) " (signed: ${w.teams[p.teamId].short})" else ""), color = Ui.text, size = 12.sp, clubs = listOf(p.teamId), people = listOf(p.id))
+                        Muted("${t.role(p.mainRole).short} · age ${Dates.ageAt(p.birth, w.day)} · ${count(e.games, "game")} in ${count(e.events, "event")} · avg rating %.2f vs opposition Elo %.0f · confidence ${e.confidence}".format(e.rating, e.oppElo), 10)
+                    }
+                }
+            }
+        }
         items(regions) { l ->
             val clubs = Circuits.clubsOf(w, titleId, l)
             val up = Circuits.above(w, l)
-            Card("${l.short} region") {
+            // (Yours is open at first, or the leading one.)
+            val mine = w.orgs.getOrNull(w.userOrg)?.teams.orEmpty().filter { w.teams[it].titleId == titleId }.map { w.teams[it].leagueId }
+            var open by androidx.compose.runtime.saveable.rememberSaveable(titleId, l.id) { androidx.compose.runtime.mutableStateOf(if (regions.any { it.id in mine }) l.id in mine else l.id == regions.first().id) }
+            val on = events[l.id].orEmpty()
+            FoldCard(open, { open = !open }, "circuit:${l.short}", head = {
+                Column(Modifier.weight(1f)) {
+                    LinkedText("${l.short} region", color = Ui.text, size = 15.sp, weight = FontWeight.SemiBold)
+                    Muted(listOfNotNull(dev.uem.em.core.counted(clubs.size, "club"), on.filter { it.status == 1 }.let { r -> if (r.isEmpty()) null else "now ${r.joinToString { it.short }}" },
+                        on.filter { it.status == 0 && it.startDay >= w.day }.minByOrNull { it.startDay }?.let { "next ${it.short}, ${Dates.short(it.startDay)}" }).joinToString(" · "), 11)
+                }
+                HGap(8)
+            }) {
                 Muted(when {
                     up == null && dev.uem.em.comp.Formats.proRel(w, l) == false -> "${l.short} is closed: amateur clubs move up through open qualifiers where the game has them."
                     up == null -> "There is no league below ${l.short}: the Amateur Championship winner plays its last club for the place."
@@ -82,7 +106,7 @@ fun CircuitsScreen(vm: GameVm, w: World) {
                     else -> "The Amateur Championship winner moves up to ${up.name}; its lowest independent team drops to the amateur circuit."
                 }, 11)
                 Text("Events ${w.season}", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
-                for (c in events[l.id].orEmpty()) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(c.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                for (c in on) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Comp(c.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(c.name, color = Ui.accent, fontSize = 12.sp)
                         Muted("${Dates.short(c.startDay)} · ${Circuits.eligibilityText(c)}", 10)
@@ -95,19 +119,6 @@ fun CircuitsScreen(vm: GameVm, w: World) {
                     Text(tm.name, color = Ui.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
                     Muted(tm.kind, 10); HGap(8)
                     Text("${(pts[tm.id] ?: 0.0).toInt()}", color = Ui.gold, fontSize = 12.sp, modifier = Modifier.width(40.dp))
-                }
-            }
-        }
-        item {
-            Card("Prospects from circuit results") {
-                if (prospects == null) Instructions(if (vm.sim != null) "The list updates when the simulation pauses." else "Reading the results…")
-                else if (prospects.isEmpty()) Note("No circuit results yet this season.", 11)
-                for ((p, e) in prospects.orEmpty()) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(p.id)) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PlayerPic(p, 20.dp); HGap(6)
-                    Column(Modifier.weight(1f)) {
-                        LinkedText(p.handle + (if (p.teamId >= 0 && w.teams[p.teamId].kind.isEmpty()) " (signed: ${w.teams[p.teamId].short})" else ""), color = Ui.text, size = 12.sp, clubs = listOf(p.teamId), people = listOf(p.id))
-                        Muted("${t.role(p.mainRole).short} · age ${Dates.ageAt(p.birth, w.day)} · ${count(e.games, "game")} in ${count(e.events, "event")} · avg rating %.2f vs opposition Elo %.0f · confidence ${e.confidence}".format(e.rating, e.oppElo), 10)
-                    }
                 }
             }
         }

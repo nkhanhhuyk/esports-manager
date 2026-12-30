@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Next match, last result and waiting messages of the career (widget/CareerWidget.kt). It is redrawn when the career is saved, never by a clock. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="100dp"
+    android:minResizeHeight="40dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/widget_large"
+    android:previewLayout="@layout/widget_preview"
+    android:previewImage="@drawable/widget_ball"
+    android:description="@string/widget_text"
+    android:widgetCategory="home_screen" />

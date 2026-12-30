@@ -53,12 +53,12 @@ object Database {
     fun export(w: World, out: OutputStream, includeRetired: Boolean = false) {
         val readme = Xlsx.SheetOut("README", listOf("How to use this file"), { emit ->
             for (l in listOf(
-                "Edit any cell, then import the file in the game (Settings → Database editor). In Google Sheets: File → Import → Upload, edit, then File → Download → Microsoft Excel (.xlsx).",
+                "Edit any cell, then import the file in the game (Settings → Tools → Database editor). In Google Sheets: File → Import → Upload, edit, then File → Download → Microsoft Excel (.xlsx).",
                 "Rows are matched by id in this save. Applied to new games they are matched by 'match key' (game|original name): do not change ids or match keys.",
                 "Leave a cell empty to keep the current value. Columns marked (read only) are for reference.",
                 "Players: a row with an empty id is a new player (game, handle, nationality and main role are needed). Team = team id, or the team's exact name in that game; write 'free agent' to release a player.",
                 "Nationality: two-letter country code (KR, CN, US, PH, ...). Dates: YYYY-MM-DD. Roles: the game's role ids or names (see the Roles sheet). Attributes: 1 to 99.",
-                "Image url: a direct link to a picture (png, jpg, webp). The game downloads it when online (Settings → Download all pictures keeps it for good).",
+                "Image url: a direct link to a picture (png, jpg, webp). The game downloads it when online (Settings → Look → Pictures offline keeps it for good).",
                 "Competitions: a row with an empty id creates a new competition. Needed: game, name, start date, format (league, double-league, groups-se, groups-de, se, de, swiss-se), teams (team names separated by ';', or league:<league name>, or top:<competition id>:<count>). Optional: short name, prize pool, best of as 1/3/5, groups, advance per group, every season (Y/N), entry fee, image url. It is checked like the in-game competition editor.",
                 "Current ability is calculated from the attributes and role after import.",
             )) emit(listOf(l))

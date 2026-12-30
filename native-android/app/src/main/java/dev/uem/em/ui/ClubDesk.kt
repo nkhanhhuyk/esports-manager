@@ -74,6 +74,7 @@ internal fun ClubDesk(vm: GameVm, w: World, teams: List<Team>,
             }
         }
         item("resume") { ResumeLiveCard(vm,w) }
+        item("new") { WhatsNewCard(vm) }
         item("fixture") { MatchTicket(vm,w) }
         item("shortcuts") { QuickActions(vm,w) }
         if (w.covered.isNotEmpty()) item("covered") { CoveredHomeCard(vm,w) }

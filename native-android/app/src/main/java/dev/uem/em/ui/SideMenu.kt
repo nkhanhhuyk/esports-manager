@@ -161,7 +161,7 @@ fun SideMenu(vm: GameVm, w: World, content: @Composable (open: () -> Unit) -> Un
                 item("Teams", Icons.Rounded.AccountCircle, screen = Screen.Teams) { go(Screen.Teams) }
                 item("Players", Icons.Rounded.Face, screen = Screen.Players) { go(Screen.Players) }
                 item("Staff", Icons.Rounded.Person, "coaches, analysts, scouts", Screen.StaffDir) { go(Screen.StaffDir) }
-                item("Transfers", Icons.Rounded.Refresh, "moves, signings, contracts ended", Screen.Transfers) { go(Screen.Transfers) }
+                item("Transfers", Icons.Rounded.Refresh, "players, coaches, who is under pressure", Screen.Transfers) { go(Screen.Transfers) }
                 item("Stats hub", Icons.AutoMirrored.Rounded.List, screen = Screen.Stats) { go(Screen.Stats) }
                 item("Tier lists", Icons.Rounded.Star, screen = Screen.Tiers) { go(Screen.Tiers) }
                 item("Solo queue ladders", Icons.Rounded.Search, "ranks on every server; unsigned talent", Screen.SoloQ) { go(Screen.SoloQ) }
@@ -173,6 +173,7 @@ fun SideMenu(vm: GameVm, w: World, content: @Composable (open: () -> Unit) -> Un
                 item("Save now", Icons.Rounded.Done, "overwrites the current file") { close(); vm.save() }
                 item("Save as new file…", Icons.Rounded.Add, "keeps the current file") { close(); vm.saveAsOpen = true }
                 item("Load or manage saves", Icons.AutoMirrored.Rounded.ExitToApp, "all save files: load, rename, delete, import") { close(); vm.tab(Screen.Start) }
+                item("What's new", Icons.Rounded.Star, "what the last updates brought", Screen.New) { go(Screen.New) }
                 item("Settings", Icons.Rounded.Settings, "job, delegation, simulation speed, back-up/export, pictures", Screen.Settings) { go(Screen.Settings) }
                 item("Everything else…", Icons.AutoMirrored.Rounded.List, "libraries, circuits, rankings", Screen.More) { go(Screen.More) }
                 Box(Modifier.size(8.dp))

@@ -47,11 +47,8 @@ internal fun BrandOffers(vm: GameVm,w: World,org: Org) {
 
 @Composable
 internal fun FinancialPlanning(vm: GameVm,w: World,org: Org) {
-    var open by rememberSaveable(org.id) { mutableStateOf(false) }
     var tab by rememberSaveable(org.id) { mutableIntStateOf(0) }
     Card("Financial planning") {
-        Pill(if (open) "Close" else "Budgets, forecasts and valuation") { open=!open }
-        if (!open) return@Card
         Tabs(listOf("Allocate","Project","Values"),tab) { tab=it }
         when (tab) {
             0 -> {

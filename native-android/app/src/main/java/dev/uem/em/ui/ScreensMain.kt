@@ -753,6 +753,7 @@ fun HomeScreen(vm: GameVm, w: World) {
     LazyVerticalStaggeredGrid(columns = StaggeredGridCells.Adaptive(if (arena) 346.dp else 380.dp), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         item(key = "header", span = StaggeredGridItemSpan.FullLine) { ClubHeader(vm, w, org, teams) }
         item(key = "resume", span = StaggeredGridItemSpan.FullLine) { ResumeLiveCard(vm, w) }
+        item(key = "new", span = StaggeredGridItemSpan.FullLine) { WhatsNewCard(vm) }
         val panel = if (arena) StaggeredGridItemSpan.SingleLane else StaggeredGridItemSpan.FullLine
         if (!arena) if (widget(w,"guide")) item(key = "tips", span = panel) { TipCard(vm, w) }
         item(key = "next", span = panel) { NextMatchHero(vm, w) }
@@ -795,6 +796,7 @@ fun MoreScreen(vm: GameVm, w: World) {
             MoreEntry("Transfer planner", "Who is left on 1 January, your lineup then, and what a signing would change", Icons.Rounded.DateRange, Screen.Planner, Ui.accent),
             MoreEntry("Out on loan", "How much your loaned players play, month by month, and where else they could go", Icons.Rounded.Refresh, Screen.Loans(), Ui.win),
             MoreEntry("National team", "Coach a country beside your club: its squad, its style, its matches", Icons.Rounded.Place, Screen.National, Ui.accent2, nationalWaiting(w)),
+            MoreEntry("What's new", "What the last updates brought, with a button to each new thing", Icons.Rounded.Star, Screen.New, Ui.gold),
             MoreEntry("Settings", "Difficulty, autosave, pictures, your name", Icons.Rounded.Settings, Screen.Settings, Ui.muted),
         ),
         "Matches & events" to listOf(
@@ -809,7 +811,7 @@ fun MoreScreen(vm: GameVm, w: World) {
             MoreEntry("Teams", "All leagues and teams, team directory", Icons.Rounded.AccountCircle, Screen.Teams),
             MoreEntry("Players", "Search, filter and compare every player", Icons.Rounded.Face, Screen.Players, Ui.accent2),
             MoreEntry("Staff", "Every coach, analyst, scout and support staff member: clubs, ability, titles", Icons.Rounded.Person, Screen.StaffDir, Ui.win),
-            MoreEntry("Transfers", "Transfer history by game, year, split and league: moves, free agents signed, contracts ended", Icons.AutoMirrored.Rounded.ArrowForward, Screen.Transfers, Ui.accent2),
+            MoreEntry("Transfers", "Players and coaches on the move by game, year and league, and the head coaches under pressure", Icons.AutoMirrored.Rounded.ArrowForward, Screen.Transfers, Ui.accent2),
             MoreEntry("Stats hub", "Leaderboards, records, head-to-head, season preview & review", Icons.AutoMirrored.Rounded.List, Screen.Stats, Ui.gold),
             MoreEntry("World rankings", "Club and organisation rankings, countries and territories, from results", Icons.Rounded.Star, Screen.Rankings, Ui.gold),
             MoreEntry("Career centre", "Academies, qualification, transfers and history", Icons.Rounded.Place, Screen.Centre, Ui.accent),
@@ -913,4 +915,20 @@ fun SpeedSetting(vm: GameVm) {
     Instructions("Auto (recommended) uses half of the CPU cores and slows down by itself when the phone warms up: fewer cores and short rests between days, before the phone has to throttle. Full speed uses every core (fastest; slows down only when the phone is very hot). Cool uses two cores and rests after every day (slowest, coolest, easiest on the battery). The results are the same in every mode. A cooler phone also comes from Simulation detail: Fast.", 11)
     val modes = listOf("auto", "full", "cool")
     Tabs(listOf("Auto", "Full speed", "Cool"), modes.indexOf(mode).coerceAtLeast(0)) { mode = modes[it]; vm.setSpeedMode(mode) }
+}
+
+/** Whether a notification drops down when a simulation is over (SimNotice), and the way to the phone's page when Android keeps it back. */
+@Composable
+fun NoticeSetting() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var on by remember { mutableStateOf(dev.uem.em.SimNotice.wanted(ctx)) }
+    val blocked = remember(on) { on && dev.uem.em.SimNotice.blocked(ctx) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Tell me when a simulation is done", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Muted("A notification drops down when a run of more than a few seconds is over, also while you use another app: the date, how long it took, your teams' titles and results.", 11)
+        }
+        androidx.compose.material3.Switch(checked = on, onCheckedChange = { on = it; dev.uem.em.SimNotice.want(ctx, it) })
+    }
+    if (blocked) TextButton(onClick = { runCatching { ctx.startActivity(dev.uem.em.SimNotice.settings(ctx)) } }) { Text("Notifications are off for this app: switch them on", color = Ui.accent) }
 }

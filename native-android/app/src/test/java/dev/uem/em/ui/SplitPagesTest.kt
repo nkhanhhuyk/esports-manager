@@ -77,7 +77,9 @@ class SplitPagesTest {
         val covered = Spoilers.series(w)
         println("COVERED " + covered.joinToString { "${Dates.short(it.day)} ${w.teams[it.a].short} ${it.scoreA}-${it.scoreB} ${w.teams[it.b].short} (${w.comps[it.compId].short})" })
         assertTrue(covered.size >= 3 && covered.all { (it.a == rival.id || it.b == rival.id) && it.a != team.id && it.b != team.id })
-        assertEquals("every one of them, but for those against your club", w.fixtures.filter { it.done && (it.a == rival.id || it.b == rival.id) && it.a != team.id && it.b != team.id }.map { it.id }.toSet(), covered.map { it.id }.toSet())
+        // (Nothing stays covered over New Year: what the rival played at a cup in December is open by then.)
+        val since = Dates.day(Dates.year(w.day), 1, 1)
+        assertEquals("every one of them, but for those against your club", w.fixtures.filter { it.done && it.day >= since && (it.a == rival.id || it.b == rival.id) && it.a != team.id && it.b != team.id }.map { it.id }.toSet(), covered.map { it.id }.toSet())
         // (A round only a win leads to is not even listed before the one before it is seen.)
         val now = Spoilers.open(w, covered); println("COVERED of these can be looked at now: ${now.map { Dates.short(it.day) }}"); assertTrue(now.isNotEmpty() && covered.first() in now)
         val f = now.last(); val other = w.teams[if (f.a == rival.id) f.b else f.a]

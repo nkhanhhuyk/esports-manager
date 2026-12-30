@@ -181,6 +181,7 @@ fun SpectatorHome(vm: GameVm, w: World) {
             ))
         }
         item { ResumeLiveCard(vm, w) }
+        item(key = "new") { WhatsNewCard(vm) }
         if (w.covered.isNotEmpty()) item(key = "covered") { CoveredHomeCard(vm, w) }
     }) {
         if (today.isNotEmpty()) item {

@@ -89,7 +89,7 @@ fun TeamDevelopment(vm: GameVm, w: World, team: Team) {
     val org = team.orgId
     val ms = w.mentorships.filter { it.active && w.players[it.menteeId].teamId.let { t -> t >= 0 && w.teams[t].orgId == org } }
     Card("Mentorships (${ms.size})") {
-        if (ms.isEmpty()) Muted("None. Open a young player's page to pair them with a mentor${if (w.isUserTeam(team.id)) ", or delegate it (Settings → Delegation → Mentoring & youth)" else ""}.", 11)
+        if (ms.isEmpty()) Muted("None. Open a young player's page to pair them with a mentor${if (w.isUserTeam(team.id)) ", or delegate it (Settings → Your job → Delegation → Mentoring & youth)" else ""}.", 11)
         for (m in ms) Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(m.menteeId)) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             PlayerPic(w.players[m.menteeId], 20.dp); HGap(6)
             Column(Modifier.weight(1f)) {
@@ -124,7 +124,7 @@ fun AmbitionsCard(w: World, p: Player, knowledge: Int) {
         val region = dev.uem.em.mgmt.Preferences.region(p, favourite, dev.uem.em.mgmt.Ambitions.of(w, p))
         if (!p.retired && dev.uem.em.mgmt.CareerChoices.openToRotation(w,p)) Instructions("Open to a rotation role.")
         KV("Career priority", dev.uem.em.mgmt.Ambitions.LABEL.getValue(priorities.first().first))
-        KV("Preferred region", region)
+        KV("Preferred region", dev.uem.em.data.GameData.regionName(region))
         if (favourite != null) {
             TeamLink(w, favourite.id, label = "Favourite club · " + favourite.name, color = Ui.accent)
             dev.uem.em.mgmt.Preferences.familiar(w,p,favourite)?.let {

@@ -39,6 +39,17 @@ class MainActivity : ComponentActivity() {
         edgeToEdge(dark = true)
         vm.beforeSim = { askNotifications() }
         setContent { AppRoot(vm) { finish() } }
+        // (Android gives a rebuilt activity its first intent again: that tap was answered.)
+        if (savedInstanceState == null) fromWidget(intent)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); setIntent(intent); if (game) fromWidget(intent) }
+
+    /** A tap on the widget: its career, at the match or the messages that were tapped. */
+    private fun fromWidget(i: android.content.Intent?) {
+        val slot = i?.getStringExtra(dev.uem.em.widget.CareerWidget.SLOT)?.takeIf { it.isNotEmpty() } ?: return
+        vm.fromWidget(slot, i.getStringExtra(dev.uem.em.widget.CareerWidget.PAGE).orEmpty())
+        i.removeExtra(dev.uem.em.widget.CareerWidget.SLOT)
     }
 
     override fun onDestroy() {
@@ -71,6 +82,13 @@ class MainActivity : ComponentActivity() {
         else if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
     }
 
+    override fun onStart() {
+        super.onStart()
+        App.inFront = true
+        // Whoever opens the game sees that the simulation is over.
+        SimNotice.clear(this)
+    }
+
     override fun onResume() {
         super.onResume()
         // Settings → Performance log: frame times and the ten-second rows while the game is on screen.
@@ -84,6 +102,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        App.inFront = false
         // Leaving the app (screen off, another app, Home): remember the open save so the game reopens it if Android
         // ends the app in the background, and save progress (right away, or when a running simulation ends).
         if (game && vm.world != null) {
@@ -92,6 +111,7 @@ class MainActivity : ComponentActivity() {
             // long run is not lost if Android ends the app later) and again when it ends.
             if (vm.busy == null && vm.sim == null) { if (vm.unsaved) vm.save(silent = true) }
             else { vm.saveWhenIdle = true; if (vm.sim != null) vm.save(silent = true) }
+            if (vm.busy == null && vm.sim == null) vm.refreshWidget(always = true)
         }
     }
 }

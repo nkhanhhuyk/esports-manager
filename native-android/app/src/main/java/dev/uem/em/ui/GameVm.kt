@@ -73,6 +73,8 @@ sealed class Screen {
     data object Schedule : Screen()
     data object Stats : Screen()
     data object Settings : Screen()
+    /** What an update brought. */
+    data object New : Screen()
     data class Comp(val id: Int) : Screen()
     /** A news story (index in World.news). */
     data class NewsArticle(val index: Int) : Screen()
@@ -284,6 +286,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         dev.uem.em.game.Advance.speedMode = prefs.getString("speed", "auto") ?: "auto"
         runCatching { dev.uem.em.PerfLog.init(app) }
         BoxStore.store = store.pages()
+        dev.uem.em.widget.CareerWidget.open = { if (sim == null && busy == null) refreshWidget() }
         viewModelScope.launch(Dispatchers.Default) {
             try {
                 while (holdInit) kotlinx.coroutines.delay(20)
@@ -295,7 +298,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                 startupError = e.stackTraceToString().take(4000)
                 CrashLog.write(e, "start-up")
             }
-            withContext(Dispatchers.Main) { ready = startupError == null; if (ready) resumeIfInterrupted() }
+            withContext(Dispatchers.Main) { ready = startupError == null; if (ready) { if (asked == null) resumeIfInterrupted(); answerWidget() } }
             // The first page has stood for a moment: this start did not fail (see StartGuard).
             kotlinx.coroutines.delay(4000)
             dev.uem.em.StartGuard.stands(getApplication())
@@ -346,6 +349,33 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         load(name)
     }
 
+    /** What a tap on the home screen's widget asked for: its career and a page of it (widget.CareerWidget.PAGE), until that career is open. */
+    private var asked: Pair<String, String>? = null
+    fun fromWidget(slotName: String, page: String) { asked = slotName to page; answerWidget() }
+    private fun answerWidget() {
+        val (name, page) = asked ?: return
+        val w = world
+        if (w == null) { if (ready && busy == null) { if (store.list().any { it.slot == name }) load(name) else asked = null }; return }
+        asked = null
+        // (Another career is open: it stays open, and the widget shows it from its next save on.)
+        if (slot != name) return
+        val match = page.removePrefix("match:").toIntOrNull()
+        if (page == "inbox") go(Screen.Inbox) else if (match != null && w.fixtures.getOrNull(match) != null) go(Screen.Match(match))
+    }
+
+    /**
+     * The widget says what the career says now: after every save, and when a career was opened. Nothing is read while no widget is placed, but for [always]
+     * (the game is left: a widget placed later has something to say at once).
+     */
+    fun refreshWidget(always: Boolean = false) {
+        val w = world ?: return; val app = getApplication<Application>()
+        if (!always && !dev.uem.em.widget.CareerWidget.placed(app)) return
+        val team = Follow.current(this, w)?.let { w.teams.getOrNull(it) }
+        val state = runCatching { dev.uem.em.widget.WidgetFacts.of(w, slot, team) }.getOrNull() ?: return
+        val url = team?.let { Pics.team(it) }
+        viewModelScope.launch(Dispatchers.IO) { dev.uem.em.widget.WidgetFacts.store(app, state, url) }
+    }
+
     val screen get() = stack.last()
     /**
      * One id per page on the back stack: each page keeps its own saved state under it (scroll position, tabs,
@@ -358,7 +388,9 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     val closedPages = mutableStateListOf<Long>()
 
     /** Opens a page. The page already on screen is not opened again (its own name in the header or a card). A name on a rebuilt amateur season's page opens the career's club or player (see [BookPages]). */
-    fun go(to: Screen) { val s = resolve(to) ?: return; if (stack.lastOrNull() == s) return; stack.add(s); stackIds.add(++pageSeq) }
+    fun go(to: Screen) { UiDefaults.open = null; val s = resolve(to) ?: return; if (stack.lastOrNull() == s) return; stack.add(s); stackIds.add(++pageSeq) }
+    /** A page with one of its tabs open: where a button elsewhere leads ([UiDefaults.start]). */
+    fun openAt(to: Screen, part: String) { go(to); UiDefaults.open = part }
     // Switching sections used to throw away the previous page. Keep navigation and saved UI keys only,
     // never a World or a composed page. Bound section history on phones used for very long sessions.
     private class Section(val screens: List<Screen>, val keys: List<Long>)
@@ -823,11 +855,13 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                     touch()
                     tab(if (w.userOrg >= 0 || w.spectator) Screen.Home else Screen.PickOrg)
                     rememberSession()
+                    answerWidget(); refreshWidget()
                     // The latest file was damaged or missing: say which copy opened (the inbox has the details).
                     if (generation>0) toast="Opened backup $generation in a separate career. The original is unchanged."
                     else store.lastLoad?.takeIf { it.slot == slotName && it.recovered }?.let { r -> unsaved = true; toast = "The latest save could not be read: opened the ${r.source}. Save to replace the damaged file." }
                 } catch (e: Exception) {
                     toast = "Could not load: ${e.message}"
+                    asked = null
                 } finally {
                     busy = null
                 }
@@ -901,6 +935,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     private fun saved(seq: Long) {
         autoRetries = 0
         if (changes == seq) unsavedState = false else scheduleAutosave()
+        refreshWidget()
     }
 
     enum class Span(val years: Int = 0) { DAY, NEXT_MATCH, WEEK, MONTH, SEASON_END, YEARS_2(2), YEARS_5(5), YEARS_10(10), WORLDS, INFINITE }
@@ -923,7 +958,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             val t0 = System.currentTimeMillis()
             withContext(Dispatchers.IO) { store.save(into, w) }
             savedForTest?.invoke(into, w.season, w.day)
-            if (sim == null) saved(seq) else unsavedState = changes != seq
+            if (sim == null) saved(seq) else { unsavedState = changes != seq; refreshWidget() }
             lastAutosaveDay = w.day
             if (!silent) toast = "Saved (${System.currentTimeMillis() - t0} ms)"
             true
@@ -951,6 +986,9 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         saveRequested = false
         // The file this run saves into, whatever is opened later.
         val runSlot = slot
+        // A notification drops down when it is over (SimNotice); the last one's is history.
+        val report = dev.uem.em.game.SimReport(w); val began = android.os.SystemClock.elapsedRealtime()
+        dev.uem.em.SimNotice.clear(getApplication())
         sim = SimState(label, 0, days ?: 0, endDay ?: 0)
         val app = getApplication<Application>()
         simJob = viewModelScope.launch {
@@ -1053,6 +1091,14 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             if (!runFailed && shouldSave) {
                 sim = SimState("Saving…", done, days ?: 0, endDay ?: 0)
                 if (!saveNow(w, into = runSlot)) runFailed = true
+            }
+            val took = android.os.SystemClock.elapsedRealtime() - began
+            if (!cancel.get() && dev.uem.em.SimNotice.due(app, took)) {
+                val title = if (runFailed) "The simulation stopped" else reason ?: if (forUser) "Match day: your team plays tomorrow" else dev.uem.em.game.SimReport.title(w)
+                val time = "${report.span(w)} in ${dev.uem.em.game.SimReport.took(took)}"
+                val lines = if (runFailed) listOf(toast ?: "Open the game to see why.") else
+                    listOf(if (reason == null && !forUser) time else "${Dates.format(w.day)} · $time") + withContext(Dispatchers.Default) { runCatching { report.lines(w) }.getOrDefault(emptyList()) }
+                dev.uem.em.SimNotice.show(app, title, lines)
             }
             sim = null
             touch()

@@ -7,6 +7,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.uem.em.mgmt.CareerBook
@@ -51,7 +52,7 @@ internal val topics = linkedMapOf(
 
 @Composable
 internal fun CareerCentre(vm: GameVm,w: World) {
-    var title by rememberSaveable { mutableStateOf(w.titles.first()) }
+    var title by rememberSaveable { mutableStateOf(Follow.game(vm, w)) }
     var topic by rememberSaveable { mutableStateOf(topics.keys.first()) }
     var year by rememberSaveable { mutableIntStateOf(w.season) }
     var club by rememberSaveable(title) { mutableIntStateOf(-1) }
@@ -103,8 +104,9 @@ internal fun CareerCentre(vm: GameVm,w: World) {
                     Pill("${start+1}–${minOf(start+25,report.size)} of ${report.size}") { page=0 }
                     if(start+25<report.size) Pill("Next") { page=start/25+1 }
                 } }
-                for (entry in report.drop(start).take(25)) item {
-                    Card(entry.label) {
+                for ((n, entry) in report.drop(start).take(25).withIndex()) item {
+                    if (entry.rows.isNotEmpty()) AcademyClass(vm, w, entry, n == 0)
+                    else Card(entry.label) {
                         if(entry.event>=0) CompLink(w,entry.event,color=Ui.gold,maxLines=3)
                         for (id in entry.teams) if(id>=0) TeamLink(w,id,color=Ui.accent,maxLines=2)
                         if(entry.players.isNotEmpty()) PlayerNames(w,entry.players,color=Ui.text)
@@ -140,6 +142,32 @@ internal fun CareerCentre(vm: GameVm,w: World) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** A year's intake at one academy: who came, what has become of them. */
+@Composable private fun AcademyClass(vm: GameVm, w: World, e: CareerBook.Entry, first: Boolean) {
+    var open by androidx.compose.runtime.saveable.rememberSaveable(e.label, e.teams.first()) { mutableStateOf(first) }
+    FoldCard(open, { open = !open }, "class:${e.teams.first()}", head = {
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) { Muted(e.label.substringBefore(" ·"), 12); HGap(6); TeamLink(w, e.teams.first(), color = Ui.accent, weight = FontWeight.SemiBold) }
+            Muted(e.text, 11)
+        }
+        HGap(8)
+    }) {
+        for (r in e.rows) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            val p = w.players[r.players.first()]
+            PlayerPic(p, 26.dp); HGap(8)
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PlayerLink(w, p.id, color = Ui.text, weight = FontWeight.SemiBold)
+                    if (r.teams.first() >= 0) { HGap(6); TeamLink(w, r.teams.first(), short = true, size = 11.sp, color = Ui.muted) }
+                }
+                Muted(r.text, 11)
+            }
+            HGap(6)
+            Muted(r.label, 11)
         }
     }
 }

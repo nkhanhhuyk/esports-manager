@@ -13,7 +13,9 @@ import kotlin.math.*
 class CareerBook(val w: World, val title: String, val year: Int, val club: Int = -1) {
     data class Entry(val label: String, val text: String, val players: List<Int> = emptyList(),
         val teams: List<Int> = emptyList(), val event: Int = -1, val fixture: Int = -1,
-        val trend: List<Double> = emptyList(), val staff: Int = -1)
+        val trend: List<Double> = emptyList(), val staff: Int = -1,
+        /** The parts of an entry that opens and closes: the players of an academy class. */
+        val rows: List<Entry> = emptyList())
     val t = Catalogue.get(title)
     val clubs by lazy { w.teams.filter { it.titleId == title && it.kind.isEmpty() && it.nationalOf.isEmpty() } }
     val competitions by lazy { w.comps.filter { it.titleId == title && it.season == year } }
@@ -68,15 +70,19 @@ class CareerBook(val w: World, val title: String, val year: Int, val club: Int =
         for ((i, item) in ranked.withIndex()) {
             val a = w.teams[item.key]
             val ps = groups.getValue(item.key)
-            result.add(Entry("#${i+1} · Intake $year","${item.value} of ${ps.size} played senior games · fees received ${formatMoney(ps.sumOf { sales(a,it) })}",teams=listOf(a.id)))
+            val rows = mutableListOf<Entry>(); val received = ps.sumOf { sales(a,it) }
             for (p in ps.sortedByDescending { it.ca }) {
                 val initial = p.career.firstOrNull { it.teamId==a.id && it.season==year }?.intakePotential ?: 0
                 val pa = Yearly.rows(p).firstOrNull { it.season == year }?.pa
                 val national = p.stats.filter { it.season >= year && w.teams.getOrNull(it.teamId)?.nationalOf?.isNotEmpty() == true }.sumOf { it.gp }
                 val status = when { p.retired -> "Retired"; p.loanFrom >= 0 -> "On loan"; p.teamId < 0 -> "Free agent"; senior(p) -> "Senior games"; else -> "Developing" }
                 val moves = p.career.filter { it.season >= year && it.type in listOf("promoted","loan","transferred","released","called up") }
-                result.add(Entry(status,"Intake potential ${initial.takeIf { it>0 }?.let { dev.uem.em.sim.Scale.text(it.toDouble()) } ?: "—"} · year-end ${pa?.let { dev.uem.em.sim.Scale.text(it.toDouble()) } ?: "—"} · ability ${dev.uem.em.sim.Scale.text(p.ca)} · ${dev.uem.em.core.counted(national, "national game")} · ${dev.uem.em.core.counted(Milestones.titles(w,p), "career title")} · fees ${formatMoney(sales(a,p))}\n"+moves.joinToString(" · ") { "${it.season} ${it.type}" },listOf(p.id),listOf(p.teamId)))
+                fun shown(v: Int) = dev.uem.em.sim.Scale.text(v.toDouble())
+                rows.add(Entry(status, listOfNotNull(initial.takeIf { it > 0 }?.let { "potential ${shown(it)} at intake" }, pa?.let { "${shown(it)} at the end of the year" }, "ability ${dev.uem.em.sim.Scale.text(p.ca)} now",
+                    national.takeIf { it > 0 }?.let { counted(it, "national game") }, Milestones.titles(w, p).takeIf { it > 0 }?.let { counted(it, "career title") }, sales(a, p).takeIf { it > 0 }?.let { "fees ${formatMoney(it)}" }).joinToString(" · ") +
+                    moves.joinToString("") { " · ${it.season} ${it.type}" }, listOf(p.id), listOf(p.teamId)))
             }
+            result.add(Entry("#${i+1} · Intake $year","${item.value} of ${ps.size} played senior games" + (if (received > 0) " · fees received ${formatMoney(received)}" else ""),teams=listOf(a.id),rows=rows))
         }
         return result
     }

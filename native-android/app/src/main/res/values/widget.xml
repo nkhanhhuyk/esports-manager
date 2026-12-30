@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Your career</string>
+    <string name="widget_text">Your next match, your last result and the messages that wait</string>
+    <string name="widget_none">Open the game to start</string>
+    <string name="widget_date">The day in your career</string>
+    <string name="widget_unread">Unread messages</string>
+    <string name="widget_next">Next match</string>
+    <string name="widget_next_info">Day, competition and length of the series</string>
+    <string name="widget_last">Last result</string>
+    <string name="widget_last_info">Day and competition</string>
+    <color name="widget_card">#FFFFFFFF</color>
+    <color name="widget_text">#FF12161F</color>
+    <color name="widget_muted">#FF5B6577</color>
+    <color name="widget_accent">#FF2F6FED</color>
+    <color name="widget_on_accent">#FFFFFFFF</color>
+    <color name="widget_win">#FF157A4C</color>
+    <color name="widget_loss">#FFC23B3B</color>
+    <color name="widget_line">#FFE3E8F0</color>
+    <dimen name="widget_radius">20dp</dimen>
+</resources>

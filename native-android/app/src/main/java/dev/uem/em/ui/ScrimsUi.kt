@@ -36,12 +36,25 @@ import dev.uem.em.titles.Catalogue
  * worked for it on this patch, and what its scrim partners like to pick.
  *
  * Each card and each scrim block is a single item of the page's list ([longCard]): a block shows thirty champion pictures.
- * [locked]: the practice plan can be looked at, not changed.
+ * [part]: one of [SCRIM_PARTS] (the page was twelve cards long until 30 Dec 2026). [locked]: the practice plan can be looked at, not changed.
  */
-internal fun LazyListScope.teamScrims(vm: GameVm, w: World, team: Team, showTraining: Boolean = true, locked: Boolean = false) {
+internal fun LazyListScope.teamScrims(vm: GameVm, w: World, team: Team, part: Int, showTraining: Boolean = true, locked: Boolean = false) {
     val t = Catalogue.get(team.titleId)
+    when (part) {
+        SCRIM_PLAN -> scrimPlan(w, team, showTraining)
+        SCRIM_GAMES -> scrimGames(vm, w, team, t, locked)
+        SCRIM_LESSONS -> scrimLessons(vm, w, team, t)
+    }
+}
+
+/** What the training part of a club's page is split into: the plan for the week, the practice games, and what they taught. */
+internal val SCRIM_PARTS = listOf("Plan", "Scrims", "Lessons")
+internal const val SCRIM_PLAN = 0
+internal const val SCRIM_GAMES = 1
+internal const val SCRIM_LESSONS = 2
+
+private fun LazyListScope.scrimPlan(w: World, team: Team, showTraining: Boolean) {
     val roster = team.roster.map { w.players[it] }
-    item(key = "s-plan") { Locked(locked) { PracticePlanner(vm, w, team) } }
     if (showTraining) item(key = "s-training") {
         Card("Training") {
             KV("Focus", Development.FOCUS_LABEL[team.focus] ?: team.focus)
@@ -56,9 +69,14 @@ internal fun LazyListScope.teamScrims(vm: GameVm, w: World, team: Team, showTrai
             }
         }
     }
+}
+
+/** The practice games: what they say beside the official ones, every block, and the clubs they were played against. */
+private fun LazyListScope.scrimGames(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.TitleDef, locked: Boolean) {
     val log = team.scrimLog.asReversed()
     // (Above the results: what they add up to beside the official games.)
     if (w.isUserTeam(team.id) || team.id in w.followed) item(key = "s-stage") { StageCheckCard(vm, w, team, locked) }
+    item(key = "s-plan") { Locked(locked) { PracticePlanner(vm, w, team) } }
     longCard("s-log", "Scrim results", log.size, { log.size - it }, right = { if (log.isNotEmpty()) Muted("${log.sumOf { it.won }}–${log.sumOf { it.lost }} in games", 11) }, head = {
         if (log.isEmpty()) Note("No scrims yet: blocks are played every week (a few after the season starts).", 11)
         else {
@@ -72,33 +90,59 @@ internal fun LazyListScope.teamScrims(vm: GameVm, w: World, team: Team, showTrai
             if (log.any { b -> b.styles.any { it.isNotEmpty() } }) Muted("A word in gold behind the picks: the strategy they tried that game instead of their usual one.", 10)
         }
     }) { i -> ScrimBlockRow(vm, w, t, log[i]) }
-    if (t.characters.isNotEmpty() && log.any { it.picks.isNotEmpty() }) item(key = "s-positions") {
-        Card("Practised by position") {
-            Muted("What each position played in these blocks, the most practised first.", 10)
-            for ((i, r) in t.lineupRoles.withIndex()) {
-                val n = LinkedHashMap<String, Int>()
-                for (b in log) for (g in b.picks) g.split(',').getOrNull(i)?.takeIf { it.isNotBlank() }?.let { n.merge(it, 1, Int::plus) }
-                if (n.isEmpty()) continue
-                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.width(64.dp)) {
-                        Text(r.short, color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        Muted("${n.size} tried", 10)
-                    }
-                    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
-                        for ((c, k) in n.entries.sortedByDescending { it.value }) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(30.dp)) {
-                            CharPic(c, t.charIndex[c]?.name ?: c, 24.dp)
-                            Text("×$k", color = Ui.muted, fontSize = 9.sp)
-                        }
-                    }
-                }
+    // What the team learned about the teams it scrimmed: their level and their habits (every partner of the blocks it remembers).
+    val partners = team.scrimLog.groupBy { it.opp }.entries.sortedByDescending { e -> e.value.maxOf { it.day } }
+    if (partners.isNotEmpty()) longCard("s-partners", "Scrim partners (scouting)", partners.size, { partners[it].key }, right = { Muted("${count(partners.size, "club")} in ${count(team.scrimLog.size, "block")}", 11) }, head = {
+        Note("Each partner's record against this team in practice and the picks it showed (picks are kept for your and followed teams).", 10)
+    }) { i ->
+        val (opp, blocks) = partners[i]
+        val won = blocks.sumOf { it.won }; val lost = blocks.sumOf { it.lost }
+        val their = HashMap<String, Int>()
+        for (bl in blocks) for (g in bl.oppPicks) for (c in g.split(',')) if (c.isNotBlank()) their[c] = (their[c] ?: 0) + 1
+        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                TeamChip(w, opp, vm, 16.dp)
+                Muted(if (won + lost == 0) "—" else if (won > lost * 1.5) "practice edge: this team" else if (lost > won * 1.5) "practice edge: ${w.teams[opp].short}" else "even in practice", 10, listOf(opp))
             }
+            Text("$won–$lost", color = if (won > lost) Ui.win else if (won < lost) Ui.loss else Ui.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(44.dp))
+            Row(Modifier.width(110.dp).horizontalScroll(rememberScrollState())) { for ((c, _) in their.entries.sortedByDescending { it.value }.take(4)) { CharPic(c, t.charIndex[c]?.name ?: c, 20.dp); HGap(1) } }
         }
     }
+}
+
+/** What the practice taught: the summary first, then picks, tiers, strategies, positions, and what the partners showed. */
+private fun LazyListScope.scrimLessons(vm: GameVm, w: World, team: Team, t: dev.uem.em.titles.TitleDef) {
+    val log = team.scrimLog.asReversed()
     val patch = Patch.of(w, t)
     val current = team.scrimPatch == patch.n
     val rows = team.scrimStats.scrims().entries.filter { current && it.value.g > 0 }
     val chars = rows.filter { !it.key.startsWith("map:") && !it.key.startsWith("style:") }.sortedWith(compareByDescending<Map.Entry<String, dev.uem.em.model.ScrimStat>> { Scrims.bonusOf(it.value) }.thenByDescending { it.value.g })
     val maps = rows.filter { it.key.startsWith("map:") }.sortedByDescending { Scrims.bonusOf(it.value) }
+    val styles = rows.filter { it.key.startsWith("style:") }.sortedByDescending { Scrims.bonusOf(it.value) }
+    val known = chars.filter { it.value.g >= 3 }
+    // Strengths, weaknesses and priorities read off the scrim record.
+    if (known.isNotEmpty() || maps.isNotEmpty() || styles.isNotEmpty()) item(key = "s-strengths") {
+        Card("Strengths, weaknesses and priorities") {
+            val pri = known.filter { Scrims.bonusOf(it.value) > 0.05 }.take(4)
+            val avoid = known.filter { Scrims.bonusOf(it.value) < -0.05 }.sortedBy { Scrims.bonusOf(it.value) }.take(4)
+            val testing = chars.filter { it.value.g < 3 }.take(6)
+            val strongMaps = maps.filter { it.value.g >= 2 && Scrims.bonusOf(it.value) > 0.05 }
+            val weakMaps = maps.filter { it.value.g >= 2 && Scrims.bonusOf(it.value) < -0.05 }
+            val bestStyle = styles.firstOrNull { it.value.g >= 4 }
+            @Composable fun picks(label: String, list: List<Map.Entry<String, dev.uem.em.model.ScrimStat>>) {
+                if (list.isEmpty()) return
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(92.dp))
+                    for ((k, _) in list) { CharPic(k, t.charIndex[k]?.name ?: k, 22.dp); HGap(2) }
+                }
+            }
+            if (t.characters.isNotEmpty()) { picks("Prioritise", pri); picks("Avoid", avoid); picks("Still testing", testing) }
+            if (strongMaps.isNotEmpty()) KV("Strong maps", strongMaps.joinToString { t.mapName(it.key.removePrefix("map:")) }, Ui.win)
+            if (weakMaps.isNotEmpty()) KV("Weak maps", weakMaps.joinToString { t.mapName(it.key.removePrefix("map:")) }, Ui.loss)
+            bestStyle?.let { KV("Best strategy", it.key.removePrefix("style:").ifBlank { "balanced" } + " (${it.value.w}–${it.value.g - it.value.w})") }
+            if (pri.isEmpty() && avoid.isEmpty() && strongMaps.isEmpty() && weakMaps.isEmpty() && bestStyle == null) Note("Not enough scrims on this patch to tell yet.", 11)
+        }
+    }
     item(key = "s-works") {
         Card("What works on this patch (scrims)") {
             if (chars.isEmpty() && maps.isEmpty()) { Note("Nothing tried on this patch yet.", 11); return@Card }
@@ -119,9 +163,7 @@ internal fun LazyListScope.teamScrims(vm: GameVm, w: World, team: Team, showTrai
             }
         }
     }
-    val styles = rows.filter { it.key.startsWith("style:") }.sortedByDescending { Scrims.bonusOf(it.value) }
     // The team's own tier list from scrims: what it learned works for it on this patch.
-    val known = chars.filter { it.value.g >= 3 }
     if (t.characters.isNotEmpty() && known.isNotEmpty()) item(key = "s-tiers") {
         Card("Scrim tier list (this patch)") {
             Note("Built from the team's own scrim games: the more a pick is tried, the surer the verdict. Untried picks stay off the list.", 10)
@@ -153,45 +195,26 @@ internal fun LazyListScope.teamScrims(vm: GameVm, w: World, team: Team, showTrai
             }
         }
     }
-    // Strengths, weaknesses and priorities read off the scrim record.
-    if (known.isNotEmpty() || maps.isNotEmpty() || styles.isNotEmpty()) item(key = "s-strengths") {
-        Card("Strengths, weaknesses and priorities") {
-            val pri = known.filter { Scrims.bonusOf(it.value) > 0.05 }.take(4)
-            val avoid = known.filter { Scrims.bonusOf(it.value) < -0.05 }.sortedBy { Scrims.bonusOf(it.value) }.take(4)
-            val testing = chars.filter { it.value.g < 3 }.take(6)
-            val strongMaps = maps.filter { it.value.g >= 2 && Scrims.bonusOf(it.value) > 0.05 }
-            val weakMaps = maps.filter { it.value.g >= 2 && Scrims.bonusOf(it.value) < -0.05 }
-            val bestStyle = styles.firstOrNull { it.value.g >= 4 }
-            @Composable fun picks(label: String, list: List<Map.Entry<String, dev.uem.em.model.ScrimStat>>) {
-                if (list.isEmpty()) return
-                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(92.dp))
-                    for ((k, _) in list) { CharPic(k, t.charIndex[k]?.name ?: k, 22.dp); HGap(2) }
+    if (t.characters.isNotEmpty() && log.any { it.picks.isNotEmpty() }) item(key = "s-positions") {
+        Card("Practised by position") {
+            Muted("What each position played in these blocks, the most practised first.", 10)
+            for ((i, r) in t.lineupRoles.withIndex()) {
+                val n = LinkedHashMap<String, Int>()
+                for (b in log) for (g in b.picks) g.split(',').getOrNull(i)?.takeIf { it.isNotBlank() }?.let { n.merge(it, 1, Int::plus) }
+                if (n.isEmpty()) continue
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.width(64.dp)) {
+                        Text(r.short, color = Ui.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Muted("${n.size} tried", 10)
+                    }
+                    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+                        for ((c, k) in n.entries.sortedByDescending { it.value }) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(30.dp)) {
+                            CharPic(c, t.charIndex[c]?.name ?: c, 24.dp)
+                            Text("×$k", color = Ui.muted, fontSize = 9.sp)
+                        }
+                    }
                 }
             }
-            if (t.characters.isNotEmpty()) { picks("Prioritise", pri); picks("Avoid", avoid); picks("Still testing", testing) }
-            if (strongMaps.isNotEmpty()) KV("Strong maps", strongMaps.joinToString { t.mapName(it.key.removePrefix("map:")) }, Ui.win)
-            if (weakMaps.isNotEmpty()) KV("Weak maps", weakMaps.joinToString { t.mapName(it.key.removePrefix("map:")) }, Ui.loss)
-            bestStyle?.let { KV("Best strategy", it.key.removePrefix("style:").ifBlank { "balanced" } + " (${it.value.w}–${it.value.g - it.value.w})") }
-            if (pri.isEmpty() && avoid.isEmpty() && strongMaps.isEmpty() && weakMaps.isEmpty() && bestStyle == null) Note("Not enough scrims on this patch to tell yet.", 11)
-        }
-    }
-    // What the team learned about the teams it scrimmed: their level and their habits (every partner of the blocks it remembers).
-    val partners = team.scrimLog.groupBy { it.opp }.entries.sortedByDescending { e -> e.value.maxOf { it.day } }
-    if (partners.isNotEmpty()) longCard("s-partners", "Scrim partners (scouting)", partners.size, { partners[it].key }, right = { Muted("${count(partners.size, "club")} in ${count(team.scrimLog.size, "block")}", 11) }, head = {
-        Note("Each partner's record against this team in practice and the picks it showed (picks are kept for your and followed teams).", 10)
-    }) { i ->
-        val (opp, blocks) = partners[i]
-        val won = blocks.sumOf { it.won }; val lost = blocks.sumOf { it.lost }
-        val their = HashMap<String, Int>()
-        for (bl in blocks) for (g in bl.oppPicks) for (c in g.split(',')) if (c.isNotBlank()) their[c] = (their[c] ?: 0) + 1
-        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                TeamChip(w, opp, vm, 16.dp)
-                Muted(if (won + lost == 0) "—" else if (won > lost * 1.5) "practice edge: this team" else if (lost > won * 1.5) "practice edge: ${w.teams[opp].short}" else "even in practice", 10, listOf(opp))
-            }
-            Text("$won–$lost", color = if (won > lost) Ui.win else if (won < lost) Ui.loss else Ui.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(44.dp))
-            Row(Modifier.width(110.dp).horizontalScroll(rememberScrollState())) { for ((c, _) in their.entries.sortedByDescending { it.value }.take(4)) { CharPic(c, t.charIndex[c]?.name ?: c, 20.dp); HGap(1) } }
         }
     }
     val seen = Scrims.seen(w, team)
