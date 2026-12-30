@@ -203,7 +203,7 @@ object Academies {
     const val MAX_AGE = 21
     fun canSign(w: World, p: Player): Boolean {
         val age = dev.uem.em.core.Dates.ageAt(p.birth, w.day)
-        return age <= MAX_AGE || (p.amateur && age <= 23)
+        return p.preContractTeam < 0 && (age <= MAX_AGE || (p.amateur && age <= 23))
     }
 
     /** What an academy's scouts see in a ladder player: potential first, then ability, then the ladder rating. */

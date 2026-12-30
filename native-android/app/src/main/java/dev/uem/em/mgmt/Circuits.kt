@@ -791,9 +791,9 @@ object Circuits {
     private fun inRegion(t: Team, l: dev.uem.em.model.League) = t.region == l.region || t.region in dev.uem.em.data.GameData.expand(l.region) || l.region in dev.uem.em.data.GameData.expand(t.region)
 
     /** An amateur club goes up ([note]: how): it turns semi-professional (its players now sign contracts with it). */
-    private fun promote(w: World, champ: Team, lower: dev.uem.em.model.League, note: String) {
-        // Retired players (retirements are decided at the season's end, before seats are filled) are not signed.
-        champ.roster.removeAll { w.players[it].retired }
+    internal fun promote(w: World, champ: Team, lower: dev.uem.em.model.League, note: String) {
+        // Retired players (retirements are decided at the season's end, before seats are filled) are not signed, nor is anybody who has agreed to join another club.
+        champ.roster.removeAll { w.players[it].let { p -> p.retired || (p.teamId < 0 && p.preContractTeam >= 0 && p.preContractTeam != champ.id) } }
         champ.lineup = Lineups.auto(w, champ)
         champ.kind = ""
         champ.leagueId = lower.id; lower.teamIds.add(champ.id)

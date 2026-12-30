@@ -113,8 +113,11 @@ object Market {
         if (!renewal && !amateur && !later && !inWindow(w,team) && team.roster.size >= Catalogue.get(team.titleId).teamSize + 2) return Reply(false, "Outside a transfer window you can only sign free agents when your roster is short.")
         if (!renewal && org.balance < salary * 0.25) return Reply(false, "Not enough money for the signing.")
         if (terms.signing > org.balance) return Reply(false, "Not enough money for ${dev.uem.em.core.aOrAn(formatMoney(terms.signing))} signing bonus.")
-        SalaryCap.blocks(w, team, salary, if (renewal) p.salary else 0.0)?.let { return Reply(false, it) }
-        Imports.blocks(w, team, p)?.let { return Reply(false, it) }
+        if (later) Deals.limits(w, team, p, salary, w.season + 1)?.let { return Reply(false, it) }
+        else {
+            SalaryCap.blocks(w, team, salary, if (renewal) p.salary else 0.0)?.let { return Reply(false, it) }
+            Imports.blocks(w, team, p)?.let { return Reply(false, it) }
+        }
         val ask = asking(w, team, p) * (if (renewal) (1.0 + p.unhappy / 300) else 1.0)
         // The bonuses count as money for what the player wants (Clauses.extraPerSeason).
         if (!keen) Ambitions.refusal(w, p, team, salary + Clauses.extraPerSeason(salary, years, terms), renewal)?.let { return Reply(false, it) }
@@ -393,7 +396,7 @@ object Market {
      */
     fun firstSquad(w: World, team: Team, wages: Double, rng: Rng) {
         val t = Catalogue.get(team.titleId)
-        val free = w.players.filter { it.teamId < 0 && !it.retired && it.titleId == t.id && it.preContractTeam < 0 }.sortedByDescending { it.ca }
+        val free = w.players.filter { Deals.free(it) && it.titleId == t.id }.sortedByDescending { it.ca }
         var left = wages
         val roles = rng.shuffle(t.lineup.toMutableList())
         for ((i, role) in roles.withIndex()) {
@@ -428,14 +431,14 @@ object Market {
 
     /** Best available free agent for a position: main role first, then players who list it second ([fits]: the club's import limit, say). */
     fun bestForRole(w: World, titleId: String, role: String, exclude: Set<Int> = emptySet(), fits: (Player) -> Boolean = { true }): Player? {
-        val pool = w.players.asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == titleId && it.id !in exclude && fits(it) }
+        val pool = w.players.asSequence().filter { Deals.free(it) && it.titleId == titleId && it.id !in exclude && fits(it) }
         return pool.filter { it.mainRole == role }.maxByOrNull { it.ca } ?: pool.filter { it.roles.getOrNull(1) == role }.maxByOrNull { it.ca }
     }
 
     /** The best free agent of a game a club may sign under its import limit (any position). */
     private fun bestFitting(w: World, team: Team): Player? {
         val fits = Imports.fitter(w, team)
-        return w.players.asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == team.titleId && fits(it) }.maxByOrNull { it.ca }
+        return w.players.asSequence().filter { Deals.free(it) && it.titleId == team.titleId && fits(it) }.maxByOrNull { it.ca }
     }
 
     fun daily(w: World) = dailyParts(w).runAll()
@@ -598,7 +601,7 @@ object Market {
         // Only players the league's import limit allows (the whole roster counts, substitutes included).
         val fits = Imports.fitter(w, team)
         val people = at?.at(team.titleId, role) ?: w.players
-        val fa = people.asSequence().filter { it.teamId < 0 && !it.retired && it.titleId == team.titleId && it.mainRole == role && (!academy || dev.uem.em.core.Dates.ageAt(it.birth, w.day) <= 21) && fits(it) }
+        val fa = people.asSequence().filter { Deals.free(it) && it.titleId == team.titleId && it.mainRole == role && (!academy || dev.uem.em.core.Dates.ageAt(it.birth, w.day) <= 21) && fits(it) }
             .filter { better(it, if (short) -15.0 else UPGRADE) }.sortedByDescending { value(it) }.take(5).toList()
         // A full roster signs only when somebody can make room (see releasable).
         if (!short && fa.isNotEmpty() && team.roster.size >= t.teamSize + 3 && releasable(w, team) == null) return

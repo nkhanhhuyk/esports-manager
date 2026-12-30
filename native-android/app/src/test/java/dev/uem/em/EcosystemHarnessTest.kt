@@ -141,12 +141,19 @@ class EcosystemHarnessTest {
                 if (l.academy) continue
                 val departed = before - now; val arrived = now - before
                 val folded = departed.isNotEmpty() && departed.all { !w.teams[it].active } && arrived.isEmpty()
-                if (before.size != now.size && !reformed && !folded) fail("${l.short} (${l.titleId}) went from ${before.size} to ${now.size} clubs with no reform (out ${departed.map { w.teams[it].short }}, in ${arrived.map { w.teams[it].short }})")
+                // An organisation that starts a team may open a new place in a small second league, or take over the place of a club that sells it, one for one (mgmt.Expansion).
+                val opened = arrived.filter { "in a new place of ${l.name}" in w.teams[it].dataNote }.toSet()
+                val buyers = arrived.filter { "place in ${l.name}, with players and staff" in w.teams[it].dataNote }.toSet()
+                val sellers = departed.filter { "It sold its place in ${l.name} to " in w.teams[it].dataNote }.toSet()
+                val gone = departed - sellers; val came = arrived - opened - buyers
+                val traded = buyers.size == sellers.size && gone.isEmpty() && came.isEmpty()
+                // (A new place makes the league one club bigger, whoever goes up and down in the same winter.)
+                if (before.size != now.size - opened.size && !reformed && !folded && !traded) fail("${l.short} (${l.titleId}) went from ${before.size} to ${now.size} clubs with no reform (out ${departed.map { w.teams[it].short }}, in ${arrived.map { w.teams[it].short + (if (it in opened) " in a new place" else if (it in buyers) " in a bought place" else "") }})")
                 // (A league with nothing below it plays its region's amateur champion for its last place, see mgmt.Circuits: the
                 // winner of that series comes in for the club it beat, and nobody else.)
-                val won = comps.any { it.promoLeague == lid && it.done && it.teamIds.size == 2 && arrived == setOf(it.placements.firstOrNull()) && departed == it.teamIds.toSet() - arrived }
+                val won = comps.any { it.promoLeague == lid && it.done && it.teamIds.size == 2 && came == setOf(it.placements.firstOrNull()) && gone == it.teamIds.toSet() - came }
                 if (won && l.tier == 1 && proRelAt[lid] == false) seriesWon++
-                if (l.tier == 1 && proRelAt[lid] == false && !won && before != now && !reformed && !folded &&
+                if (l.tier == 1 && proRelAt[lid] == false && !won && before != now && !reformed && !folded && !traded &&
                     reforms.none { it.kind == "prorel" && w.leagues[lid].titleId == l.titleId }) fail("franchised ${l.short} changed members without a reform: out ${(before - now).map { w.teams[it].short }}, in ${(now - before).map { w.teams[it].short }}")
             }
             // Balance: upsets (winner below the loser on Elo at the start of the season), champions.

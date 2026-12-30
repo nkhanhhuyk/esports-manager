@@ -4,6 +4,7 @@ import dev.uem.em.comp.Season
 import dev.uem.em.core.Dates
 import dev.uem.em.core.Rng
 import dev.uem.em.core.clamp
+import dev.uem.em.core.counted
 import dev.uem.em.core.formatMoney
 import dev.uem.em.core.whose
 import dev.uem.em.model.CareerEntry
@@ -144,8 +145,7 @@ object Deals {
         full(w, team)?.let { return Market.Reply(false, it) }
         val ask = Market.asking(w, team, p) * 1.05
         if (Clauses.ratio(w, p, team, salary, years, ask, terms) < 1.0) return Market.Reply(false, "${p.handle} wants about ${formatMoney(ask)} to commit now.")
-        SalaryCap.blocks(w, team, salary)?.let { return Market.Reply(false, it) }
-        Imports.blocks(w, team, p)?.let { return Market.Reply(false, it) }
+        limits(w, team, p, salary, w.season + 1)?.let { return Market.Reply(false, it) }
         agree(p, team, salary, years, terms)
         return Market.Reply(true, "${p.handle} agrees to join ${team.name} on 1 January, until the end of ${w.season + years}.")
     }
@@ -168,6 +168,37 @@ object Deals {
             else "${team.name} already have ${stay + back + coming.size} players for ${w.season + 1} (maximum ${maxRoster(team.titleId)}" + (if (coming.isEmpty()) ")." else ", ${coming.joinToString { it.handle }} among them).")
     }
 
+    /** A free agent: no club, and nobody they have promised to come to on 1 January. */
+    fun free(p: Player): Boolean = p.teamId < 0 && !p.retired && p.preContractTeam < 0
+
+    /** The players a club has in [season] as things stand: contracts that go on, and before the season begins also who comes back from a loan or has agreed to come. */
+    private fun squadOf(w: World, team: Team, season: Int): List<Player> {
+        val stay = team.roster.map { w.players[it] }.filter { !it.retired && it.teamId == team.id && it.loanFrom < 0 && it.contractEnd >= season }
+        return if (season == w.season) stay else stay + w.players.filter { !it.retired && ((it.loanFrom == team.id && it.contractEnd >= season) || it.preContractTeam == team.id) }
+    }
+
+    /**
+     * Why [p] cannot come on 1 January of [season] at [salary] under the league's hard cap or its import limit (null: they can). Only who is there then counts, not
+     * the players whose contracts end the evening before. When the agreement is carried out, it is kept if it fitted the rules it was made under: like every
+     * contract signed before a new cap, and a club over a new import limit has its season of grace (until 30 Dec 2026 a cap decided for the new season undid it).
+     */
+    internal fun limits(w: World, team: Team, p: Player, salary: Double, season: Int): String? {
+        if (team.leagueId < 0 || team.nationalOf.isNotEmpty() || team.kind.isNotEmpty()) return null
+        val others = squadOf(w, team, season).filter { it.id != p.id }
+        val now = SalaryCap.rules(w, team.leagueId, season) ?: SalaryCap.current(w, team)
+        val then = if (season == w.season) SalaryCap.rules(w, team.leagueId, season - 1) ?: now else now
+        val lg = w.leagues.getOrNull(team.leagueId)?.short ?: "The league"
+        if (now?.cap == SalaryCap.HARD && then?.cap == SalaryCap.HARD && now.capAmount > 0 && then.capAmount > 0) {
+            val cap = maxOf(now.capAmount, then.capAmount)
+            val wages = others.sumOf { if (it.teamId == team.id) it.salary else if (it.preContractTeam == team.id) it.preContractSalary else it.salary } + salary
+            if (wages > cap) return "$lg has a hard salary cap of ${formatMoney(cap)}: ${whose(team.name)} player wages for $season would be ${formatMoney(wages)}. Free up ${formatMoney(wages - cap)} first."
+        }
+        val a = now?.imports ?: Imports.cap(w, team); val b = then?.imports ?: a
+        if (a < 0 || b < 0 || !Imports.isImport(w, p, team)) return null
+        val limit = maxOf(a, b); val imports = others.count { Imports.isImport(w, it, team) }
+        return if (imports < limit) null else "$lg allows ${counted(limit, "import")} on a roster, substitutes included: ${team.name} already have $imports for $season. ${p.handle} would be an import there."
+    }
+
     fun executePreContracts(w: World) {
         for (p in w.players) {
             if (p.preContractTeam < 0) continue
@@ -177,7 +208,7 @@ object Deals {
                 p.retired || p.loanFrom >= 0 || !team.active || p.titleId != team.titleId -> "Player or team unavailable."
                 p.teamId >= 0 && p.contractEnd >= w.season -> "They are still under contract."
                 p.teamId == team.id || p.id in team.roster -> "They have already joined."
-                else -> SalaryCap.blocks(w, team, p.preContractSalary) ?: Imports.blocks(w, team, p)
+                else -> limits(w, team, p, p.preContractSalary, w.season)
             }
             if (why != null) {
                 if (w.isUserTeam(team.id)) w.inbox.add(Message(w.day, "Player affairs", "Pre-contract void: ${p.handle}", "${p.handle} cannot join: $why"))

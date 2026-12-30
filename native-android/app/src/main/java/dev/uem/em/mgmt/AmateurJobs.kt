@@ -110,7 +110,7 @@ object AmateurJobs {
      * play there already and take what the club can pay ([means]).
      */
     fun agreements(w: World, team: Team) {
-        val new = team.roster.map { w.players[it] }.filter { it.teamId < 0 && !it.retired }
+        val new = team.roster.map { w.players[it] }.filter { Deals.free(it) }
         if (new.isEmpty()) return
         val asked = new.associateWith { asking(w, team, it) }
         val left = means(w, team) - team.roster.sumOf { w.players[it].let { p -> if (p.teamId == team.id) p.salary else 0.0 } }

@@ -35,8 +35,11 @@ import org.junit.Test
  * of the transfer window, which closes the day before the league's split 1.
  */
 class SeasonTurnTest {
-    /** Everybody's players and staff. */
-    private fun rosters(w: World) = w.teams.filter { it.active && it.nationalOf.isEmpty() }.associate { it.name to (it.roster.sorted() to it.staffIds.sorted()) }
+    /** Everybody's players and staff. (An academy player called up for the cup matches of December, while somebody is injured, still belongs to the academy.) */
+    private fun rosters(w: World): Map<String, Pair<List<Int>, List<Int>>> {
+        val up = w.players.filter { it.callUpFrom >= 0 }.groupBy({ it.callUpFrom }, { it.id })
+        return w.teams.filter { it.active && it.nationalOf.isEmpty() }.associate { t -> t.name to ((t.roster.filter { w.players[it].callUpFrom < 0 } + up[t.id].orEmpty()).sorted() to t.staffIds.sorted()) }
+    }
 
     @Test
     fun everybodyStaysUntilNewYear() {

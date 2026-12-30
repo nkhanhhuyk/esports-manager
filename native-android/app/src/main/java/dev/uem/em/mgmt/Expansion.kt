@@ -80,6 +80,8 @@ object Expansion {
     private fun sells(w: World, t: Team, to: Org, x: Scene): Boolean {
         val s = w.orgs[t.orgId]
         if (!senior(t) || s.id == to.id || s.id == w.userOrg || s.id in x.owners || s.ownerOrg >= 0 || s.rep >= to.rep || s.teams.count { senior(w.teams[it]) } > 1) return false
+        // (Whoever has only just come up plays a season there first.)
+        if (t.history.none { it.leagueId == t.leagueId && it.compId < 0 }) return false
         if (PastPlaces.madeUp(w, t, x.keep)) return true
         return t.real && t.id !in x.keep && s.rep < to.rep * .7 && (s.distress > 0 || t.history.takeLast(2).let { h -> h.size == 2 && h.all { it.leagueId == t.leagueId && it.w * 2 < it.l } })
     }
