@@ -213,7 +213,7 @@ function castEffect(e,t,from,to){
   shard(0,0,0,r*.56,r*.21,c);ctx.restore();
  }else if(kind==='FIRE'){
   // A miss still flashes at the gun, but has no hit spark.
-  const offset=min(2.5,Math.hypot(u-x,v-y)*.055);
+  const offset=(amount||absorb)?0:min(8,Math.hypot(u-x,v-y)*.15);
   ctx.translate(-sin(angle)*offset,cos(angle)*offset);
   const front=clip(.36+dt*2.31),back=clip(dt*1.43);
   const line=[[lerp(x,u,back),lerp(y,v,back)],[lerp(x,u,front),lerp(y,v,front)]];
@@ -224,7 +224,7 @@ function castEffect(e,t,from,to){
   }
  }
  if((amount||absorb)&&(i<6)!==(j<6)&&dt>.15){
-  const hit=absorb&&!amount?'#81dcff':'#ffae55';
+  const hit=kind==='FIRE'&&e[13]?'#ffdf82':absorb&&!amount?'#81dcff':'#ffae55';
   spark(u,v,r*.58,hit,.76);
   for(let n=0;n<5;n++){
    const a=angle+n*tau/5+.23,d=r*(.21+.74*burst);

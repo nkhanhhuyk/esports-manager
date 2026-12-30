@@ -357,6 +357,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
         t >= end -> scene.outcome
         action == null -> if (tide) "Lane approach" else "Approach"
         else -> players[action.from].handle+"   /   "+action.name +
+            (if(action.shotLabel.isEmpty()) "" else " · "+action.shotLabel) +
             (if (action.lethal) "   ×   "+players[action.to].handle else "")
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Navy).testTag("playback")) {
@@ -674,7 +675,11 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     }
                     Small("Defence · $report",color=muted)
                     if(field.moves.isNotEmpty()) {
-                        if(m.score.version>=24) {
+                        if(m.score.version>=32 && vision<0) {
+                        val shots=scene.casts.filter { it.tick<=t && it.volley!=null && it.lethal }
+                        Small("Gun kills ${shots.size}   ·   Headshots ${shots.count { it.volley?.lastHead==true }}   ·   One-taps ${shots.count { it.volley?.oneTap==true }}",color=Color.White)
+                    }
+                    if(m.score.version>=24) {
                             Small("Footsteps and gunfire give a short bearing. The listener can hold that angle. Walls and smoke still block shots.",color=muted)
                             Small("Cover ally protects a vulnerable teammate. Trade follows a recent elimination. Set up, Flash entry and Smoke flank show linked abilities.",color=Color.White)
                         }
@@ -698,6 +703,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                     Small("Plant 1s   /   Fuse ${district.relayTicks(m.score.version)/4f}s   /   Defuse 1.5s",color=Color.White)
                 } else {
                     Heading(field.basin.title+" · River & jungle",20,Color.White)
+                    if(field.riverlands) Small("Flame buffs boost attacks. Blue buffs restore mana. An eye marks a ward. A crossed eye means a sweep has blocked its vision.",color=muted)
                     field.tideState?.let { s ->
                         Label("${if(s.night) "Night" else "Day"} · ${s.weather.title} · ${s.river.title}",col=Mint)
                         Small(s.weather.rule+" "+s.river.rule,color=Color.White)

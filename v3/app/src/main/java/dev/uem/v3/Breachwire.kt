@@ -12,7 +12,7 @@ enum class Entry(val title:String) {
 
 /** All sites are live. The defence receives short-lived contact reports and a public plant signal.
  * No defender route can read the opening call, the relay's location in transit or a hidden enemy. */
-internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=28) :
+internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=32) :
     Spatial(world,f,a,b,record,revision) {
     private val comms=revision>=24
     private val echo=IntArray(12) { -1 }
@@ -47,6 +47,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
     private val duels=revision>=12
     private val attacker=IntArray(12) { -1 }
     private val dangerUntil=IntArray(12)
+    private val lastOpponent=IntArray(12) { -1 }
     private val fired=IntArray(12)
     private val peek=IntArray(12)
     private val previous=IntArray(12)
@@ -116,6 +117,7 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         cloud.fill(-1)
         attacker.fill(-1)
         fired.fill(-1)
+        lastOpponent.fill(-1)
         peek.fill(0)
         angle.fill(-1)
         recentAngle.fill(-1)
@@ -1010,12 +1012,13 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             val d=sqrt(grid.clearDistance2(pos[p.id],pos[q.id])*1024.0).toInt()
             if (d>(model?.range ?: gun.range)) continue
             val n=if (gun==Gun.KNELL) 1 else min(p.resource,gun.burst)
-            p.resource-=n
+            if(revision<32) p.resource-=n
+            val kick=recoil[p.id]
             p.next=tick+(model?.interval ?: gun.interval)
             val moving=previous[p.id]!=pos[p.id]
             val handling=if (!modern) 0.0 else (proficiency[p.id]-5)*.006-recoil[p.id]*.008-
                 (if (moving) when(gun) { Gun.SURVEY->.19; Gun.TRESTLE->.08; else->.025 } else 0.0)
-            if (modern) recoil[p.id]=min(13,recoil[p.id]+n+(model?.recoil ?: 1))
+            if (modern && revision<32) recoil[p.id]=min(13,recoil[p.id]+n+(model?.recoil ?: 1))
             val fit=if (model==null) 0.0 else .005*model.accuracy-(if (moving) model.movement*.008 else 0.0)-
                 (if (slow[p.id]>tick) .08 else 0.0)
             val cross=squad && supportingAngle(p,q)
@@ -1035,13 +1038,52 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 else -> chance-(if (moving) .03 else 0.0)
             }
             var damage=0
-            repeat(if (gun==Gun.KNELL) gun.burst else n) { if (rng.chance(aim-it*.025)) damage+=(model?.damage ?: gun.damage) }
-            if (closeCombat && damage>0 && d<=96) damage+=damage/2
-            if (modern && gun!=Gun.SURVEY && d*2>gun.range)
-                damage-=damage*(2*d-gun.range)/(gun.range*if (gun==Gun.KNELL) 3 else 6)
-            if (model!=null && damage>0 && q.shield>0) {
-                damage+=model.piercing+if (disabled[p.id]<=tick) bonus(loads[p.id],Module.ENTRY) else 0
-                if (loads[q.id].suit==Rig.SPECIALIST) damage=max(1,damage-3)
+            var intercepted=0
+            var volley:BallisticReport?=null
+            if(revision>=32) {
+                val type=model?.type ?: Pattern.PISTOL
+                val shell=type==Pattern.SHOTGUN
+                val fresh=lastOpponent[p.id]!=q.id || tick-fired[p.id]>=(model?.interval ?: gun.interval)+2
+                lastOpponent[p.id]=q.id
+                var rounds=0
+                var hits=0
+                var heads=0
+                var lastHead=false
+                for(index in 0 until if(shell) gun.burst else n) {
+                    if(!shell || index==0) rounds++
+                    if(!rng.chance(aim-index*.025)) continue
+                    val head=rng.chance(Placement.headChance(type,p.skill.precision,proficiency[p.id],
+                        moving,preaim || p.scan>0,fresh,kick,index,d.toDouble()/(model?.range ?: gun.range)))
+                    val body=model?.damage ?: gun.damage
+                    var impact=if(head) Placement.headDamage(type,body) else if(d<=96) body+body/2 else body
+                    if(gun!=Gun.SURVEY && d*2>gun.range)
+                        impact-=impact*(2*d-gun.range)/(gun.range*if(shell) 3 else 6)
+                    if(model!=null && damage<q.shield && hits==0) {
+                        impact+=model.piercing+if(disabled[p.id]<=tick) bonus(loads[p.id],Module.ENTRY) else 0
+                        if(loads[q.id].suit==Rig.SPECIALIST) impact=max(1,impact-3)
+                    }
+                    val stopped=cover!!.block(pos[p.id],pos[q.id],q.id,impact)
+                    intercepted+=stopped
+                    if(stopped==impact) continue
+                    hits++
+                    lastHead=head
+                    if(head) heads++
+                    damage+=impact-stopped
+                    if(damage>=q.hp+q.shield) break
+                }
+                p.resource-=rounds
+                recoil[p.id]=min(13,kick+rounds+(model?.recoil ?: 1))
+                if(record) volley=BallisticReport(rounds,hits,heads,lastHead,
+                    fresh && !shell && rounds==1 && lastHead && damage>=q.hp+q.shield)
+            } else {
+                repeat(if (gun==Gun.KNELL) gun.burst else n) { if (rng.chance(aim-it*.025)) damage+=(model?.damage ?: gun.damage) }
+                if (closeCombat && damage>0 && d<=96) damage+=damage/2
+                if (modern && gun!=Gun.SURVEY && d*2>gun.range)
+                    damage-=damage*(2*d-gun.range)/(gun.range*if (gun==Gun.KNELL) 3 else 6)
+                if (model!=null && damage>0 && q.shield>0) {
+                    damage+=model.piercing+if (disabled[p.id]<=tick) bonus(loads[p.id],Module.ENTRY) else 0
+                    if (loads[q.id].suit==Rig.SPECIALIST) damage=max(1,damage-3)
+                }
             }
             if (duels) {
                 fired[p.id]=tick
@@ -1050,8 +1092,11 @@ internal class Breachwire(world: Universe,f: Fixture,a: Orders,b: Orders,record:
                 dangerUntil[q.id]=if (silence[q.id]>tick) 0 else tick+6
             }
             if(comms) sound(p,true)
-            val blocked=cover?.block(pos[p.id],pos[q.id],q.id,damage) ?: 0
-            hurt(p,q,damage-blocked,Effect.FIRE,model?.name ?: gun.title,intercepted=blocked)
+            if(revision<32) {
+                intercepted=cover?.block(pos[p.id],pos[q.id],q.id,damage) ?: 0
+                damage-=intercepted
+            }
+            hurt(p,q,damage,Effect.FIRE,model?.name ?: gun.title,intercepted=intercepted,volley=volley)
             if(comms && q.alive) requestCover(p,q)
             if (equipment && !q.alive) charge[p.id]=min(5,charge[p.id]+1)
         }

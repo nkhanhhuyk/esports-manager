@@ -267,7 +267,7 @@ function captionData(i,u,row,seen){
  const target=row?.targets.map(titleOf).join(' · ')||'';
  const action=tide?skill:seen?u[12]:'';
  const extra=!tide&&kind&&!['FIRE','RELOAD','DISARM','BOMB','PLANT'].includes(kind)?skill:'';
- const result=kind==='FIRE'&&!row.event[4]?(row.event[5]?'Blocked':'Miss'):'';
+ const result=kind==='FIRE'?(row.event[10]||(!row.event[4]?(row.event[5]?'Blocked':'Miss'):'')):'';
  return {i,u,name:titleOf(i),target,kind,aid:row?.aid,action,extra,status,result,seen};
 }
 function caption(info,x,y,w,h,portrait,full=true){
@@ -312,7 +312,7 @@ function caption(info,x,y,w,h,portrait,full=true){
    if(bomb)bombIcon(left+6,y+h*.756,ctx.fillStyle);
    ctx.fillText(secondary,left+(bomb?17:0),y+h*.756,room-(bomb?17:0));
   }else if(secondary&&desc){
-   const mark=info.result==='Miss'?'×':info.result==='Blocked'?'◇':status?(u[6]?'↻':'!'):'';
+   const mark=['ONE TAP','HEADSHOT','HEAD HIT'].includes(info.result)?'⊙':['MISS','Miss'].includes(info.result)?'×':info.result==='Blocked'?'◇':status?(u[6]?'↻':'!'):'';
    if(mark&&ctx.measureText(text).width<room-offset-12){ctx.fillStyle='#ffe5ab';ctx.fillText(mark,x+w-15,base,10)}
   }
  }
@@ -501,4 +501,35 @@ function nameplate({info,x,y,w,h}){
  }
  if(u[4]){ctx.fillStyle='#b3ecff';ctx.fillRect(left,base-1,len*min(1,u[4]/60),1.5)}
  ctx.restore();
+}
+
+// A team may see its own confirmed kills even though a casualty disappears
+// from the living vision mask on that tick. Never recover hidden coordinates.
+function finishingShot(f,t,follow=-1){
+ for(let n=D.events.length-1;n>=0;n--){
+  const e=D.events[n],age=t-e[0];
+  if(age<0||age>=4.4||!e[14]||!['ONE TAP','HEADSHOT'].includes(e[10]))continue;
+  if(follow>=0&&follow!==e[1])continue;
+  if(opts.vision>=0&&Math.floor(e[1]/6)!==opts.vision)continue;
+  return e;
+ }
+ return null;
+}
+function shotRibbon(f,t,follow=-1){
+ if(!opts.details)return;
+ const e=finishingShot(f,t,follow);
+ if(!e)return;
+ const y=bombInfo(f)?(taskBar(f,t,bombInfo(f))?56:37):7;
+ const line=opts.names?titleOf(e[1])+'  ›  '+titleOf(e[2]):e[9];
+ ctx.save();ctx.textBaseline='middle';ctx.textAlign='left';
+ ctx.font='bold 11px system-ui';
+ const w=min(sw-12,Math.ceil(ctx.measureText(line).width)+112),x=sw-w-6;
+ inset(x,y,w,24,'#0c1522ed',6);
+ const c=css(team[e[1]<6?0:1]);
+ inset(x+1,y+3,3,18,c,1.5);
+ const a=x+15,b=y+12;
+ ctx.strokeStyle='#ffce7b';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(a,b,5,0,tau);ctx.stroke();
+ ctx.fillStyle=ctx.strokeStyle;ctx.fillRect(a-1.5,b-1.5,3,3);
+ ctx.fillText(e[10],x+25,b,65);ctx.fillStyle='#f6f3eb';
+ ctx.fillText(line,x+96,b,max(1,w-102));ctx.restore();
 }

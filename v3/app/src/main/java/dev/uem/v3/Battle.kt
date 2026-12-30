@@ -16,7 +16,19 @@ internal fun Frame.weaponLabel(id:Int):String {
 
 data class Strike(val tick: Int, val from: Int, val to: Int, val type: Effect, val name: String,
                   val amount: Int, val absorbed: Int, val lethal: Boolean, val ultimate: Boolean = false, val origin: Int = -1, val impact: Int = -1,
-                  val intercepted:Int = 0)
+                  val intercepted:Int = 0, val volley:BallisticReport? = null) {
+    val shotLabel get()=when {
+        volley==null -> ""
+        volley.lastHead && lethal && volley.oneTap -> "ONE TAP"
+        volley.lastHead && lethal -> "HEADSHOT"
+        !lethal && volley.heads>0 -> "HEAD HIT"
+        volley.hits==0 && intercepted>0 -> "COVER"
+        volley.hits==0 -> "MISS"
+        else -> ""
+    }
+}
+// One frame can contain multiple rounds. Intercepted rounds do not count as hits.
+data class BallisticReport(val rounds:Int,val hits:Int,val heads:Int,val lastHead:Boolean,val oneTap:Boolean)
 data class Scene(val index: Int, val time: Int, val zone: Int, val attack: Int, val frames: List<Frame>,
                  val casts: List<Strike>, val goldA: Int, val goldB: Int, val outcome: String)
 

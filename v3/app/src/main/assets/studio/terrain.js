@@ -216,6 +216,14 @@ function ground(map,f){
     g.restore();
    }
   }
+  for(const p of f.p)if(p[1]===3){
+   const [x,z]=cell(p[3]),large=p[10],r=large?1.89:1.13;
+   const tint=large?(p[11]?'#e99750':'#72cde3'):'#baa06b';
+   oval(x,z,r+.19,r+.19,'#2e3a34');
+   oval(x,z,r,r,large?'#857560':'#766c52');
+   oval(x,z,r-.18,r-.18,large?'#393945':'#46483e');
+   for(let j=0;j<8;j++)oval(x+r*.90*sin(j*PI/4),z+r*.90*cos(j*PI/4),large?.32:.144,.082,tint,-j*PI/4);
+  }
   for(const p of f.p)if(p[1]===4){
    const [x,z]=cell(p[3]);oval(x,z,2.04,2.04,'#303a3d');oval(x,z,1.9,1.9,'#968365');
    oval(x,z,1.82,1.82,'#384657');oval(x,z,1.48,1.48,'#465d69');
@@ -432,7 +440,7 @@ function crystal(color,height,size,t){
  end();
 }
 function wildlife(seed,name,t,major){
- const size=major?1.09:.587,hue=[0x643875,0x934028,0x255958,0x41567b][seed%4];
+ const size=major?1.5:.781,hue=[0x643875,0x934028,0x255958,0x41567b][seed%4];
  const light=[0xe8a8fd,0xff853c,0x66e4bd,0x85d5ff][seed%4],breath=sin(seed+t*.37);
  joint(0,0,0,.021*breath,sin(seed)*.531,0,size);shade(1.938);
  piece('cuirass',hue,0,.717,-.026,1.053,1.64,1.026,PI/2);
@@ -460,4 +468,51 @@ function wildlife(seed,name,t,major){
   piece('brow',light,s*.19,.043,.353,.179,.054,.047,0,0,s*.353,sun);
  }
  enamel(light,0,.176,.314,.151,.287,.119);end();end();
+}
+
+// The flame keeper is a heavy, low-slung horned animal. The spring keeper
+// hovers over a fan of fins. The colours and shapes identify their rewards.
+function keeper(fire,t){
+ const wave=sin(t*.56),c=fire?0xff803a:0x4ed8fc,core=fire?0xffff9f:0xc7ffff;
+ const shell=fire?0x823a28:0x25618a,deep=fire?0x412735:0x192c4c;
+ const lift=fire?0:.28+.11*wave;
+ shade(2.46);ring(c,0,0,1.26);
+ joint(0,lift,0,.04*wave,fire?.68:-.52);
+ piece('cuirass',deep,0,.81,-.11,1.45,1.58,1.42,PI/2);
+ piece('plate',shell,0,1.15,-.19,1.48,.98,1.49);
+ for(const s of [-1,1]){
+  if(fire){
+   for(const d of [-1,1]){
+    const x=s*(d>0?.84:.59),z=d*.53;
+    bone(shell,[x,.89,z],[x,.14,z+.15],d>0?.65:.44,'greave');
+    piece('shoe',deep,x,.166,z+.2,.587,.325,.683);
+    piece('flute',brass,x,.46,z+.078,.656,.13,.646);
+   }
+   for(let i=0;i<3;i++){
+    piece('plate',shell,s*.757,1.04,.47-i*.407,.832,.843,.838,.22,0,s*-.23);
+    piece('quill',i===1?c:brass,.97*s,1.43,.47-i*.391,.36,.918,.395,-.35,0,s*-.49);
+   }
+  }else{
+   for(let j=0;j<4;j++){
+    const angle=-s*(1.08+j*.31+wave*.084);
+    piece('fin',j%2?shell:c,.91*s,1.04-j*.155,-.68+j*.26,.53,1.71-j*.094,.508,-.53,s*.22,angle);
+   }
+   piece('saber',core,.713*s,1.472,-.661,.195,1.698,.26,-.814,0,s*-.495);
+  }
+  piece('quill',brass,s*.406,1.434,.553,.237,1.076,.268,-.28,0,-.74*s);
+ }
+ joint(0,1.11+wave*.047,.72,.065);
+ piece('plate',shell,0,0,0,1.116,.904,.857);
+ piece('kite',deep,0,-.21,.338,.692,.67,.64,1.22);
+ for(const s of [-1,1]){
+  piece('brow',core,s*.213,.043,.39,.245,.11,.114,0,s*.2,.18*s,sun);
+  piece('quill',ivory,.35*s,-.142,.56,.118,.415,.121,fire?.61:2.82);
+ }
+ piece('gem',c,0,.311,.381,.294,.51,.257,.43,.13,.03,sun);
+ end();
+ for(let j=0;j<3;j++){
+  const dir=j*tau/3+t*.144;
+  piece('gem',j?c:core, .5*cos(dir),1.94+sin(dir)*.128,.5*sin(dir)-.21,.174,.519,.205,.31,dir,0,sun);
+ }
+ end();
 }

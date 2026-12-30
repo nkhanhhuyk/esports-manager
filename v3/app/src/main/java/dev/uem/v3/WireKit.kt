@@ -97,3 +97,31 @@ object Depot {
         return Load(best,style%4,armour,shield,nade,gadget)
     }
 }
+
+// Revision 32. This is conditional on a hit. A steady first shot has the best
+// placement. A pellet spread is one shell and never qualifies as a rifle tap.
+internal object Placement {
+    fun headChance(type:Pattern, precision:Int, proficiency:Int, moving:Boolean, linedUp:Boolean,
+                   fresh:Boolean, recoil:Int, index:Int, range:Double):Double {
+        val base=when(type) {
+            Pattern.BATTLE, Pattern.DMR -> .29
+            Pattern.ASSAULT -> .265
+            Pattern.PISTOL -> .235
+            Pattern.SNIPER -> .25
+            Pattern.SMG -> .145
+            Pattern.AUTO_PISTOL, Pattern.LMG -> .12
+            Pattern.SHOTGUN -> return (.065-.045*range).coerceIn(.015,.065)
+        }
+        return (base+(precision-65)*.0027+(proficiency-5)*.006+
+            (if(linedUp) .075 else 0.0)+(if(fresh && index==0) .08 else 0.0)-
+            (if(moving) .096 else 0.0)-.063*range-recoil*.008-index*.054).coerceIn(.035,.57)
+    }
+    fun headDamage(type:Pattern,body:Int)=when(type) {
+        Pattern.SNIPER, Pattern.DMR -> body*2
+        Pattern.BATTLE, Pattern.ASSAULT -> body*8
+        Pattern.LMG -> body*6
+        Pattern.SMG, Pattern.AUTO_PISTOL -> body*4
+        Pattern.PISTOL -> body*5
+        Pattern.SHOTGUN -> body*2
+    }
+}

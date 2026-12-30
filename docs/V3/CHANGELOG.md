@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Riverlands and weapon placement · 30 December 2026
+
+Standalone V3, Sundertide v33 and Breachwire v32. Moved camps into mirrored quadrants and both pits to the river, cut approach brush, distinguished keepers from packs, and showed real ward tiles and sweeps. Bullets now stop at a lethal hit, with weapon-specific head damage and recorded one-taps. Older revisions remain playable. Focused engine probes passed on all 16 districts and three basins. The first 19-test batch flagged an outdated pit capture and a wave shot origin after displacement. Rerunning those checks with revised fixtures and verifying the viewer. No APK or device testing.
+
 ## Character review and verification · 30 December 2026
 
 Standalone V3, code 3066a188. Painted faces, revised hair, armour, weapons and gear. Model → Next action plays recorded movement in both viewers. See docs/V3/PREVIEW.md for casts, firing, reloading and defusing. Godot tracks verified, focused JVM tests 17/17 and final host rerun 2/2. All eight exports unchanged. Offline viewer checks passed in two passes, including both games at four sizes. Face and motion families repeat and hand contact can clip. Next check close poses, performance and heat in WebView on the phone. No device test, full suite, APK or save changes.

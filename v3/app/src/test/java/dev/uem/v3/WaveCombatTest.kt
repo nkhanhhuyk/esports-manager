@@ -43,7 +43,18 @@ class WaveCombatTest {
                     hits++
                     lanes[wave.lane]++
                     assertEquals(shot.side,shot.attacker/6)
-                    assertEquals(shot.from,after.terrain.id(frames[k].units[shot.attacker]))
+                    // A later actor in the same tick can pull the shooter.
+                    // Reconstruct the exact displacement from the firing cell.
+                    val g=after.terrain
+                    var landing=shot.from
+                    for(e in m.scenes.first().casts) if(e.tick==k && e.type==Effect.HOOK &&
+                        e.to==shot.attacker && e.impact!=landing) {
+                        repeat(4) {
+                            if(g.d2(landing,e.origin)>2) landing=g.step(landing,e.origin)
+                        }
+                        assertEquals(e.impact,landing)
+                    }
+                    assertEquals(landing,g.id(frames[k].units[shot.attacker]))
                     assertTrue(after.terrain.clear(shot.from,shot.to))
                     if(shot.lastHit) finishes++
                     if(shot.melee) melee++ else ranged++

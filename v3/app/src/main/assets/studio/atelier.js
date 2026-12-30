@@ -49,6 +49,7 @@ function describePose(id,k,m,u){
  if(u[5])return 'Stunned';
  if(m.act){
   const e=tracks[id][k].act;
+  if(e[3]==='FIRE'&&e[11])return e[9]+' · '+(e[10]||e[11]+(e[11]===1?' round':' rounds'));
   return e[9]||({SLASH:'Melee attack',ARROW:'Ranged attack'}[m.act.type]||m.act.type);
  }
  if(m.pain>.1)return 'Hit';

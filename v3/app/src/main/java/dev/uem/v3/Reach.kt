@@ -31,10 +31,10 @@ internal object Reach {
 
 /** Scenery is cached by basin. Breaking the banks only adds legal cells,
  * so existing units, wards, waves and targets can never become trapped. */
-internal class Banks(val basin:Basin,val island:Boolean=false,val wide:Boolean=false) {
+internal class Banks(val basin:Basin,val island:Boolean=false,val wide:Boolean=false,val riverlands:Boolean=false) {
     private val w=if(wide) Island.W else if(island) Island27.W else Reach.W
     private val h=if(wide) Island.H else if(island) Island27.H else Reach.H
-    private val tiles=if(wide) Island.tiles(basin) else if(island) Island27.tiles(basin) else CharArray(Reach.W*Reach.H) { basin.grid.tile(Reach.source(it)) }.apply {
+    private val tiles=if(riverlands) Riverlands.tiles(basin) else if(wide) Island.tiles(basin) else if(island) Island27.tiles(basin) else CharArray(Reach.W*Reach.H) { basin.grid.tile(Reach.source(it)) }.apply {
         // Keep diagonals navigable at exact corners, also for the ranged line of sight.
         for(lane in Reach.roads) for(n in lane) {
             for(x in intArrayOf(n,n+1,n-1,n+Reach.W,n-Reach.W)) if(this[x]=='#') this[x]='.'
@@ -94,7 +94,7 @@ data class Warning(val source:Int,val cell:Int,val pattern:SurgePattern,val left
 data class TideState(val weather:Weather,val night:Boolean,val river:River,val broken:Boolean,
                      val lanes:List<WaveOrder>,val wards:List<Int>,val raids:List<Int>,
                      val warnings:List<Warning> = emptyList(), val steals:Int=0,
-                     val denied:Int=0,val spotted:Int=0,val ambushes:Int=0) {
+                     val denied:Int=0,val spotted:Int=0,val ambushes:Int=0,val expiresIn:List<Int> = emptyList()) {
     val wardRange get()=if(night && weather!=Weather.STARS) 9 else 25
     companion object {
         fun night(now:Int)=now%200>=112

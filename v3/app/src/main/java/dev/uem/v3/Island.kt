@@ -143,3 +143,53 @@ internal object Island {
         return out
     }
 }
+
+/** v33. Author one bank in playable grid coordinates. Opposing nests, cover
+ * and approaches are exact half-turns, including on the three basin variants.
+ * The lanes retain their v31 lengths and defence positions. */
+internal object Riverlands {
+    private val w=Island.W
+    private val h=Island.H
+    private fun at(x:Int,y:Int)=y*w+x
+    val northPit=at(20,18)
+    // Buff first, then the three lesser packs in that quadrant.
+    val nests=intArrayOf(at(16,28),at(13,20),at(21,25),at(13,34),
+        at(30,40),at(23,42),at(31,34),at(40,42))
+    fun tiles(b:Basin):CharArray {
+        val cells=Island.tiles(b)
+        fun paint(n:Int,c:Char) {
+            cells[n]=c
+            cells[Island.mirror(n)]=c
+        }
+        fun oval(x:Int,y:Int,rx:Int,ry:Int,c:Char) {
+            for(i in -rx..rx) for(j in -ry..ry)
+                if(i*i*ry*ry+j*j*rx*rx<=rx*rx*ry*ry) paint(at(x+i,y+j),c)
+        }
+        // Retain the island coast, replace the old upscaled interior. Close
+        // asymmetric seams at the shoreline before carving the paired trails.
+        for(n in cells.indices) {
+            val inside=n%w in 10..50 && n/w in 10..44
+            if(inside || cells[n]!='#') paint(n,'.')
+        }
+        // Eight clearings per half, separated by staggered ridges. No walls
+        // over roads, the pit centres, or the camp arrival cells.
+        for((x,y) in arrayOf(13 to 24,18 to 20,16 to 32,21 to 29,23 to 38,27 to 35,
+            34 to 38,35 to 43,43 to 39)) {
+            val long=when(b) { Basin.ESTUARY->2; Basin.CALDERA->3; Basin.SHOALS->if(x%2==0) 2 else 1 }
+            if((x+y)%2==1) oval(x,y,long,1,'#') else oval(x,y,1,long,'#')
+        }
+        for((x,y) in arrayOf(11 to 26,16 to 22,19 to 30,22 to 34,27 to 43,37 to 40,44 to 36))
+            oval(x,y,1,1,'*')
+        for(n in nests) oval(n%w,n/w,2,2,'.')
+        for(road in Island.roads) for(n in road) oval(n%w,n/w,1,1,'.')
+
+        // River centreline passes through the midpoint and both pits.
+        val width=when(b) { Basin.ESTUARY->27; Basin.CALDERA->22; Basin.SHOALS->19 }
+        for(x in 12..30) for(y in 9..30) if(abs(10*y-9*x)<=width) paint(at(x,y),'~')
+        oval(20,18,4,4,'~')
+        // Brush on both banks at each side-lane mouth and mid entrance.
+        // Leave an open channel down the middle and a dry path around each patch.
+        for((x,y) in arrayOf(14 to 15,17 to 12,24 to 24,27 to 21)) oval(x,y,1,1,'*')
+        return cells
+    }
+}

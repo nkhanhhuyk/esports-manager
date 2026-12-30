@@ -14,6 +14,7 @@ enum class Basin(val title:String,val pit:Int,val nests:IntArray,val art:Int,val
         Map.cell(14,16),Map.cell(9,18),Map.cell(17,15),Map.cell(19,17)),R.drawable.shoals,
         "Narrow ice bridges. Approach the close pits from brush or use the outer lanes.");
     internal val island27 by lazy { Banks(this,true) }
+    internal val riverlands by lazy { Banks(this,true,true,true) }
     internal val island by lazy { Banks(this,true,true) }
     internal val banks by lazy { Banks(this) }
     val grid get()=when(this) { ESTUARY->Map.tide; CALDERA->Map.caldera; SHOALS->Map.shoals }

@@ -4,7 +4,7 @@ import dev.uem.v3.Battlefield as Map
 import kotlin.math.*
 
 /** A single continuous battlefield. Chapters are seek points only, never combat resets. */
-internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=31) :
+internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record: Boolean,revision: Int=33) :
     Spatial(world,f,a,b,record,revision) {
     private val tides=revision>=23
     private val wide=revision>=21
@@ -128,7 +128,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         val mob=if (revision>=15) basin.inhabitant(it%8,f.week/3+f.year%4) else Creature.route[it%8]
         // Leave room between the river objective and the adjacent crab.
         // Preserve the old tile for recorded matches.
-        val spot=if(expanded) Island.lift(basin.nests[it%8]) else if(island) Island27.lift(basin.nests[it%8]) else if(wide) Reach.lift(basin.nests[it%8]) else if (revision>=15) basin.nests[it%8] else if (laning && it%8==7) landmark(21,16) else Creature.forest[it%8]
+        val spot=if(revision>=33) Riverlands.nests[it%8] else if(expanded) Island.lift(basin.nests[it%8]) else if(island) Island27.lift(basin.nests[it%8]) else if(wide) Reach.lift(basin.nests[it%8]) else if (revision>=15) basin.nests[it%8] else if (laning && it%8==7) landmark(21,16) else Creature.forest[it%8]
         Entity(Piece.CAMP,-1,4+it,if (it<8) spot else oppositeCell(spot),mob.life,mob)
     } else if (!wild) Array(2) { Entity(Piece.CAMP,-1,3,Map.camps[it],90) } else
         Array(8) {
@@ -136,7 +136,7 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             val home=Creature.nests[it%4]
             Entity(Piece.CAMP,-1,4+it,if (it<4) home else oppositeCell(home),creature.life,creature)
         }
-    private val boss=Entity(Piece.LEVIATHAN,-1,3,if(expanded) Island.lift(basin.pit) else if(island) Island27.lift(basin.pit) else if(wide) Reach.lift(basin.pit) else basin.pit,320).apply { hp=0; wake=60 }
+    private val boss=Entity(Piece.LEVIATHAN,-1,3,if(revision>=33) Riverlands.northPit else if(expanded) Island.lift(basin.pit) else if(island) Island27.lift(basin.pit) else if(wide) Reach.lift(basin.pit) else basin.pit,320).apply { hp=0; wake=60 }
     private val shoalStart=if (wild) rng.int(0,2) else 0
     private val pits=if (!wild) arrayOf(boss) else arrayOf(boss,
         Entity(Piece.LEVIATHAN,-1,south,oppositeCell(boss.cell),0))
@@ -335,9 +335,10 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         },money[0],money[1],0,vision,revival.map { max(0,it-now) },
         blessings=if (wild) List(12) { (if (ember[it]>now) 1 else 0) + (if (spring[it]>now) 2 else 0) } else emptyList(),
         draft=draft,basin=basin,visionRadius=if (revision>=15) units.map { sight(it) } else emptyList(),captures=if (wild) captures.toList() else emptyList(),
-        extended=island,expanded=expanded,tideState=weather?.let { TideState(it,night,river,broken,laneOrders.toList(),wards.toList(),raids.toList(),
+        extended=island,expanded=expanded,riverlands=revision>=33,tideState=weather?.let { TideState(it,night,river,broken,laneOrders.toList(),wards.toList(),raids.toList(),
             if(tides) fights.mapNotNull { it.cast } else emptyList(),steals,denied,
-            if(tides) swept.indices.fold(0) { bits,i -> if(swept[i]>now) bits or (1 shl i) else bits } else 0,ambushes) },
+            if(tides) swept.indices.fold(0) { bits,i -> if(swept[i]>now) bits or (1 shl i) else bits } else 0,ambushes,
+            wards.indices.map { if(wards[it]<0) 0 else max(0,expires[it]-now) }) },
         jobs=if (forest) decision.toList() else emptyList(),
         builds=kits.mapIndexed { i,k -> k.view(now,if (laning) farm[i] else -1) },scouts=if (siegeMode) List(2) { if (revealedUntil[it]>now) reveal[it] else -1 } else emptyList())
 
@@ -1387,6 +1388,26 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
         return false
     }
 
+    // Place from within three unobstructed tiles. Avoid stacking both
+    // allied wards on one crossing and favour brush overlooking the river.
+    private fun wardSite(at:Int,slot:Int):Int {
+        val ally=wards[slot xor 1]
+        var best=-1
+        var value=Int.MIN_VALUE
+        for(y in -3..3) for(x in -3..3) {
+            val d=x*x+y*y
+            if(d>9) continue
+            val n=at+y*grid.cols+x
+            if(n !in 0 until grid.cols*grid.rows || grid.d2(at,n)!=d || !grid.open(n) || !grid.clear(at,n) ||
+                ally>=0 && grid.d2(n,ally)<16 || n in wards || pits.any { grid.d2(n,it.cell)<6 }) continue
+            val riverDistance=abs(10*(n/grid.cols)-9*(n%grid.cols))
+            val score=(if(brush(n)) 65 else if(grid.tile(n)=='~') 20 else 0) -
+                riverDistance/3 + d - (if(units.any { it.alive && pos[it.id]==n }) 45 else 0)
+            if(score>value) { best=n; value=score }
+        }
+        return best
+    }
+
     // Support and Roamer trade two attacks for vision denial. Scanning itself
     // suppresses sight briefly. The original placement cooldown still applies.
     private fun sweep(p:UnitState):Boolean {
@@ -1464,8 +1485,10 @@ internal class Sundertide(world: Universe,f: Fixture,a: Orders,b: Orders,record:
             val at=pos[p.id]
             if(now>=expires[i]+16 && p.alive && !nearHome(at,s) &&
                 (grid.tile(at)=='~' || pits.any { grid.d2(it.cell,at)<=49 } || now%48==0)) {
+                val spot=if(revision>=33) wardSite(at,i) else at
+                if(spot<0) continue
                 wardHits[i]=0
-                wards[i]=at
+                wards[i]=spot
                 expires[i]=now+72
             }
         }

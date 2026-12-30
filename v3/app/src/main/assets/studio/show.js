@@ -12,6 +12,7 @@ function visible(x,z,margin=2){
 function sent(f,i){return opts.vision<0 || !!(f.vision[opts.vision]&(1<<i))}
 function signal(f,n){
  if(opts.vision<0)return true;
+ if(tide&&f.eyes?.some((key,i)=>Math.floor(i/2)===opts.vision&&key>=0&&D.sight[key].includes(n)))return true;
  const [x,z]=cell(n);
  return f.u.some((u,i)=>(i<6?0:1)===opts.vision&&u[2]>0&&
   (u[0]/32-x)**2+(u[1]/32-z)**2<=u[11]);
@@ -317,7 +318,8 @@ function nature(f,b,k,t){
   }
   if(hp<=0)continue;
   joint(x,0,z,0,0,0,kind===1||kind===6||kind===5?fortressSize(kind):1);
-  if(kind===3||kind===4)wildlife(title.charCodeAt(0),title,t,kind===4);
+  if(kind===3&&p[10])keeper(p[11],t);
+  else if(kind===3||kind===4)wildlife(title.charCodeAt(0),title,t,kind===4);
   else garrison(kind,team[s],t);
   end();
  }
@@ -329,12 +331,15 @@ function nature(f,b,k,t){
   fieldShield(owner<0?gold:team[owner<6?0:1]);end();
  }
  for(let i=0;i<f.wards.length;i++){
-  const n=f.wards[i];if(n<0||opts.vision>=0&&opts.vision!==Math.floor(i/2))continue;
-  const [x,z]=cell(n);piece('rod',brass,x,.295,z,.119,.58,.118);
+  const n=f.wards[i];if(!wardVisible(f,i))continue;
+  const [x,z]=cell(n);if(!visible(x,z))continue;
+  joint(x,0,z,0,0,0,1.57);
+  piece('rod',brass,0,.295,0,.119,.58,.118);
   const colour=team[Math.floor(i/2)];
-  piece('flute',iron,x,.473,z,.198,.237,.194);
-  piece('gem',colour,x,.681,z,.237,.328,.241,0,t*.12,0,sun);
-  for(const d of [-1,1])piece('quill',brass,x+.117*d,.656,z,.09,.295,.073,0,0,-.21*d);
+  piece('flute',iron,0,.473,0,.198,.237,.194);
+  piece('gem',colour,0,.681,0,.237,.328,.241,0,t*.12,0,sun);
+  for(const d of [-1,1])piece('quill',brass,.117*d,.656,0,.09,.295,.073,0,0,-.21*d);
+  end();
  }
  if(f.bomb==='DROPPED'&&signal(f,f.relay[1])){
   const [x,z]=cell(f.relay[1]);
@@ -398,7 +403,7 @@ function effects(f,t,k){
   if((i<6)===(j<6)&&!['HEAL','SHIELD','DASH','SURGE','DRONE','SMOKE','BOMB','BREACH','ICE'].includes(kind))continue;
   const scale=modelSize(),origin=actorsAt[i]||cell(n);
   const to=['SMOKE','FRAG','FLASH','BOMB','BREACH'].includes(kind)?cell(m):actorsAt[j]||cell(m);
-  const target=project(...to,scale*.88);
+  const target=project(...to,scale*(kind==='FIRE'&&e[13]?1.69:.88));
   if(kind==='DRONE'){
    const [a,b]=project(...to,scale*1.54),r=clip(px*.085,3,9);
    ctx.save();ctx.globalAlpha=opts.fx*clip(1-dt*.4);
@@ -509,9 +514,11 @@ function draw(time){
     const [x,y]=project(u[0]/32,u[1]/32);
     ctx.beginPath();ctx.ellipse(x,y,sqrt(u[11])*px,sqrt(u[11])*px*tilt,0,0,tau);ctx.fillStyle='#000';ctx.fill();
    }
-  });ctx.restore();
+  });
+  if(tide)wardGround(f,true);
+  ctx.restore();
  }
- if(tide)soldierHealth();
+ if(tide){wardGround(f,false);jungleSigns(f);soldierHealth()}
  effects(f,t,k);labels.length=0;
  const objective=bombInfo(f);
  for(const [,u,x,z,scale] of names){
@@ -529,7 +536,7 @@ function draw(time){
   if(!cardView())bar(x,z,scale*rigs[i].h*2.15,u[2]/u[3],col,opts.names?D.cast[i][opts.characters?1:3]:'',status,u[4]);
  }
  for(const p of f.p)if(p[1]===4&&signal(f,p[3])&&p[4]>0){
-  const [x,z]=cell(p[3]);if(visible(x,z,0))bar(x,z,2.07,p[4]/p[5],gold,p[7]);
+  const [x,z]=cell(p[3]);if(visible(x,z,0))bar(x,z,3.19,p[4]/p[5],gold,p[7]);
  }
  overview(f,t,names);
  if(!tide)for(const [i,n] of D.sites.entries()){
@@ -538,7 +545,7 @@ function draw(time){
   ctx.lineWidth=3;ctx.strokeStyle='#473929';ctx.strokeText('ABCD'[i],a,b+sz*.34);
   ctx.fillStyle='#ffe49d';ctx.fillText('ABCD'[i],a,b+sz*.34);
  }
- if(!tide)highlightBomb(f,t);
+ if(!tide){highlightBomb(f,t);shotRibbon(f,t)}
 }
 function highlightBomb(f,t){
  const point=bombPoint(f);
@@ -601,3 +608,90 @@ canvas.onpointermove=e=>{
 canvas.onpointerup=canvas.onpointercancel=()=>{drag=null};
 window.onresize=()=>draw(current);
 window.onerror=()=>{note.textContent='3D could not start. Check WebGL or return to the map.'};
+
+// Active wards reveal precisely the cells supplied by the simulation. A
+// swept ward is visible to the other team but supplies no sight.
+function wardVisible(f,i){
+ return f.wards[i]>=0&&(opts.vision<0||opts.vision===(i>>1)||!!(f.swept&(1<<i)));
+}
+function wardGround(f,cutFog){
+ if(!f.eyes)return;
+ ctx.save();
+ f.eyes.forEach((key,i)=>{
+  if(key<0||!wardVisible(f,i)||opts.vision>=0&&opts.vision!==(i>>1))return;
+  const tiles=D.sight[key];
+  if(!tiles.length||!visible(...cell(f.wards[i]),6))return;
+  const c=css(team[i>>1]);
+  ctx.fillStyle=cutFog?'#000':c+'16';ctx.beginPath();
+  for(const n of tiles){
+   const x=n%W,z=Math.floor(n/W);
+   ctx.moveTo(...project(x,z));ctx.lineTo(...project(x+1,z));
+   ctx.lineTo(...project(x+1,z+1));ctx.lineTo(...project(x,z+1));ctx.closePath();
+  }
+  ctx.fill();
+  if(!cutFog&&opts.sight){
+   ctx.strokeStyle=c+'9a';ctx.lineWidth=1;ctx.beginPath();
+   for(const n of tiles){
+    const x=n%W,z=Math.floor(n/W);
+    for(const [off,a,b,u,v] of [[-1,0,0,0,1],[1,1,0,1,1],[-W,0,0,1,0],[W,0,1,1,1]]){
+     if(tiles.includes(n+off))continue;
+     ctx.moveTo(...project(x+a,z+b));ctx.lineTo(...project(x+u,z+v));
+    }
+   }
+   ctx.stroke();
+  }
+ });
+ ctx.restore();
+}
+function jungleSigns(f){
+ ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+ const close=px>=17;
+ for(const p of f.p){
+  const [,kind,,n,hp,life,,name,wait,,buff,fire]=p;
+  if(kind!==3&&kind!==4)continue;
+  const [x,z]=cell(n);if(!visible(x,z)||!signal(f,n))continue;
+  const [a,b]=project(x,z,0);
+  const pit=kind===4;
+  if(!pit&&!buff){
+   if(hp>0&&hp<life){
+    inset(a-8,b+3,16,3,'#101914',1);
+    inset(a-7,b+4,14*hp/life,1.4,'#d4dc93',.6);
+   }
+   continue;
+  }
+  if(pit&&hp)continue;
+  const c=pit?'#f1cc73':fire?'#ffa050':'#70ddff';
+  const y=b-(hp?max(12,px*1.55):0);
+  const text=hp?(close?(fire?'Ember buff':'Tide buff'):'BUFF'):Math.ceil(wait/4)+'s';
+  ctx.font='800 '+(close?11:9)+'px system-ui';
+  const w=Math.ceil(ctx.measureText(text).width)+19;
+  inset(a-w/2,y-7,w,14,'#101924ee',5);
+  ctx.fillStyle=hp?c:'#ebdfc8';ctx.fillText(text,a+5,y+.5);
+  // A three-point flame and a water drop stay distinct without colour.
+  ctx.save();ctx.translate(a-w/2+7,y);ctx.fillStyle=c;ctx.beginPath();
+  if(pit){ctx.moveTo(-4,-3);ctx.lineTo(-2,0);ctx.lineTo(0,-4);ctx.lineTo(2,0);ctx.lineTo(4,-3);ctx.lineTo(3,3);ctx.lineTo(-3,3)}
+  else if(fire){ctx.moveTo(-4,-2);ctx.lineTo(-1,0);ctx.lineTo(0,-5);ctx.lineTo(2,-1);ctx.lineTo(4,-3);ctx.quadraticCurveTo(4,5,0,4);ctx.quadraticCurveTo(-4,4,-4,-2)}
+  else {ctx.moveTo(0,-5);ctx.bezierCurveTo(-11,7,11,7,0,-5)}
+  ctx.fill();ctx.restore();
+  if(hp&&hp<life)inset(a-w/2+3,y+6,(w-6)*hp/life,2,c,1);
+ }
+ f.wards.forEach((n,i)=>{
+  if(!wardVisible(f,i))return;
+  const [x,z]=cell(n);if(!visible(x,z))return;
+  const [a,b]=project(x,z,1.3),c=css(team[i>>1]),off=f.swept&(1<<i);
+  const seconds=Math.ceil((f.life?.[i]||0)/4);
+  ctx.save();ctx.translate(a,b);const r=close?10:7.8;
+  ctx.fillStyle='#091728';ctx.strokeStyle=c;ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.arc(0,0,r,0,tau);ctx.fill();ctx.stroke();
+  ctx.fillStyle=off?'#ababb3':'#ffffff';
+  ctx.beginPath();ctx.moveTo(-6,0);ctx.quadraticCurveTo(0,-7.2,6,0);ctx.quadraticCurveTo(0,7.2,-6,0);ctx.fill();
+  ctx.fillStyle='#0d1623';ctx.beginPath();ctx.arc(0,0,2.5,0,tau);ctx.fill();
+  if(off)strokePath([[-6,6],[6,-6]],'#ff9453',2.6);
+  if(close&&seconds){
+   inset(-15,r+2,30,13,'#101924ed',4);ctx.fillStyle=off?'#ffb977':c;
+   ctx.font='bold 10px system-ui';ctx.fillText(off?'OFF':seconds+'s',0,r+9);
+  }
+  ctx.restore();
+ });
+ ctx.restore();
+}

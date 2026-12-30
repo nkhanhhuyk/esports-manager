@@ -19,6 +19,9 @@ internal object StudioFeed {
         val tide=initial.district==null
         val grid=initial.terrain
         val grids=s.frames.map { it.field!!.terrain }.distinct()
+        // Deduplicate sight footprints. Only a change of ward, terrain or
+        // day/night radius needs another visibility query during export.
+        val footprints=linkedMapOf<Triple<Int,Int,Int>,Int>()
         return buildJsonObject {
             put("width",grid.cols)
             put("height",grid.rows)
@@ -33,7 +36,8 @@ internal object StudioFeed {
                 else Cast.operatives[id].let { row(id,it.name,it.corps.name,players[i].handle,0) }
             }))
             put("events",JsonArray(s.casts.map {
-                row(it.tick,it.from,it.to,it.type.name,it.amount,it.absorbed,it.origin,it.impact,it.ultimate,it.name)
+                row(it.tick,it.from,it.to,it.type.name,it.amount,it.absorbed,it.origin,it.impact,it.ultimate,it.name,
+                    it.shotLabel,it.volley?.rounds ?: 0,it.volley?.hits ?: 0,it.volley?.heads ?: 0,it.lethal)
             }))
             put("frames",JsonArray(s.frames.mapIndexed { k,f ->
                 val field=f.field!!
@@ -46,6 +50,14 @@ internal object StudioFeed {
                     put("night",state?.night==true)
                     put("river",state?.river?.name.orEmpty())
                     put("wards",state?.wards?.nums() ?: JsonArray(emptyList()))
+                    if(state!=null) {
+                        put("swept",state.spotted)
+                        put("life",state.expiresIn.nums())
+                        put("eyes",state.wards.mapIndexed { i,n ->
+                            if(n<0 || state.spotted and (1 shl i)!=0) -1 else
+                                footprints.getOrPut(Triple(grids.indexOf(field.terrain),n,state.wardRange)) { footprints.size }
+                        }.nums())
+                    }
                     put("warnings",JsonArray(state?.warnings.orEmpty().map { w ->
                         val cells=field.terrain.cells.filter {
                             w.pattern.hits(grid.d2(w.cell,it)) && field.terrain.clear(w.cell,it)
@@ -61,14 +73,18 @@ internal object StudioFeed {
                             if(tide) "" else f.weaponLabel(i),u.resource)
                     }))
                     put("p",JsonArray(field.pieces.mapIndexedNotNull { i,p ->
-                        if(p.hp<=0 && p.kind!=Piece.LEVIATHAN) null else
-                            row(i,p.kind.ordinal,p.side,p.cell,p.hp,p.max,p.members.nums(),p.creature?.title.orEmpty(),p.readyIn,p.lane)
+                        if(p.hp<=0 && p.kind!=Piece.LEVIATHAN && p.kind!=Piece.CAMP) null else
+                            row(i,p.kind.ordinal,p.side,p.cell,p.hp,p.max,p.members.nums(),p.creature?.title.orEmpty(),p.readyIn,p.lane,p.creature?.buff==true,p.creature?.let { it==Creature.EMBER || it==Creature.BRIAR }==true)
                     }))
                     put("shots",JsonArray(field.attacks.map { row(it.from,it.to,it.side,it.melee,it.target,it.damage,it.attacker,it.wave,it.member,it.lastHit,it.firingMember) }))
                     put("smoke",field.clouds.nums())
                     put("walls",JsonArray(field.cover.map { row(it.cell,it.facing,it.life,it.max,it.owner,it.carried) }))
                     put("zones",JsonArray(field.zones.map { row(it.cell,it.fire,it.owner) }))
                 }
+            }))
+            if(tide) put("sight",JsonArray(footprints.keys.map { (map,n,radius) ->
+                val g=grids[map]
+                g.cells.filter { g.clearDistance2(n,it)<=radius }.nums()
             }))
         }.toString()
     }

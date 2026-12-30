@@ -244,8 +244,8 @@ data class Field(val pieces: List<Token>, val attacks: List<Volley>, val clouds:
                  val draft:List<Int> = emptyList(),val loads:List<Load> = emptyList(),
                  val toolIndex:List<Int> = emptyList(),val zones:List<Hazard> = emptyList(),val basin:Basin=Basin.ESTUARY,
                  val visionRadius:List<Int> = emptyList(),val cover:List<Cover> = emptyList(),val tideState:TideState?=null,
-                 val angles:List<Int> = emptyList(),val moves:List<Entry> = emptyList(),val extended:Boolean=false,val expanded:Boolean=false) {
-    internal val banks get()=if(expanded) basin.island else if(extended) basin.island27 else basin.banks
+                 val angles:List<Int> = emptyList(),val moves:List<Entry> = emptyList(),val extended:Boolean=false,val expanded:Boolean=false,val riverlands:Boolean=false) {
+    internal val banks get()=if(riverlands) basin.riverlands else if(expanded) basin.island else if(extended) basin.island27 else basin.banks
     val sites get()=district?.let { if(expanded) it.annex.sites else if(extended) it.annex26.sites else it.sites }
     val terrain get()=district?.let { if(expanded) it.annex.grid else if(extended) it.annex26.grid else it.grid } ?: when {
         tideState==null -> basin.grid

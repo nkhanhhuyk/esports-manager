@@ -172,15 +172,16 @@ internal class PixelStage(val art: ArtBook, val tide: Boolean, val players: List
         val creature=requireNotNull(obj.creature)
         val hue=creature.color.toInt()
         val pit=obj.kind==Piece.LEVIATHAN
-        val radius=if (pit) 40f else 22f
+        val radius=if (pit) 44f else if(creature.buff) 34f else 19f
         dot(px,py,radius,tint(black,.72f))
         ring(px,py,radius,if (obj.hp>0) hue else metal,if (pit) 3.5f else 2f)
         if (obj.hp>0) {
-            val r=if (pit) 41f else 25f
+            val r=if (pit) 46f else if(creature.buff) 36f else 20f
             sprite(requireNotNull(art.wilds),0,creature.ordinal*48,48,48,px-r,py-r+sin(t*.6f)*2,r*2,r*2)
             health(px,py+r-5,r*1.65f,obj.hp,obj.max,hue)
         } else caption("${(obj.readyIn+3)/4}s",px,py+6,if (pit) 22f else 14f,white,true)
         if (pit) caption(creature.title,px,py-radius-3,17f,hue,true)
+        else if(creature.buff) caption("BUFF",px,py-radius-3,18f,hue,true)
     }
 
     private fun river(field:Field,state:TideState) {

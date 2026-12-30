@@ -307,7 +307,7 @@ function streetProps(f,t){
  }
  // Actual shots, including missed rounds. Use the depth buffer for tracers
  // and contacts so shots from the next room do not draw over a solid wall.
- for(const [start,i,j,kind,dmg,shield,n,m] of D.events){
+ for(const [start,i,j,kind,dmg,shield,n,m,,,,,,heads] of D.events){
   if(['FLASH','FRAG','SMOKE','ARC','NOVA','ROOT','DRONE'].includes(kind)&&t>=start&&t-start<1.6&&
    n>=0&&m>=0&&sent(f,i)&&sent(f,j)&&sent(D.frames[start],i)&&sent(D.frames[start],j)){
    const [x,z]=cell(n),[xx,zz]=cell(m),phase=clip((t-start)*1.9);
@@ -330,12 +330,13 @@ function streetProps(f,t){
   const near=clip(.14+age*.82),far=clip(.57+age*1.85);
   if(dist>.2&&near<far){
    const mid=(near+far)/2;
-   piece('rod',0xffdc92,lerp(a,x,mid),.94,lerp(b,z,mid),.022,dist*(far-near),.022,PI/2,Math.atan2(x-a,z-b),0,sun);
+   const rise=heads?.61:!dmg&&!shield?.99:0;
+   piece('rod',0xffdc92,lerp(a,x,mid),.94+mid*rise,lerp(b,z,mid),.022,Math.hypot(dist,rise)*(far-near),.022,Math.atan2(dist,rise),Math.atan2(x-a,z-b),0,sun);
   }
   if((dmg||shield)&&j!==following){
    for(let l=0;l<7;l++){
     const a=l*tau/7;
-    piece('gem',shield&&!dmg?0x87dcff:0xffac56,x+cos(a)*(.29+.36*age),.96+sin(a)*(.31+.51*age),z+.17*sin(a*3),.048,.16,.037,0,0,a-PI/2,sun);
+    piece('gem',heads?0xffe68c:shield&&!dmg?0x87dcff:0xffac56,x+cos(a)*(.29+.36*age),(heads?1.55:.96)+sin(a)*(.31+.51*age),z+.17*sin(a*3),.048,.16,.037,0,0,a-PI/2,sun);
    }
   }
  }
@@ -369,7 +370,7 @@ function playerHud(f,t,m,id,third){
   }
   const hit=D.events.find(e=>e[1]===id&&e[3]==='FIRE'&&t>=e[0]&&t-e[0]<.94&&(e[4]||e[5])&&sent(f,e[2])&&sent(D.frames[e[0]],e[2]));
   if(hit)for(const s of [-1,1])for(const j of [-1,1])
-   strokePath([[x+7*s,y+7*j],[x+12*s,y+12*j]],hit[4]?'#ffad69':'#7dddfa',2.6);
+   strokePath([[x+7*s,y+7*j],[x+12*s,y+12*j]],hit[13]?'#ffe080':hit[4]?'#ffad69':'#7dddfa',2.6);
  }
  const wide=sw>sh*1.35,width=min(wide?264:337,sw-16),left=wide?10:(sw-width)/2,y=sh-59;
  inset(left,y,width,51,dark,9);
@@ -392,7 +393,7 @@ function playerHud(f,t,m,id,third){
   inset(sw/2-83,sh/2-16,166,32,dark);
   ctx.textAlign='center';ctx.fillStyle='#fbe8c4';ctx.fillText('OUT  ·  SWITCH AGENT',sw/2,sh/2);
  }
- ctx.restore();objectiveStrip(f,t);
+ ctx.restore();objectiveStrip(f,t);shotRibbon(f,t,id);
 }
 function perspective(f,b,k,t){
  // A player lens always has at most this team's information. Selecting the

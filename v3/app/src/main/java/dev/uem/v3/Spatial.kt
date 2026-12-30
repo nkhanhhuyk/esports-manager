@@ -9,13 +9,14 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
     protected val tide = f.game == Sport.TIDE
     protected val district=when(revision) {
         7 -> District.legacy(f.year,f.week)
-        10,12,14,16,18,20,22,24,26,28 -> District.choose(f,a,b,revision>=14)
+        10,12,14,16,18,20,22,24,26,28,32 -> District.choose(f,a,b,revision>=14)
         else -> null
     }
     protected val basin=if(tide && revision>=15) Basin.from(f) else Basin.ESTUARY
-    protected val annex=when(revision) { 26 -> district!!.annex26; 28 -> district!!.annex; else -> null }
+    protected val annex=when(revision) { 26 -> district!!.annex26; 28,32 -> district!!.annex; else -> null }
     protected val banks=when {
         !tide || revision<21 -> null
+        revision>=33 -> basin.riverlands
         revision>=31 -> basin.island
         revision>=27 -> basin.island27
         else -> basin.banks
@@ -52,8 +53,8 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
             actor, victim, assist, score[0], score[1]))
     }
     protected fun mark(p: UnitState, q: UnitState, e: Effect, name: String, amount: Int = 0,
-                       block: Int = 0, lethal: Boolean = false, ult: Boolean = false, intercepted:Int = 0) {
-        if (record) casts.add(Strike(tick,p.id,q.id,e,name,amount,block,lethal,ult,pos[p.id],pos[q.id],intercepted))
+                       block: Int = 0, lethal: Boolean = false, ult: Boolean = false, intercepted:Int = 0, volley:BallisticReport? = null) {
+        if (record) casts.add(Strike(tick,p.id,q.id,e,name,amount,block,lethal,ult,pos[p.id],pos[q.id],intercepted,volley))
     }
 
     fun play(): Match {
@@ -145,7 +146,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
     protected open fun phase(p:UnitState)=false
     protected open fun scout(side:Int,id:Int)=false
     protected open fun sight(p:UnitState)=49
-    protected fun hurt(p: UnitState, q: UnitState, damage: Int, type: Effect, name: String, ult: Boolean = false, intercepted:Int = 0) {
+    protected fun hurt(p: UnitState, q: UnitState, damage: Int, type: Effect, name: String, ult: Boolean = false, intercepted:Int = 0, volley:BallisticReport? = null) {
         if(revision>=26) check(p.side!=q.side) { "Allied damage from $name" }
         val hit=incoming(p,q,damage,type).coerceAtLeast(0)
         val block = min(q.shield,hit)
@@ -153,7 +154,7 @@ internal abstract class Spatial(world: Universe, val f: Fixture, val a: Orders, 
         q.shield -= block
         val lost = min(q.hp,hit-block)
         q.hp -= lost
-        mark(p,q,type,name,lost,block,q.hp==0,ult,intercepted)
+        mark(p,q,type,name,lost,block,q.hp==0,ult,intercepted,volley)
         if (q.hp==0) kill(p,q) else if (lost+block>0) q.aide = p.id
     }
 

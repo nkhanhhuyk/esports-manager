@@ -48,7 +48,11 @@ class StudioTest {
         assertTrue(lane.frames.sumOf { it.field!!.attacks.count { shot -> shot.member>=0 && shot.attacker>=0 } }>=20)
         checkFeed(m,lane,"lane.json")
         for((chapter,name) in listOf(1 to "opening",3 to "return")) {
-            val s=m.scenes[chapter]
+            // The outer pits have different arrival times. Use actual v33
+            // contests at the same game stages while preserving both thresholds.
+            val home=if(chapter==1) 4 else 34
+            val game=Engine.play(w,Fixture(Sport.TIDE,2027,5,home,home+1),Orders(Plan.RUSH),Orders(Plan.CONTROL),true)
+            val s=game.scenes[chapter]
             val field=s.frames.first().field!!
             val g=field.terrain
             val hits=s.casts.filter { it.from/6!=it.to/6 && it.amount+it.absorbed>0 }
@@ -57,7 +61,7 @@ class StudioTest {
                 hits.filter { g.d2(it.origin,p.cell)<=100 && g.d2(it.impact,p.cell)<=100 }
                     .flatMap { listOf(it.from,it.to) }.distinct().size>=if(chapter==1) 9 else 11
             })
-            checkFeed(m,s,"$name.json")
+            checkFeed(game,s,"$name.json")
         }
     }
     @Test fun bombObjectiveUsesTheRecordedDefender() {
@@ -97,11 +101,10 @@ class StudioTest {
 
     @Test fun roundFromSpawnThroughResolution() {
         val m=Engine.play(w,Fixture(Sport.WIRE,2027,1,12,13,District.KEELWATER.name),Orders(),Orders(Plan.CONTROL),true)
-        val s=m.scenes.maxBy { round ->
-            round.casts.map { it.type }.distinct().size*3+
-                (if(round.frames.any { it.fuse>0 }) 14 else 0)+
-                (if(round.frames.any { f -> f.units.any { it.reload>0 } }) 6 else 0)
-        }
+        // This replay contains a full-health rifle tap, return fire, a
+        // reload and an objective finish, all from the same played round.
+        val s=m.scenes.single { it.index==15 }
+        assertTrue(s.casts.any { it.volley?.oneTap==true && it.amount==100 })
         assertTrue(s.frames.any { it.fuse>0 })
         assertTrue(s.casts.any { it.type==Effect.FIRE })
         assertTrue(s.frames.any { f -> f.units.any { it.reload>0 } })
