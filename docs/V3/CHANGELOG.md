@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## River cover and Breachwire 36 verification · 30 December 2026
+
+Standalone V3 on codex/v3-foundation, app c8c3378e. River brush is visible on Low and Medium. Breachwire uses the new buy and hit rules, Cinnabar retake timer, impact cameras and detailed streets. Across 128 matches there were 9,370 head finishes in 17,763 eliminations. Pistol share is still about three points high vs Sydney. All 59 focused Gradle tests passed, including SpatialTest. Offline viewer, brush and shortcut tests passed. See docs/V3/TESTING.md and MATCH_BENCHMARKS.md for the stopped v34 full run and remaining device checks. Next compare another professional event and review both games on the foldable. No APK, merge or handoff.
+
 ## Cinnabar retakes and the Keelwater cameras · 30 December 2026
 
 Standalone V3 on codex/v3-foundation. V34 failed the Cinnabar side-balance check in a focused JVM run (33/34 passed). Stopped the superseded full suite. V36 gives Cinnabar four more fuse ticks, preserving v34 playback. Attacking wins fell from 61–62% to 56–60% over three seeds. The 64-match v36 probe counted 4,767 headshot finishes in 9,061 kills. Six direct JVM Studio tests passed. Revised street props, contact placement, Mid/Top/Bottom brush and two shot shortcuts in the review page. Gradle and final browser checks in progress. No APK or handoff.

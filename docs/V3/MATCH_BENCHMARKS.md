@@ -23,6 +23,12 @@ V34's new shot model exposed an attacker advantage in SpatialTest. On Cinnabar, 
 
 The changed timing can alter the next round's economy and match length. The largest remaining difference in weapon mix is 3.13 percentage points each for rifles and pistols.
 
+### Independent seeds
+
+After the timing choice, replayed the GunProfileTest fixture matrix with four previously unused world seeds (willow-branch, sable-bridge, aurora-west, kelp-farm) on the JVM. That produced another 64 matches, 1,267 rounds, 1,066 plants and 8,702 kills. There were 4,603 head finishes (52.90%), 6,142 rifle kills, 1,307 pistol, 706 scoped, 381 SMG, 40 shotgun and 126 other. One-taps totalled 2,343, of which 1,130 dealt 100 HP.
+
+Across the two sets combined, 17,763 kills in 128 matches included 9,370 headshots (52.75%). Rifle share was 70.30%, pistol 15.09%, scope 8.04%, SMG 4.77%, shotgun 0.42% and other 1.37%. The two runs use the same map and plan schedule, so they test different rosters and world randomness, with the same tactics.
+
 ## Breachwire 34 · opposing kills · 30 December 2026
 
 [CS2 S-tier demos, member A](https://www.kaggle.com/datasets/zhangx1ang/cs2-s-tier-demos-member-a) supplies the professional comparison. Run `python3 v3/tools/kill-profile.py PATH_TO_E01_Intel_Extreme_Masters_Sydney_2023` with DuckDB installed outside the app. Read the 67 paired segments in 27 match directories from IEM Sydney 2023. Segments may split a map. All 8,271 opposing-side kill rows were distinct. Omit team kills and unknown sides. This single 5v5 tournament gives a reference for fictional 6v6 gunplay. It cannot establish universal rates for other shooters.

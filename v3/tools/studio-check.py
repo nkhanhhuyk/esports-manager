@@ -49,13 +49,28 @@ with sync_playwright() as p:
     if run("return openAtPlant"):
         assert run("const f=D.frames[current];return D===replays[7] && f.bomb==='PLANTING' && taskBar(f,current,bombInfo(f)).fraction===.5")
         capture("start-plant")
-        run("by('district').selectedIndex=0;launch(6)")
+        run("by('district').selectedIndex=4;launch(6)")
     assert run("return D===replays[6] && opts.mode==='map' && opts.details")
     assert run("return infantry.length>=10 && infantry.some(p=>p.hp<p.life) && footSize()*px>=6.5")
     capture("lane-cards")
     assert run("""const f=D.frames[48], all=f.p.filter(p=>p[1]===3);
         return all.length===16 && all.filter(p=>p[10]).length===4 &&
             f.wards.every((n,i)=>n>=0&&wardVisible(f,i)&&D.sight[f.eyes[i]].includes(n))""")
+    # At phone scale both mirrored approaches to each lane should have
+    # actual blade geometry, including the lowest-detail setting.
+    for detail in (0,1):
+        assert run(f"by('quality').selectedIndex={detail};update();"+"""
+            const centres=new Set();
+            for(const m of Object.values(land.list))if(m.material===sedgeLeaf){
+                const a=m.instanceMatrix.array;
+                for(let i=0;i<m.count;i++){
+                    centres.add(Math.floor(a[16*i+12])+W*Math.floor(a[16*i+14]));
+                }
+            }
+            return [[14,15],[17,12],[24,24],[27,21]].every(([x,y])=>{
+                const n=y*W+x;
+                return centres.has(n)&&centres.has(W*H-1-n);
+            })""")
     assert run("""return cuts.filter(c=>c.game===6&&c.zoom===2.6).length===3""")
     for bank in range(3):
         assert run(f"const bank={bank};"+"""
