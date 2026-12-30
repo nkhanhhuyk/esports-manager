@@ -139,7 +139,8 @@ object SoloQueue {
                 if (p.teamId >= 0) p.fatigue = clamp(p.fatigue + games * 0.12, 0.0, 100.0)
                 val t = Catalogue.get(p.titleId)
                 if (t.characters.isNotEmpty() && p.profChar.isNotEmpty()) {
-                    val top = p.profChar.entries.sortedByDescending { it.value }.take(3)
+                    // Mostly what they climb with; one week in three it is something else they tried ([SoloMatches]), which can become a pick of its own.
+                    val top = p.profChar.entries.sortedWith(compareByDescending<Map.Entry<String, Double>> { it.value }.thenBy { it.key }).let { l -> if (l.size > 3 && rng.chance(0.35)) l.drop(3) else l.take(3) }
                     val e = top[rng.int(0, top.size - 1)]
                     if (p.profChar[e.key]!! < 99) p.profChar[e.key] = minOf(99.0, e.value + games / 30.0)
                 }

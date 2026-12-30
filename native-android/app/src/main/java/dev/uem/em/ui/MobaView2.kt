@@ -413,13 +413,16 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
             TextButton(onClick = { jump(setOf("obj", "spawn"), true) }) { Text("objective ▶", color = Ui.accent, fontSize = 12.sp) }
             TextButton(onClick = { jump(setOf("tower", "base", "core"), true) }) { Text("structure ▶", color = Ui.accent, fontSize = 12.sp) }
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
+        // What the map shows, one tap away: two rows of switches stood here all the time.
+        var options by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+        TextButton(onClick = { options = !options }, Modifier.padding(horizontal = 4.dp)) { Text(if (options) "Map options ▴" else "Map options ▾", color = if (options) Ui.accent else Ui.muted, fontSize = 12.sp) }
+        if (options) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
             Toggle("names", names) { names = it }; Toggle("health", health) { health = it }; Toggle("abilities", effects) { effects = it }; Toggle("minions", waves) { waves = it }; Toggle("paths", trails) { trails = it }
             Toggle("auto camera", auto) { auto = it }
             Toggle("broadcast overlay", bc) { bc = it }
             Toggle("director", director) { director = it }
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
+        if (options) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
             Toggle("spectator view", vision < 0) { vision = -1 }
             Toggle("${teams[blue].short} vision", vision == 0) { vision = if (it) 0 else -1 }
             Toggle("${teams[1 - blue].short} vision", vision == 1) { vision = if (it) 1 else -1 }
@@ -457,8 +460,10 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
             }
         }
         if (time >= dur) after?.invoke()
-        // Scoreboard.
-        Card("Scoreboard", right = { Note("tap a player to follow") }) {
+        // Below the map one thing at a time.
+        var part by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+        Tabs(listOf("Scoreboard", COMMENTARY, "Play-by-play"), part) { part = it }
+        if (part == 0) Card("Scoreboard", right = { Note("tap a player to follow") }) {
             for (team in intArrayOf(blue, 1 - blue)) {
                 val ms = mapSide(team)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)) {
@@ -513,8 +518,8 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
             }
         }
         val talk = remember(g) { Commentary.moba(w, t, g, ev, teams) }
-        CommentaryCard(talk, Ti)
-        PlayFeed(w, t, ev, g, Ti, teams, ::mapSide, teamCol)
+        if (part == 1) RunningCommentary(talk, talk.count { it.t <= Ti }) { teamCol[mapSide(it)] }
+        if (part == 2) PlayFeed(w, t, ev, g, Ti, teams, ::mapSide, teamCol)
         Box(Modifier.padding(horizontal = 14.dp)) { Muted("${map.name} (walkable grid from the map's terrain; approximate layout). Everything shown — movement, health, abilities, minions, structures, wards, objectives — is the recorded simulation; playback speed and seeking never change it.", 10) }
         Spacer(Modifier.height(12.dp))
     })

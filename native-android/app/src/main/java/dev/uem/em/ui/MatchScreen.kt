@@ -68,7 +68,9 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
     val covered = f.done && dev.uem.em.mgmt.Spoilers.hidden(w, id)
     var gi by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(0) }
     // The section stays when another game is picked (the same tab of game 2), and when coming back (Back).
-    var sec by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf("Overview") }
+    var sec by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(UiDefaults.open?.takeIf { it == COMMENTARY }?.also { UiDefaults.open = null } ?: "Overview") }
+    val told = if (rec == null || covered || !f.done || sec != COMMENTARY) null
+        else androidx.compose.runtime.remember(rec, gi) { if (gi < rec.games.size) CommentaryPage.game(w, t, f, gi, rec.games) else CommentaryPage.series(w, t, f, rec.games) }
     DetailPage(summary = {
         item {
             Card {
@@ -132,18 +134,19 @@ fun MatchScreen(vm: GameVm, w: World, id: Int) {
         else if (covered) item { CoveredSeries(vm, w, f, t, rec, page.notice ?: if (rec == null && w.book != null) bookWait(w.book!!) else null) }
         else if (page.notice != null) item { Card { Instructions(page.notice) } }
         else if (rec == null && w.book != null) item { Card { Note(bookWait(w.book!!)) } }
-        else if (rec == null) item { Card { Muted(if (f.page == dev.uem.em.game.BoxRetention.DELETED) "This match's box score was removed by your settings (Settings → Save old box scores). The result and the statistics stay."
+        else if (rec == null) item { Card { Muted(if (f.page == dev.uem.em.game.BoxRetention.DELETED) "This match's box score was removed by your settings (Settings → Saves → Save old box scores). The result and the statistics stay."
             else if (f.page < 0 && dev.uem.em.mgmt.Amateur.LEAGUE_KEY in w.comps[f.compId].defKey) "This round was played before you took over the club: only its result was kept."
             else "Box scores are not available for this match (they are kept for every match from now on; very old weekly pages may have been trimmed).") } }
         else {
             item {
                 Tabs(rec.games.mapIndexed { i, g -> "${if (t.isMoba) "Game" else "Map"} ${i + 1} · ${w.teams[if (g.winner == 0) f.a else f.b].short}" } + "Series", gi) { gi = it }
             }
-            // Sections (like the team and player pages): Overview is the whole page in one scroll, the others one part in detail.
+            // Sections (like the team and player pages): Overview has the result, the draft and the box score, the others one part in detail each.
             val secs = if (gi < rec.games.size) gameSections(t, rec.games[gi]) else seriesSections(t)
             val shown = secs.indexOf(sec).coerceAtLeast(0)
             item { Tabs(secs, shown) { sec = secs[it] } }
-            if (gi < rec.games.size) item {
+            if (secs[shown] == COMMENTARY && told != null) commentary(w, f, rec.games.getOrNull(gi), told)
+            else if (gi < rec.games.size) item {
                 CompositionLocalProvider(LocalMatchRecord provides rec) {
                     if (shown == 0) GameCard(vm, w, f, t, rec.games[gi], gi)
                     else GameSection(vm, w, f, t, rec.games[gi], gi, secs[shown])
@@ -247,20 +250,16 @@ private fun GameCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecor
             }
         }
     }
-    DraftCard(vm, w, f, t, g, gi)
+    DraftCard(vm, w, f, t, g, gi, recap = false)
     BoxScoreCard(vm, w, f, t, g)
-    if (!t.isMoba) EconomyCard(vm, w, t, f, g)
-    ObjectivesCard(w, f, t, g)
-    EarlyGameCard(vm, w, f, t, g)
     TeamCompare(w, t, f, g.lines, order)
-    // Analysis from the recorded game comes after the draft and the box score.
-    if (t.isMoba) MobaAnalysisCard(vm, w, f, t, g, gi) else ShooterAnalysisCard(vm, w, f, t, g, gi)
+    // (The draft pick by pick, economy, objectives, early game and the analysis have tabs of their own: with them the overview was more than five screens long.)
 }
 
-/** The draft of one game: Fearless exclusions, bans, each side's picks and the pick order. */
+/** The draft of one game: Fearless exclusions, bans, each side's picks and, with [recap], the order they were made in. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DraftCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecord, gi: Int) {
+internal fun DraftCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecord, gi: Int, recap: Boolean = true) {
     val teams = intArrayOf(f.a, f.b)
     val sideNames = if (t.id == "dota2") "Radiant" to "Dire" else if (t.isMoba) "Blue" to "Red" else t.tactical!!.sides
     val order = if (t.isMoba && g.blue == 1) intArrayOf(1, 0) else intArrayOf(0, 1)
@@ -309,7 +308,7 @@ internal fun DraftCard(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRec
                 }
             }
         }
-        if (g.draftOrder.isNotEmpty() && t.draft.mode == "sequential") DraftRecap(vm, w, f, t, g, order)
+        if (recap && g.draftOrder.isNotEmpty() && t.draft.mode == "sequential") DraftRecap(vm, w, f, t, g, order)
     }
 }
 

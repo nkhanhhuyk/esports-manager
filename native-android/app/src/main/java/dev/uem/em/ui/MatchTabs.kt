@@ -37,9 +37,12 @@ import dev.uem.em.titles.TitleDef
  * shares, the objectives with the timeline, the economy, what each hero / agent class did, and the analysis.
  */
 
+/** The game (or the series) told in writing, see CommentaryUi. */
+internal const val COMMENTARY = "Commentary"
+
 /** The sections of one game's page (only those with something to show). */
 internal fun gameSections(t: TitleDef, g: GameRecord): List<String> = buildList {
-    add("Overview")
+    add("Overview"); add(COMMENTARY)
     if (t.characters.isNotEmpty() && g.lines.any { it.charId.isNotEmpty() }) add("Draft")
     add("Box score")
     if (t.isMoba && dev.uem.em.sim.Early.has(g)) add("Early game")
@@ -49,7 +52,7 @@ internal fun gameSections(t: TitleDef, g: GameRecord): List<String> = buildList 
 }
 
 /** The sections of the series page. */
-internal fun seriesSections(t: TitleDef): List<String> = buildList { add("Overview"); add("Players"); if (t.characters.isNotEmpty()) add("Classes") }
+internal fun seriesSections(t: TitleDef): List<String> = buildList { add("Overview"); add(COMMENTARY); add("Players"); if (t.characters.isNotEmpty()) add("Classes") }
 
 @Composable
 internal fun GameSection(vm: GameVm, w: World, f: Fixture, t: TitleDef, g: GameRecord, gi: Int, section: String) {
@@ -374,7 +377,7 @@ internal fun ClassStats(w: World, title: String) {
     Card("${t.charLabel} classes · ${c.name}") {
         if (d == null) { Note("Reading the box scores…", 11); return@Card }
         val (rows, games) = d
-        if (rows.isEmpty()) { Note("No box scores kept for this competition (Settings → Save old box scores).", 11); return@Card }
+        if (rows.isEmpty()) { Note("No box scores kept for this competition (Settings → Saves → Save old box scores).", 11); return@Card }
         val totalK = rows.sumOf { it.k }.coerceAtLeast(1.0)
         Muted("${count(games, "game")}. Per pick: kills, deaths, assists, KDA ((K + A) / D), share of all kills, damage, wins and rating. In the engine a hero's class (not the position) decides who finishes kills: carries and assassins take them, tanks and supports assist.", 10)
         Table(listOf(Col("Class", 92.dp, false), Col("Picks", 46.dp), Col("K", 40.dp), Col("D", 40.dp), Col("A", 40.dp), Col("KDA", 46.dp), Col("Kill %", 50.dp), Col("Dmg", 54.dp), Col("Win %", 50.dp), Col("Rtg", 44.dp)), rows.size) { r, col ->

@@ -240,7 +240,10 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
             TextButton(onClick = { jump(setOf("util")) }) { Text("utility ▶", color = Ui.accent, fontSize = 12.sp) }
             TextButton(onClick = { jump(setOf("plant", "defuse")) }) { Text("plant / defuse ▶", color = Ui.accent, fontSize = 12.sp) }
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
+        // What the map shows, one tap away.
+        var options by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+        TextButton(onClick = { options = !options }, Modifier.padding(horizontal = 4.dp)) { Text(if (options) "Map options ▴" else "Map options ▾", color = if (options) Ui.accent else Ui.muted, fontSize = 12.sp) }
+        if (options) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
             Toggle("names", names) { names = it }; Toggle("utility", utilOn) { utilOn = it }
             Toggle("broadcast overlay", bc) { bc = it }; Toggle("director", director) { director = it }
             TextButton(onClick = { follow = -1; cam.reset() }) { Text("Reset view", color = Ui.muted, fontSize = 12.sp) }
@@ -255,7 +258,10 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
         if (econ != null) Column(Modifier.padding(horizontal = 12.dp)) { RoundStrip(econ, cs, t.tactical?.half ?: 12, ri) { r -> rounds.getOrNull(r)?.let { time = it.t.toFloat(); playing = false } } }
         if (utilOn) Box(Modifier.padding(horizontal = 14.dp)) { Note("Utility on the map: grey disc smoke · white ring flash / concussion / blind · orange disc molly, incendiary or HE · blue line wall · dashed ring recon / trap", 9) }
         if (time >= dur) after?.invoke()
-        Card("Players", right = { Note("tap to follow") }) {
+        // Below the map one thing at a time.
+        var part by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+        Tabs(listOf("Players", COMMENTARY, "This round"), part) { part = it }
+        if (part == 0) Card("Players", right = { Note("tap to follow") }) {
             val rdNow = econ?.rounds?.getOrNull(ri)
             for (team in 0..1) for ((li, l) in g.lines.filter { it.team == team }.withIndex()) {
                 val pid = l.playerId
@@ -285,8 +291,8 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
             }
         }
         val talk = remember(g) { Commentary.shooter(w, t, ev, teams) }
-        CommentaryCard(talk, Ti)
-        Card("This round") {
+        if (part == 1) RunningCommentary(talk, talk.count { it.t <= Ti }) { teamCol[it] }
+        if (part == 2) Card("This round") {
             val feed = inRound.filter { it.kind in setOf("kill", "plant", "defuse", "util", "timeout") }.takeLast(12).reversed()
             if (feed.isEmpty()) Facts("Buy phase…")
             for (e in feed) Row(Modifier.padding(vertical = 1.dp)) {

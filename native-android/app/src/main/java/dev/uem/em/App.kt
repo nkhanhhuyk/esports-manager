@@ -59,6 +59,8 @@ class App : Application(), ImageLoaderFactory, androidx.lifecycle.ViewModelStore
         .build()
 
     companion object {
+        /** The game is on the screen (between its page coming up and going away): what is worth a notification depends on it ([SimNotice]). */
+        @Volatile var inFront = false
         lateinit var instance: App
             private set
 

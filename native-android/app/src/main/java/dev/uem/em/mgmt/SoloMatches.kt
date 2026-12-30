@@ -34,7 +34,10 @@ import kotlin.math.roundToInt
  * similar ratings and on positions and heroes that fit together, meet; the other seats belong to players nobody has heard of.
  *
  * What somebody plays follows from why they queue ([Why]): their best heroes to climb, a hero that is strong on the patch, one they practise for
- * the stage, a mechanically hard one, a few weeks in another position to understand it, or just for fun.
+ * the stage, a mechanically hard one, a few weeks in another position to understand it, or just for fun. Nobody has to follow the tier list in a
+ * ranked game (the owner, 30 Dec 2026: "players can just be experimenting or trying random shit in solo queue"): a good part of the games are
+ * experiments (heroes from the "Unplayable" tier, the own hero in another lane), tries of what a patch changed for better or worse, and picks at
+ * random; how many is a matter of character ([Habits.curious]).
  */
 object SoloMatches {
     /** Weeks whose games can be opened one by one. */
@@ -45,8 +48,11 @@ object SoloMatches {
     /** Why a player picked what they played. */
     enum class Why(val text: String) {
         MAIN("main pick"), PATCH("strong on this patch"), PRACTICE("practising this pick"), MICRO("training mechanics"),
-        ROLE("learning the position"), FUN("just for fun"), FILLED("filled")
+        ROLE("learning the position"), FUN("just for fun"), FILLED("filled"),
+        CHANGED("trying what the patch changed"), AGAINST("learning to play against it"), TRY("experimenting"), RANDOM("a random pick")
     }
+    /** What a block of games can be about ([Habits.reasons] in this order); the other reasons come up in single games. */
+    private val THEMES = listOf(Why.MAIN, Why.PATCH, Why.PRACTICE, Why.MICRO, Why.ROLE, Why.FUN, Why.CHANGED, Why.AGAINST, Why.TRY)
 
     /** One player's game: the [n]-th of their season. [hero]: a character, in Counter-Strike the map. */
     class Pick(val pid: Int, val n: Int, val role: Int, val hero: String, val why: Why) {
@@ -152,8 +158,13 @@ object SoloMatches {
             private val lanes = if (t.isMoba) TierList.lanes(w, t, view) else null
             /** The heroes of every position, by name: a fixed order, so that a small change of the weights moves few draws. */
             val pools: List<List<CharDef>> = t.lineupRoles.map { r -> (lanes?.pool(r) ?: t.characters.filter { it.fits(r) }.ifEmpty { t.characters }).sortedBy { it.id } }
+            /** Every hero of the game, in a fixed order. */
+            val all: List<CharDef> = t.characters.sortedBy { it.id }
             fun meta(id: String) = patch.charMeta[id] ?: 0.0
-            fun fit(c: CharDef, role: Int) = lanes?.of(c, t.lineupRoles[role]) ?: 1.0
+            /** What the patch in force changed, for better or worse, with how much. */
+            val changed: List<Pair<String, Double>> = if (k == 0) emptyList() else patches[k - 1].charDelta.filter { it.value != 0.0 && it.key in t.charIndex }.map { it.key to kotlin.math.abs(it.value) }.sortedBy { it.first }
+            private val fits = HashMap<Int, Map<String, Double>>()
+            fun fit(c: CharDef, role: Int): Double = fits.getOrPut(role) { t.characters.associate { it.id to (lanes?.of(it, t.lineupRoles[role]) ?: 1.0) } }[c.id] ?: 1.0
         }
     }
 
@@ -163,9 +174,14 @@ object SoloMatches {
         val main = t.lineup.indexOf(p.mainRole).let { if (it < 0) 0 else it }
         private val width = rng.next().let { if (it < 0.10) 0.8 else if (it < 0.40) 1.8 else if (it < 0.8) 3.0 else 4.6 }
         val second: Int = p.roles.drop(1).map { t.lineup.indexOf(it) }.firstOrNull { it >= 0 && it != main } ?: (main + 1 + rng.int(0, t.lineup.size - 2)) % t.lineup.size
-        /** Chance of each reason in a block of games: professionals work on something more often, everyone else climbs. */
-        val reasons: DoubleArray = (if (p.teamId >= 0) doubleArrayOf(0.36, 0.16, 0.16, 0.09, 0.16, 0.07) else doubleArrayOf(0.52, 0.13, 0.09, 0.07, 0.12, 0.07))
+        /** Chance of each reason ([THEMES]) in a block of games: professionals work on something more often, everyone else climbs. */
+        val reasons: DoubleArray = (if (p.teamId >= 0) doubleArrayOf(0.30, 0.10, 0.13, 0.07, 0.13, 0.05, 0.06, 0.05, 0.11) else doubleArrayOf(0.42, 0.10, 0.07, 0.06, 0.10, 0.06, 0.06, 0.03, 0.10))
             .also { r -> for (i in r.indices) r[i] *= rng.float(0.5, 1.5) }
+        /** How much they like to try things: some never leave what they know, others hardly play the same twice. */
+        val curious: Double = rng.next().let { 0.3 + 1.5 * it * it }
+        init { for ((i, y) in THEMES.withIndex()) if (y == Why.TRY || y == Why.FUN || y == Why.CHANGED) reasons[i] *= curious }
+        /** Chance that a single game is a pick at random. */
+        val random: Double = 0.02 + 0.05 * curious
         private val lists = HashMap<Pair<Then.State, Int>, List<Pair<String, Double>>>()
 
         /** The heroes they play best in a position, with how often each comes up. */
@@ -193,9 +209,11 @@ object SoloMatches {
                 val rng = Rng.derive(w.seed, "solo-picks", p.id, season, b)
                 each = Rng.derive(w.seed, "solo-each", p.id, season, b)
                 state = then.on(day(b * BLOCK + 1))
-                why = Why.entries[rng.weightedIndex(h.reasons)]
+                why = THEMES[rng.weightedIndex(h.reasons)]
                 role = h.main
                 theme = if (t.characters.isEmpty()) emptyList() else theme(state, h, why, rng)
+                // Their own hero where it does not belong: the marksman in the mid lane, the tank on top.
+                if (why == Why.TRY && t.characters.isNotEmpty() && rng.chance(0.25)) { role = (h.main + rng.int(1, n - 1)) % n; theme = h.best(state, h.main).take(2).map { it.first to 1.0 } }
                 if (why == Why.ROLE) role = if (rng.chance(0.55)) h.second else (h.main + rng.int(1, n - 1)) % n
                 if (why == Why.ROLE && t.characters.isNotEmpty()) theme = other(state, h, role, rng)
                 // (Every game of a block has its own numbers: those before [from] are drawn and left.)
@@ -204,14 +222,18 @@ object SoloMatches {
             val a = each.next(); val c = each.next(); val u = each.next()
             var r = h.main; var reason = Why.MAIN; var list = emptyList<Pair<String, Double>>()
             if (a < 0.05) { reason = Why.FILLED; r = (h.main + 1 + (c * (n - 1)).toInt().coerceAtMost(n - 2)) % n }
-            else if (a < 0.80 && why != Why.MAIN) { reason = why; r = role; list = theme }
+            else if (a < 0.05 + h.random) { reason = Why.RANDOM; if (t.characters.isNotEmpty()) list = listOf(t.characters[(c * t.characters.size).toInt().coerceAtMost(t.characters.size - 1)].id to 1.0) }
+            else if (a < 0.80 + h.random && why != Why.MAIN) { reason = why; r = role; list = theme }
             // Counter-Strike has no heroes: the map they queued for.
-            if (t.characters.isEmpty()) { out.add(Pick(p.id, k, r, mapOf(p, t, u), if (reason == Why.PATCH || reason == Why.PRACTICE) Why.MAIN else reason)); continue }
+            if (t.characters.isEmpty()) { out.add(Pick(p.id, k, r, mapOf(p, t, u), if (reason in HEROES) Why.MAIN else reason)); continue }
             if (list.isEmpty()) list = h.best(state, r)
             out.add(Pick(p.id, k, r, draw(list, u), reason))
         }
         return out
     }
+
+    /** Reasons that are about a hero: nothing in a game without them. */
+    private val HEROES = setOf(Why.PATCH, Why.PRACTICE, Why.CHANGED, Why.AGAINST, Why.TRY, Why.RANDOM)
 
     private fun draw(list: List<Pair<String, Double>>, u: Double): String {
         var x = u * list.sumOf { it.second }
@@ -224,20 +246,26 @@ object SoloMatches {
     /** The heroes of a block of games with a reason other than climbing. */
     private fun theme(s: Then.State, h: Habits, why: Why, rng: Rng): List<Pair<String, Double>> {
         val pool = s.pools[h.main]
-        fun some(n: Int, weight: (CharDef) -> Double): List<Pair<String, Double>> {
-            val left = pool.toMutableList(); val out = ArrayList<Pair<String, Double>>()
+        fun some(n: Int, from: List<CharDef> = pool, weight: (CharDef) -> Double): List<Pair<String, Double>> {
+            val left = from.toMutableList(); val out = ArrayList<Pair<String, Double>>()
             while (out.size < n && left.isNotEmpty()) { val c = rng.weighted(left, weight); left.remove(c); out.add(c.id to 1.0 / (1 + 0.6 * out.size)) }
             return out
         }
         return when (why) {
             Why.PATCH -> some(3) { c -> exp(s.meta(c.id) / 1.6) * s.fit(c, h.main) }
-            Why.PRACTICE -> { val best = h.best(s, h.main).take(3).map { it.first }; some(1) { c -> if (c.id in best) 0.0 else (0.6 + (h.p.profChar[c.id] ?: 0.0) / 60) * exp(s.meta(c.id) / 3.0) } }
+            Why.PRACTICE -> { val best = h.best(s, h.main).take(3).map { it.first }; some(1) { c -> if (c.id in best) 0.0 else (0.6 + (h.p.profChar[c.id] ?: 0.0) / 60) * exp(s.meta(c.id) / 4.5) } }
             Why.MICRO -> {
                 // The hardest quarter of the position's heroes; where the data gives all the same difficulty, the kinds that live from their hands.
                 val levels = pool.map { it.difficulty }.sorted(); val hard = levels[levels.size * 3 / 4]
                 some(2) { c -> if (if (levels.first() == levels.last()) HANDS.containsMatchIn(c.cls.lowercase()) else c.difficulty >= hard) 1.0 + (h.p.profChar[c.id] ?: 0.0) / 50 else 0.0 }
             }
-            Why.FUN -> { val r = Rng.derive("solo-fun", h.p.id, h.p.titleId); val all = s.pools.flatten().distinctBy { it.id }.sortedBy { it.id }; List(4) { all[r.int(0, all.size - 1)].id to 1.0 } }
+            Why.FUN -> { val r = Rng.derive("solo-fun", h.p.id, h.p.titleId); val all = s.all; List(4) { all[r.int(0, all.size - 1)].id to 1.0 } }
+            // Whatever the patch touched is tried, the heroes it made worse as well; mostly those of the own position.
+            Why.CHANGED -> { val now = s.changed.toMap(); some(3, s.all.filter { it.id in now }) { c -> (0.1 + s.fit(c, h.main)) * (0.5 + now.getValue(c.id)) }.ifEmpty { some(2) { 1.0 } } }
+            // What the others keep winning with and they do not play themselves.
+            Why.AGAINST -> { val own = h.best(s, h.main).take(6).map { it.first }; some(2) { c -> if (c.id in own) 0.0 else exp(s.meta(c.id) / 2.0) } }
+            // An idea of their own: any hero of the game, the tier list does not matter, what nobody plays there least of all impossible.
+            Why.TRY -> { val own = h.best(s, h.main).take(4).map { it.first }; some(1 + rng.int(0, 2), s.all) { c -> if (c.id in own) 0.0 else 0.25 + s.fit(c, h.main) } }
             else -> emptyList()
         }
     }
@@ -248,12 +276,12 @@ object SoloMatches {
     private fun other(s: Then.State, h: Habits, role: Int, rng: Rng): List<Pair<String, Double>> {
         val best = h.best(s, role).take(2)
         val left = s.pools[role].filter { c -> best.none { it.first == c.id } }.toMutableList()
-        val more = List(2) { if (left.isEmpty()) null else rng.weighted(left) { c -> exp(s.meta(c.id) / 2.5) * (1.4 - c.difficulty / 14.0).coerceAtLeast(0.2) }.also { left.remove(it) }.id to 0.7 }
+        val more = List(2) { if (left.isEmpty()) null else rng.weighted(left) { c -> exp(s.meta(c.id) / 5.0) * (1.4 - c.difficulty / 14.0).coerceAtLeast(0.2) }.also { left.remove(it) }.id to 0.7 }
         return best.map { it.first to 1.0 } + more.filterNotNull()
     }
 
     /** How much more often than usual a game is lost (below 0: won) for the reason it was played. */
-    private fun cost(why: Why) = when (why) { Why.MAIN -> -0.10; Why.PATCH -> -0.08; Why.PRACTICE, Why.MICRO -> 0.08; Why.ROLE, Why.FILLED -> 0.14; Why.FUN -> 0.16 }
+    private fun cost(why: Why) = when (why) { Why.MAIN -> -0.10; Why.PATCH -> -0.08; Why.CHANGED -> 0.04; Why.PRACTICE, Why.MICRO, Why.AGAINST -> 0.08; Why.ROLE, Why.FILLED, Why.TRY -> 0.14; Why.FUN, Why.RANDOM -> 0.16 }
 
     /** Which of these games were the [wins] they won: any, those on their best heroes more often. */
     private fun settle(w: World, list: List<Pick>, wins: Int, season: Int) {
@@ -401,8 +429,9 @@ object SoloMatches {
             if (p.handle.lowercase() in names(w)) p.handle += "${who.int(10, 99)}"
             unknown[p.id] = p
             val hero = if (t.characters.isEmpty()) m.map else {
-                val pool = then.pools[k % 5].filter { it.id !in taken }.ifEmpty { t.characters.filter { it.id !in taken } }
-                rng.weighted(pool) { c -> exp(then.meta(c.id) / 2.2) * (0.4 + (p.profChar[c.id] ?: 0.0) / 30) }.id.also { taken.add(it) }
+                // (They experiment as well: one in eight takes anything.)
+                val pool = then.pools[k % 5].filter { it.id !in taken }.takeIf { it.isNotEmpty() && !rng.chance(0.12) } ?: then.all.filter { it.id !in taken }
+                rng.weighted(pool) { c -> exp(then.meta(c.id) / 4.0) * (0.4 + (p.profChar[c.id] ?: 0.0) / 30) }.id.also { taken.add(it) }
             }
             picks.add(Pick(p.id, 0, k % 5, hero, Why.MAIN)); people.add(p)
         }
@@ -426,9 +455,9 @@ object SoloMatches {
         val order = if (blue == 0) intArrayOf(0, 1) else intArrayOf(1, 0)
         val out = QuickSim.moba(t, order.map { sides[it] }, Array(2) { evals[order[it]] }, rng, w, order.indexOf(0), bloody(t))
         val lines = out.book.lines.map { l -> Line(l.playerId, order[l.team], l.roleId, l.charId, l.rating, l.s, l.items, l.runes, l.spells) }
-        // Ten bans, what is strongest on the patch first.
+        // Ten bans: mostly what is strongest on the patch, now and then what somebody simply cannot stand.
         val free = t.characters.filter { it.id !in taken }.sortedBy { it.id }.toMutableList(); val bans = ArrayList<String>()
-        while (bans.size < 10 && free.isNotEmpty()) { val c = rng.weighted(free) { exp(then.meta(it.id) / 1.3) }; free.remove(c); bans.add(c.id) }
+        while (bans.size < 10 && free.isNotEmpty()) { val own = rng.chance(0.25); val c = rng.weighted(free) { if (own) 1.0 else exp(then.meta(it.id) / 1.4) }; free.remove(c); bans.add(c.id) }
         return Box(lines, if (blue == 0) out.score else intArrayOf(out.score[1], out.score[0]), out.duration, blue, bans, "", unknown)
     }
 }
