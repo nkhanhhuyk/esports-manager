@@ -1,4 +1,26 @@
 # V3 · Watch week
+
+## Cast inspection · 30 December 2026
+
+Open a **3D** replay and select **Model**. Rotate in 45° steps or step through the draft with **Next model**. Tap **Close up** in the app or **+** in the offline viewer. Use **Full body** or **−** to see the whole outfit. Use the viewer’s **Fit map** or Android’s **Back to map** to resume watching. Previous downloads are self-contained and keep their older models.
+
+These frames come from the new inspection camera in the WebGL renderer using the recorded lane and wire casts. Each player stands in an inspection pose holding the equipment selected at that point. The recorded match continues to use active aiming, attacking and movement poses. These are desktop Chromium captures with software rendering.
+
+| Sundertide | Breachwire |
+| --- | --- |
+| ![Willow holding the staff](screens/cast-willow-overview.webp) | ![Arc and their pistol](screens/cast-arc-overview.webp) |
+| ![Kelm in a split hood](screens/cast-kelm-overview.webp) | ![Kite holding a scoped rifle](screens/cast-kite-overview.webp) |
+| ![Keslin's shield and stance](screens/cast-keslin-overview.webp) | ![Gaze in plated gear](screens/cast-gaze-overview.webp) |
+
+### Lineups and action
+
+The same assets at 400 × 920 in the replay viewer.
+
+| Sundertide | Breachwire |
+| --- | --- |
+| ![Laning lineup](screens/cast-sun-overview.webp) | ![Keelwater lineup](screens/cast-breach-overview.webp) |
+| ![Willow casting Bronze Circuit](screens/cast-lane-overview.webp) | ![Gaze in third person](screens/cast-wire-overview.webp) |
+
 ## Painted 3D review · 30 December 2026
 
 Choose **3D** inside a compatible V3 match or open the new standalone viewer offline in a WebGL browser. Previously downloaded HTML files include their own renderer and never update. **Moments** in the HTML review jumps straight to these players and actions. Switch to **Fit map** to inspect tower placement and the roof cutaways. Camera controls do not change recorded inputs or outcomes.

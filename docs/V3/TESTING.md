@@ -1,4 +1,15 @@
 # Testing V3 independently
+
+## Model inspection · 30 December 2026
+
+Offline studio-check.py passed on the final embedded viewer. Ran with extra timeout allowance for software rendering. Verified all eight recordings, both games at all four phone sizes, rotation, restricted spectator selection, player cameras, bomb indicators and playback. Captured 35 viewer frames.
+
+- JDK 21 and SDK 36. StudioHostTest, MotionTest, StudioTest and VisorTest passed 15/15 in the first Android run, during model work. Reran both StudioHostTest tests against the final 89b684f0 asset directory, 2/2 passed. Matched the asset directory and compared all eight exported recordings byte for byte with the previous set. No changes.
+- Offline Chromium with software WebGL. studio-rigs.js now discards slot geometry before each ID and role pair. It inspected 2,544 transforms across 120 hero IDs × 7 roles and 72 agent IDs × 6 roles, two detail levels per combination, 176,984 parts. Checked nonempty buffers, finite attributes, index ranges and balanced transforms. This checks compatibility rather than artistic uniqueness.
+- studio-motion.js verified 16,470 positions, including 11,343 movement and 5,127 stationary samples, 462 reload samples and 23 action types. Camera audit checked 47,440 samples and layout audit covered 6,090 frames. The Model control test paused, rotated, zoomed, enforced restricted spectator selection, wrapped to the next available teammate and returned to the match.
+- 16 before and after pairs use the same 576 × 688 inspection viewport with the previous 01f62c03 figures and the new models on the same two recordings. The previous figures were loaded in a test copy of the new inspection camera. Posing, framing and backdrop differ. Tested both image versions, switch controls and width at 400 × 920, 920 × 400, 860 × 946 and 946 × 860 in Chromium.
+- No full suite, APK, Android hardware or thermal test. The depth and scale of fine clothing and hand contact still need visual review on device. See [the gallery](PREVIEW.md).
+
 ## Painted 3D stage · 30 December 2026
 
 The Kotlin host change was included in a JDK 21 and SDK 36 run of StudioHostTest, StudioTest, MotionTest and VisorTest. All 15 passed with zero skips. The JS was being refined during this run. Compared all eight freshly exported recordings against the previous files byte for byte. All eight matched. Reran StudioHostTest against the final 66ab5959 asset tree. Both tests passed and the tested directory matched the checkout. These tests do not render WebGL on a device.

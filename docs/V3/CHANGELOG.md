@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Cast inspection review · 30 December 2026
+
+V3 only. Character models and Model inspection camera at 89b684f0, with a gallery in docs/V3/PREVIEW.md. New sculpted heads, painted facial features, fitted fantasy and tactical outfits, hand grips, clothing and posed equipment. Android 15/15 during development, both host tests passed again on final assets. All eight recording files matched. Offline Chromium passed replay controls, four phone layouts, 2,544 model cases and 16,470 motion samples. See docs/V3/TESTING.md. Shared rigs and outfit families remain. Next check grips, clipping and sustained performance on hardware. No full suite, phone run, APK or handoff. No gameplay, save, Original or Arena changes.
+
 ## Cast wardrobe and poses · 30 December 2026
 
 V3 character rebuild in atelier.js, figures.js and stage.js. Original sculpted heads, fitted fantasy and tactical gear, new gloves and boots, inspected with Model in both viewers. Revised cloth direction, support grip and inspection poses. Expanded geometry and camera checks under v3/tools. Initial 15 Android tests passed, and 16 previews were captured in each of two costume passes. Final host, geometry and browser checks running. No APK or device run. See docs/V3/STUDIO.md.
