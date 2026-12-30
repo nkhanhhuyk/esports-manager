@@ -151,6 +151,8 @@ object Advance {
         if (w.isMine(f.a) || w.isMine(f.b) || f.a in w.followed || f.b in w.followed) return true
         val c = w.comps[f.compId]
         val final = f.nodeId.isNotEmpty() && c.stages.getOrNull(f.stageIdx)?.bracket?.firstOrNull { it.id == f.nodeId }?.isFinal == true
+        // (The leagues without a place at the world championship: their event's final only. It is played beside the world championship.)
+        if (dev.uem.em.comp.Wildcard.isIt(c)) return final
         return c.tier == dev.uem.em.model.CompTier.WORLDS || (c.tier == dev.uem.em.model.CompTier.INTERNATIONAL && (final || !dev.uem.em.comp.Season.isEncQualifier(c))) ||
             (final && c.tier == dev.uem.em.model.CompTier.LEAGUE) || c.defKey.endsWith(":rivalry")
     }
@@ -700,7 +702,7 @@ object Advance {
         // Staff: growth, reputation, contracts, the coaching carousel; retired players may join the staff.
         step("cross-game moves") { dev.uem.em.mgmt.GameChanges.winter(w) }
         step("staff contracts") { dev.uem.em.mgmt.Staffing.staffContracts(w, rng) }
-        step("coaching moves") { dev.uem.em.mgmt.Staffing.coachingMoves(w, rng) }
+        parts("coaching moves") { dev.uem.em.mgmt.Staffing.coachingMoves(w, rng) }
         chunks("staff hiring", { w.teams.size }, 80) { dev.uem.em.mgmt.Staffing.fillClubs(w, rng, it) }
         step("staff pool") { dev.uem.em.mgmt.Staffing.pool(w, rng) }
         parts("youth intake") { dev.uem.em.mgmt.Career.youthParts(w) }
@@ -774,7 +776,7 @@ object Advance {
     /** [fillRosters] in parts (see [Pace]): team by team. */
     private fun fillParts(w: World): Sequence<Unit> = sequence {
         val pace = Pace()
-        val free = w.players.filter { !it.retired && it.teamId < 0 }.groupBy { it.titleId }.mapValues { (_, v) -> v.sortedByDescending { it.ca }.toMutableList() }
+        val free = w.players.filter { dev.uem.em.mgmt.Deals.free(it) }.groupBy { it.titleId }.mapValues { (_, v) -> v.sortedByDescending { it.ca }.toMutableList() }
         for (i in w.teams.indices) {
             val team = w.teams[i]
             if (pace.due()) { yield(Unit); pace.go() }

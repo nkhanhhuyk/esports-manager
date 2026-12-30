@@ -71,6 +71,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int, open: Int = -1) {
     val t = Catalogue.get(team.titleId)
     val org = w.orgs[team.orgId]
     var tab by androidx.compose.runtime.saveable.rememberSaveable(id, open) { androidx.compose.runtime.mutableStateOf(if (open >= 0) open else UiDefaults.tab) }
+    var training by androidx.compose.runtime.saveable.rememberSaveable(id) { androidx.compose.runtime.mutableStateOf(SCRIM_PLAN) }
     val staff = team.staffIds.map { w.staff[it] }
     val playerPay = dev.uem.em.mgmt.Economy.wages(w, team)
     val staffPay = staff.sumOf { it.salary }
@@ -164,7 +165,8 @@ fun TeamScreen(vm: GameVm, w: World, id: Int, open: Int = -1) {
             else pastRosters(vm, w, team, t, rosters)
             item { Gap(16) }
         } else if (tab == 4) {
-            teamScrims(vm, w, team)
+            item(key = "s-parts") { Tabs(SCRIM_PARTS, training) { training = it } }
+            teamScrims(vm, w, team, training)
             item { Gap(16) }
         } else if (tab == TEAM_ROAD) {
             item(key = "road") { if (am != null) RoadToProCard(vm, w, am.scene, am.club) }
@@ -929,6 +931,7 @@ private fun TeamTransfers(vm: GameVm, w: World, team: Team) {
         if (outs.isEmpty()) Muted("No departures.", 11)
         for (tr in outs) line(tr, false)
     }
+    ClubStaffMoves(vm, w, team, season)
 }
 
 /** Between events: the squad the selectors would name today, each position's first and second choice. */

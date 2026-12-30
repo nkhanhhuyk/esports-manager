@@ -90,7 +90,7 @@ class SeasonTwoPagesTest {
         for (r in v.rows.take(8)) println("STAGE ${r.kind} ${r.key}: scrims ${r.scrims.wins}/${r.scrims.games} vs %.0f, stage ${r.stage.wins}/${r.stage.games} vs %.0f".format(r.scrims.level, r.stage.level))
         assertTrue(v.blocks > 0 && v.rows.any { it.kind == StageCheck.STYLE })
         checkStage(w, team, v); StageCheck.read(w, team, 3).let { x -> assertTrue("three patches", x.since < v.since && x.series >= v.series && x.blocks >= v.blocks); checkStage(w, team, x) }
-        page(Screen.Squad); await("Training"); tap("Training"); reach("Scrims and stage"); await("scrim block"); nodes("Scrims and stage")[0].performScrollTo(); shot("stage-check")
+        page(Screen.Squad); await("Training"); tap("Training"); tap("Scrims"); reach("Scrims and stage"); await("scrim block"); nodes("Scrims and stage")[0].performScrollTo(); shot("stage-check")
         v.offer?.let { o ->
             assertTrue(o.day in Practice.dates(w) && Practice.partner(team, w.teams[o.partner]))
             tap("Rehearse it"); rule.runOnIdle { assertTrue("booked", team.practice.any { it.day == o.day && it.opponent == o.partner } && Practice.booked(team, o.row.kind, o.row.key)) }

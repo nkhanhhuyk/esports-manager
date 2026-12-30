@@ -134,6 +134,7 @@ fun StaffScreen(vm: GameVm, w: World, id: Int) {
             StaffTabs.PLAYED -> item { PlayingCareer(vm, w, s, past); Gap(16) }
         }
         if (tab != StaffTabs.OVERVIEW && tab in tabs) return@DetailPage
+        if (team != null && !s.retired) item { CoachJob(vm, w, s, team) }
         item {
             Card("Attributes") {
                 val key = Staffing.def(s.role).weights.map { it.first }.toSet()

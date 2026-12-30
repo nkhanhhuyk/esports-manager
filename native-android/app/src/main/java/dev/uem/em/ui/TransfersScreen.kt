@@ -87,6 +87,13 @@ private val SPLITS = listOf("All splits", "Split 1", "Split 2", "Split 3")
  */
 @Composable
 fun TransfersScreen(vm: GameVm, w: World) {
+    var part by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(UiDefaults.start(MOVERS)) }
+    val head: @Composable () -> Unit = { Tabs(MOVERS, part) { part = it } }
+    when (part) { 0 -> PlayerMoves(vm, w, head); 1 -> CoachMoves(vm, w, head); else -> HotSeats(vm, w, head) }
+}
+
+@Composable
+private fun PlayerMoves(vm: GameVm, w: World, head: @Composable () -> Unit) {
     val titles = listOf<String?>(null) + Catalogue.IDS
     var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     var season by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(w.season) }
@@ -97,19 +104,11 @@ fun TransfersScreen(vm: GameVm, w: World) {
         (w.season downTo first).toList()
     }
     // Leagues of the chosen game(s) that played in the chosen year (their name then), the top divisions first.
-    val leagues = remember(title, season, vm.version) {
-        val played = w.comps.asSequence().filter { it.season == season && it.leagueId >= 0 && it.tier == CompTier.LEAGUE }.map { it.leagueId }.toHashSet()
-        w.leagues.filter { (title == null || it.titleId == title) && (it.id in played || (season == w.season && it.teamIds.isNotEmpty() && it.until == 0)) }
-            .sortedWith(compareBy({ Catalogue.IDS.indexOf(it.titleId) }, { it.academy }, { it.tier }, { it.name }))
-    }
+    val leagues = remember(title, season, vm.version) { TransferLeagues.of(w, title, season) }
     if (leagueId >= 0 && leagues.none { it.id == leagueId }) leagueId = -1
     val rows = report(vm,w,"transfers-$title-$season-$split-$leagueId") {
         // The clubs of the chosen league that season (its events' entrants and the clubs' own records).
-        val members: Set<Int>? = if (leagueId < 0) null else HashSet<Int>().also { s ->
-            for (c in w.comps) if (c.leagueId == leagueId && c.season == season) s.addAll(c.teamIds)
-            for (t in w.teams) if (t.history.any { it.season == season && it.leagueId == leagueId && it.compId < 0 }) s.add(t.id)
-            if (season == w.season) w.leagues.getOrNull(leagueId)?.let { s.addAll(it.teamIds) }
-        }
+        val members = TransferLeagues.members(w, leagueId, season)
         val ends = HashMap<String, IntArray>()
         val lgTitle = w.leagues.getOrNull(leagueId)?.titleId
         w.transfers.inSeason(season).filter { x ->
@@ -124,10 +123,11 @@ fun TransfersScreen(vm: GameVm, w: World) {
             true
         }.sortedWith(compareByDescending<Transfer> { it.day }.thenByDescending { it.fee }).toList()
     } ?: run {
-        Note(if (vm.sim!=null) "Transfer history updates after simulation." else "Reading transfers…")
+        Column { head(); Note(if (vm.sim!=null) "Transfer history updates after simulation." else "Reading transfers…") }
         return
     }
     Workspace(vm, "Transfer filters", "Transfer log", listOf(Screen.Players, Screen.Teams), .36f, summary = {
+        item { head() }
         item { Tabs(titles.map { it?.let { id -> Catalogue.get(id).short } ?: "All" }, titles.indexOf(title).coerceAtLeast(0)) { title = titles[it] } }
         item {
             FlowRow(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) {

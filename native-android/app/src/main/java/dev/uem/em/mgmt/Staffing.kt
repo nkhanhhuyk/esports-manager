@@ -309,10 +309,10 @@ object Staffing {
 
     /** Join [team] in [role] (positional coaches: [spec]); [fee] is paid to the previous club. */
     fun hire(w: World, s: Staff, team: Team, role: String, years: Int, salary: Double, fee: Double = 0.0, spec: String = s.spec, quiet: Boolean = false) {
-        val prev = w.teams.getOrNull(s.teamId)
+        val prev = w.teams.getOrNull(s.teamId); val before = s.role
         if (prev != null) {
             prev.staffIds.remove(s.id)
-            spellEnd(w, s, if (prev.orgId == team.orgId) "moved within the organisation" else if (fee > 0) "bought out" else "left")
+            spellEnd(w, s, if (prev.id == team.id) "new contract" else if (prev.orgId == team.orgId) "moved within the organisation" else if (fee > 0) "bought out" else "left")
             if (fee > 0) {
                 Economy.ledger(w, w.orgs[prev.orgId], "staff fee", fee, "Compensation for ${s.name()}")
                 Economy.ledger(w, w.orgs[team.orgId], "staff fee", -fee, "Compensation for ${s.name()}")
@@ -331,8 +331,15 @@ object Staffing {
         if (s.id !in team.staffIds) team.staffIds.add(s.id)
         s.spells.add(StaffSpell(team.id, role, w.day))
         epoch++
+        CoachMarket.note(w, s, prev?.id ?: -1, team.id, role, when {
+            prev == null -> CoachMarket.SIGNED
+            prev.id == team.id -> if (role == before) CoachMarket.EXTENDED else if (rank(role) > rank(before)) CoachMarket.PROMOTED else CoachMarket.MOVED
+            prev.orgId == team.orgId -> CoachMarket.MOVED
+            fee > 0 -> CoachMarket.BOUGHT
+            else -> CoachMarket.SIGNED
+        }, fee)
         if (!quiet && (s.real || s.rep >= 55 || w.isUserTeam(team.id)) && role in setOf("head-coach", "general-manager"))
-            w.news.add(News(w.day, "${team.name} appoint ${s.name()}", "${s.name()} becomes ${roleLabel(role, team.titleId, s.spec).lowercase()} of ${team.name}" + (prev?.let { if (it.id != team.id) " (from ${it.name})" else "" } ?: "") + "."))
+            w.news.add(News(w.day, "${team.name} appoint ${s.name()}", "${s.name()} becomes ${roleLabel(role, team.titleId, s.spec).lowercase()} of ${team.name}" + (prev?.let { if (it.id != team.id) " (from ${it.name}" + (if (fee > 0) ", for ${formatMoney(fee)} compensation" else "") + ")" else "" } ?: "") + "."))
     }
 
     /** Leave the club: sacked ([severance]: half of the remaining contract), resigned or contract ended. */
@@ -356,6 +363,7 @@ object Staffing {
         }
         team.staffIds.remove(s.id)
         spellEnd(w, s, why)
+        CoachMarket.note(w, s, team.id, -1, s.role, CoachMarket.kindOf(why))
         s.teamId = -1; s.orgId = -1; s.salary = 0.0
         epoch++
         if (s.role == "head-coach" && (s.real || s.rep >= 55) && why != "contract ended") w.news.add(News(w.day, "${team.name} part ways with ${s.name()}", "${s.name()} leaves ${team.name} (${why})."))
@@ -382,7 +390,7 @@ object Staffing {
         "legacy" to "a club with trophies to add to", "prestige" to "a big club in a top league", "role" to "a step up: head coach, or a bigger job",
         "growth" to "young players, an academy, a project", "home" to "working in the home region")
     private val RANK = mapOf("head-coach" to 5, "general-manager" to 5, "strategic-coach" to 4, "assistant-coach" to 3, "academy-director" to 3, "position-coach" to 2, "analyst" to 2)
-    private fun rank(role: String) = RANK[role] ?: 1
+    internal fun rank(role: String) = RANK[role] ?: 1
 
     /** What this person wants from a job (weights summing to about 100), from ambition, loyalty, age and role. */
     fun ambitions(w: World, s: Staff): IntArray {
@@ -472,6 +480,7 @@ object Staffing {
         s.salary = salary
         s.contractEnd = Market.firstSeason(w) + years - 1
         epoch++
+        CoachMarket.note(w, s, team.id, team.id, s.role, CoachMarket.EXTENDED)
         return Reply(true, "${s.name()} extends until the end of ${s.contractEnd}.")
     }
 
@@ -480,13 +489,20 @@ object Staffing {
         val team = w.teams.getOrNull(s.teamId) ?: return Reply(false, "Not at a club.")
         if (s.role == "head-coach" && role != "head-coach" && s.rep >= 45) return Reply(false, "${s.name()} would rather leave than step down from head coach.")
         if (role == "head-coach") best(w, team, "head-coach")?.let { _ -> members(w, team).firstOrNull { it.role == "head-coach" && it.id != s.id }?.let { return Reply(false, "${team.name} already have a head coach (${it.name()}).") } }
+        become(w, s, team, role, spec)
+        return Reply(true, "${s.name()} is now ${label(s).lowercase()}.")
+    }
+
+    /** [s] takes another role at their club. */
+    internal fun become(w: World, s: Staff, team: Team, role: String, spec: String = "") {
+        val before = s.role
         s.role = role
         s.spec = if (role == "position-coach") spec.ifEmpty { Catalogue.get(team.titleId).lineup.first() } else ""
         refresh(s)
         s.spells.lastOrNull { it.to < 0 }?.let { it.to = w.day; it.why = "new role" }
         s.spells.add(StaffSpell(team.id, role, w.day))
         epoch++
-        return Reply(true, "${s.name()} is now ${label(s).lowercase()}.")
+        if (role != before) CoachMarket.note(w, s, team.id, team.id, role, if (rank(role) > rank(before)) CoachMarket.PROMOTED else CoachMarket.MOVED)
     }
 
     /** The user's answer to a club that wants one of their staff. */
@@ -578,13 +594,19 @@ object Staffing {
         ?.maxByOrNull { w.teams[it].elo } ?: -1
 
     /** Everybody without a club, in the order of the world's list: shared by many clubs that hire one after another (see [fill]). */
-    private fun unattached(w: World): MutableList<Staff> = w.staff.filterTo(ArrayList()) { it.teamId < 0 && !it.retired }
+    internal fun unattached(w: World): MutableList<Staff> = w.staff.filterTo(ArrayList()) { it.teamId < 0 && !it.retired }
+
+    /** The ability a club of this strength looks for in its staff. */
+    fun level(team: Team): Double = clamp(42 + (team.elo - 1500) / 14, 25.0, 82.0)
+
+    /** Somebody who has outgrown the club, or wants a bigger job than it has for them: they let the contract run out. */
+    internal fun wantsMore(w: World, s: Staff, org: dev.uem.em.model.Org): Boolean = (s.ambition >= 70 && s.rep > org.rep + 12) || (amb(w, s, "role") >= 30 && rank(s.role) < 5 && s.quality >= 64)
 
     /** Fill a team's empty roles (from the free pool first; new people when nobody suitable is free). [real]: may real people take the job? */
     fun fill(w: World, team: Team, rng: Rng, pool: MutableList<Staff>? = null, news: Boolean = false, real: Boolean = true): Int {
         var n = 0
         val have = members(w, team).map { it.role to it.spec }.toMutableList()
-        val level = clamp(42 + (team.elo - 1500) / 14, 25.0, 82.0)
+        val level = level(team)
         for ((role, spec) in plan(w, team)) {
             val i = have.indexOfFirst { it.first == role && (role != "position-coach" || it.second == spec) }
             if (i >= 0) { have.removeAt(i); continue }
@@ -721,58 +743,14 @@ object Staffing {
 
     // --------------------------------------------------------------------------------- the year
 
-    /**
-     * Monthly: AI clubs fill vacancies; struggling clubs may sack the head coach; clubs approach the user's staff.
-     * Not in December: the season is over and everybody stays where they are until New Year (comp.Season.over).
-     */
+    /** The first of a month: the market for coaches, and other vacancies filled (see [CoachMarket.monthlyParts]). */
     fun monthly(w: World) = monthlyParts(w).runAll()
-
-    /** [monthly] in parts (see [Pace]): club by club. */
-    fun monthlyParts(w: World): Sequence<Unit> = sequence {
-        if (dev.uem.em.comp.Season.over(w)) return@sequence
-        val pace = Pace()
-        val rng = Rng.derive(w.seed, "staff-month", w.day)
-        // Results of the last two months per team.
-        val won = IntArray(w.teams.size); val lost = IntArray(w.teams.size)
-        for (f in w.fixtures) if (f.done && f.day > w.day - 60 && f.a >= 0 && f.b >= 0) { if (f.winner == f.a) { won[f.a]++; lost[f.b]++ } else { won[f.b]++; lost[f.a]++ } }
-        val free = unattached(w)
-        for (i in w.teams.indices) {
-            val team = w.teams[i]
-            if (!team.active || w.isUserTeam(team.id) || team.nationalOf.isNotEmpty()) continue
-            if (pace.due()) { yield(Unit); pace.go() }
-            var hc = members(w, team).firstOrNull { it.role == "head-coach" }
-            val g = won[team.id] + lost[team.id]
-            if (hc != null && g >= 6 && won[team.id] < g * 0.3 && w.day - hc.joinedDay > 120 && team.elo >= 1520 && rng.chance(0.2)) {
-                release(w, hc, SACKED)
-                hc.rep = (hc.rep - 4).coerceAtLeast(1.0)
-                val sacked = hc
-                free.binarySearchBy(sacked.id) { it.id }.let { k -> if (k < 0) free.add(-k - 1, sacked) }
-                hc = null
-            }
-            if (Dates.month(w.day) % 3 == 1 || hc == null) fill(w, team, rng, pool = free, news = true)
-        }
-        // A bigger club without a head coach (or with a weaker one) asks for the user's.
-        if (w.userOrg >= 0) for (tid in w.orgs[w.userOrg].teams) {
-            val mine = w.teams[tid]
-            for (s in members(w, mine)) {
-                if (s.role !in setOf("head-coach", "strategic-coach", "assistant-coach") || s.quality < 62 || !rng.chance(0.03)) continue
-                if (w.staffBids.any { it.staffId == s.id && it.status == "pending" }) continue
-                val club = w.teams.filter { it.active && it.titleId == mine.titleId && !w.isUserTeam(it.id) && it.parentId < 0 && it.kind.isEmpty() && w.orgs[it.orgId].rep > w.orgs[mine.orgId].rep + 5 &&
-                    (best(w, it, "head-coach") ?: 0.0) < s.quality - 4 }.maxByOrNull { w.orgs[it.orgId].rep } ?: continue
-                val fee = (compensation(w, s) * rng.float(0.9, 1.3) / 1000).roundToInt() * 1000.0
-                val b = StaffBid(w.nextStaffBid++, s.id, club.id, mine.id, fee, "head-coach", w.day, salary = demand(w, s, club.region, "head-coach") * 1.15, years = 2)
-                w.staffBids.add(b)
-                w.inbox.add(Message(w.day, club.name, "${club.name} want ${s.name()}", "${club.name} offer ${formatMoney(fee)} compensation to make ${s.name()} their head coach. Answer in Squad → Staff."))
-            }
-        }
-        w.staffBids.removeAll { it.status != "pending" && it.day < w.day - 120 }
-        for (b in w.staffBids) if (b.status == "pending" && w.day - b.day > 21) b.status = "expired"
-    }
+    fun monthlyParts(w: World): Sequence<Unit> = CoachMarket.monthlyParts(w)
 
     /** Season end: growth and decline, reputation from titles, contracts, the coaching carousel, retirements. */
     fun seasonEnd(w: World, rng: Rng) {
         staffContracts(w, rng)
-        coachingMoves(w, rng)
+        coachingMoves(w, rng).runAll()
         fillClubs(w, rng, w.teams.indices)
         pool(w, rng)
     }
@@ -813,31 +791,13 @@ object Staffing {
         }
         // (In older careers a club that had dropped to the amateur leagues went on employing a professional club's whole staff.)
         for (team in w.teams) if (team.active && team.kind.isNotEmpty() && team.staffIds.size > 1 && team.nationalOf.isEmpty() && !w.isUserTeam(team.id)) trim(w, team, "club relegated")
-        // Contracts ending: AI clubs keep staff they rate and who want to stay; the user's leave unless renewed.
-        for (s in w.staff) if (!s.retired && s.teamId >= 0 && s.contractEnd < w.season) {
-            val team = w.teams[s.teamId]
-            val org = w.orgs[team.orgId]
-            val stepUp = amb(w, s, "role") >= 30 && rank(s.role) < 5 && s.quality >= 64 && rng.chance(0.5)
-            val wantsOut = (s.ambition >= 70 && s.rep > org.rep + 12 && rng.chance(0.6)) || stepUp
-            val loyal = amb(w, s, "loyalty") >= 28
-            if (w.isUserTeam(team.id) || wantsOut || s.quality < 35 || (!loyal && rng.chance(0.2))) release(w, s, if (stepUp) "left to look for a bigger role" else if (wantsOut) "left for a bigger challenge" else "contract ended", severance = false)
-            else s.contractEnd = w.season + rng.int(0, 2)
-        }
+        CoachMarket.contracts(w, rng)
     }
 
-    internal fun coachingMoves(w: World, rng: Rng) {
-        // The coaching carousel: big clubs replace a weaker head coach with a clearly better one.
-        val clubs = w.teams.filter { it.active && !w.isUserTeam(it.id) && it.parentId < 0 && it.kind.isEmpty() && it.nationalOf.isEmpty() && w.orgs[it.orgId].rep >= 55 }.sortedByDescending { w.orgs[it.orgId].rep }
-        for (team in clubs.take(60)) {
-            val cur = members(w, team).firstOrNull { it.role == "head-coach" }
-            val curQ = cur?.quality ?: 0.0
-            val target = w.staff.asSequence().filter { s -> !s.retired && s.titleId == team.titleId && (s.role == "head-coach" || (s.role in setOf("assistant-coach", "strategic-coach") && s.quality >= 66)) && s.teamId != team.id &&
-                    (s.teamId < 0 || (!w.isUserTeam(s.teamId) && w.orgs[w.teams[s.teamId].orgId].rep < w.orgs[team.orgId].rep)) && s.quality >= curQ + 6 && refusal(w, s, team, "head-coach") == null }
-                .maxByOrNull { it.quality + it.rep * 0.1 } ?: continue
-            if (!rng.chance(0.55)) continue
-            if (cur != null) release(w, cur, "replaced")
-            hire(w, target, team, "head-coach", rng.int(2, 3), demand(w, target, team.region, "head-coach") * rng.float(1.0, 1.15), compensation(w, target))
-        }
+    /** The carousel of the head coaches, then the players who stopped and stay in the scene as staff. */
+    internal fun coachingMoves(w: World, rng: Rng): Sequence<Unit> = sequence {
+        yieldAll(CoachMarket.winterParts(w, rng))
+        yield(Unit)
         // Players who retired this season may join the staff pool.
         val represented = w.staff.mapTo(HashSet()) { it.playerId }
         for (p in w.players) if (p.retired && p.retiredSeason == w.season && p.id !in represented) {

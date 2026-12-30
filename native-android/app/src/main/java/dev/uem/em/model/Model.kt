@@ -235,6 +235,8 @@ class World(
     var soloLogs: MutableList<SoloLog> = ArrayList(),
     /** Which list of brands the organisations were joined by (see [dev.uem.em.gen.Brands]). */
     var brands: Int = 0,
+    /** Every move of the coaches and general managers, the oldest first (see [dev.uem.em.mgmt.CoachMarket]). */
+    val staffMoves: MutableList<StaffMove> = ArrayList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -1105,6 +1107,13 @@ class StaffSpell(val teamId: Int, var role: String, val from: Int, var to: Int =
 /** A club's approach for staff under contract elsewhere: compensation to the current club, the role offered. */
 @Serializable
 class StaffBid(val id: Int, val staffId: Int, val fromTeam: Int, val toTeam: Int, val fee: Double, val role: String, val day: Int, var status: String = "pending", val salary: Double = 0.0, val years: Int = 2)
+
+/**
+ * A move of a coach or a general manager (see mgmt.CoachMarket): from a club (-1: without one) to a club (-1: without one), in which [role], what kind of
+ * move, the compensation paid and the last season of the contract signed.
+ */
+@Serializable
+class StaffMove(val day: Int, val staffId: Int, val fromTeam: Int, val toTeam: Int, val role: String, val kind: String, val fee: Double = 0.0, val until: Int = 0)
 
 @Serializable
 class Sponsor(val name: String, val perMonth: Double, val untilSeason: Int, val bonus: Double = 0.0, val industry: String = "", val exclusive: Boolean = false)
