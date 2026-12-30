@@ -175,14 +175,16 @@ private fun PlacesCard(vm: GameVm, w: World, title: String, season: Int) {
     if (rows.isEmpty()) return
     // Each league's name opens its season page.
     val links = remember(title, season, vm.version) { rows.associate { p -> p.league to (w.comps.firstOrNull { it.leagueId == p.league && it.season == season && it.split > 0 }?.id ?: -1) } }
-    val labels = dev.uem.em.comp.Formats.KEYS.map { dev.uem.em.comp.Formats.eventName(title, it) }
-    val events = remember(title, season, vm.version) { dev.uem.em.comp.Formats.KEYS.map { key -> w.comps.firstOrNull { it.season == season && it.defKey == "$title:$key" }?.id } }
+    // (The last one only in the seasons that have it: the championship of the leagues without a place at the world championship.)
+    val shown = dev.uem.em.comp.RegionReport.EVENTS.take(rows.first().places.size)
+    val labels = shown.map { dev.uem.em.comp.Formats.eventName(title, it) }
+    val events = remember(title, season, vm.version) { shown.map { key -> w.comps.firstOrNull { it.season == season && it.defKey == "$title:$key" }?.id } }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(Ui.card, RoundedCornerShape(10.dp)).padding(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("International places $season", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.weight(1f))
             Text("Coefficients ›", color = Ui.accent, fontSize = 11.sp, modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { vm.go(Screen.Regions) }.padding(4.dp))
         }
-        Table(listOf(Col("League", 84.dp, false), Col("Coef.", 48.dp)) + labels.mapIndexed { i, l -> Col(l, 66.dp, to = events[i]?.let { Screen.Comp(it) }) }, rows.size) { r, col ->
+        Table(listOf(Col("League", 84.dp, false), Col("Coef.", 48.dp)) + labels.mapIndexed { i, l -> Col(l, if (labels.size > 3) 58.dp else 66.dp, to = events[i]?.let { Screen.Comp(it) }) }, rows.size) { r, col ->
             val p = rows[r]
             when (col) {
                 0 -> links[p.league]?.takeIf { it >= 0 }?.let { CompLink(w, it, label = w.leagues[p.league].short, color = Ui.accent, weight = FontWeight.SemiBold) }
@@ -194,7 +196,8 @@ private fun PlacesCard(vm: GameVm, w: World, title: String, season: Int) {
         // Only where the season's rules give the winner's region a place more (not at the Counter-Strike Majors).
         val extra = remember(title, season, vm.version) { w.comps.any { c -> c.season == season && c.titleId == title && c.entrants.any { it.startsWith("winregion:") || it.startsWith("msiregion:") || it.startsWith("msiseed:") } } }
         Muted("Shared out before each season on the leagues' two-year coefficient" +
-            (if (extra) "; the ${labels.last()} places include the extra ones won at ${labels.dropLast(1).joinToString(" and ")}." else "."), 10)
+            (if (extra) "; the ${labels[2]} places include the extra ones won at ${labels[0]} and ${labels[1]}." else ".") +
+            (if (labels.size > 3) " The leagues without a place at ${labels[2]} play the ${labels[3]}, whose results count for their coefficient." else ""), 10)
     }
 }
 

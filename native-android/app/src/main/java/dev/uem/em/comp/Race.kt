@@ -48,10 +48,11 @@ object Race {
         val teams = league.teamIds.filter { w.teams[it].active }.sortedWith(compareByDescending<Int> { pts[it] ?: 0.0 }.thenByDescending { w.teams[it].elo })
         val rule = worlds.entrants.firstOrNull { it.startsWith("circuit:${league.id}:") }
             ?: pi?.entrants?.firstOrNull { it.startsWith("pseed:${worlds.id}:${league.id}:") }?.split(':')?.let { "circuit:${league.id}:${it[4]}:0:99:${it.getOrElse(5) { "placings" }}" }
-            ?: return teams.map { Row(it, (pts[it] ?: 0.0).toInt(), "No Worlds route", "${league.short} has no place at ${worlds.short} this season", false) }
+            ?: return wild(w, league, season, teams) { (pts[it] ?: 0.0).toInt() } ?: teams.map { Row(it, (pts[it] ?: 0.0).toInt(), "No Worlds route", "${league.short} has no place at ${worlds.short} this season", false) }
         val places = rule.split(':')[2].toInt()
         val points = rule.split(':').getOrNull(5) == "points"
         fun p(tid: Int) = (pts[tid] ?: 0.0).toInt()
+        if (places == 0 && league.id !in Season.bonusLeagues(w, worlds)) wild(w, league, season, teams, ::p)?.let { return it }
         // Worlds (or its play-in) has its entrants: the ledger says it all.
         val started = worlds.status != 0 || (pi != null && pi.status != 0)
         // The coefficient gave this league nothing: only a team that wins one of the year's internationals earns it a place.
@@ -104,6 +105,33 @@ object Race {
             }
         }
     }
+
+    /** The race of a league without a place at the world championship, for its places at the Wildcard Championship (null: it has none there either). */
+    private fun wild(w: World, league: League, season: Int, teams: List<Int>, p: (Int) -> Int): List<Row>? {
+        val c = Wildcard.of(w, league.titleId, season) ?: return null
+        val n = Wildcard.seats(w, league.titleId, season)[league.id] ?: return null
+        if (c.status != 0) return teams.map { tid ->
+            val e = c.entries.firstOrNull { it.teamId == tid && it.status == "in" }
+            if (e != null) Row(tid, p(tid), "${c.short} place", Ecosystem.whyText(w, e), true) else Row(tid, p(tid), "Eliminated", "Did not reach ${c.short}", false)
+        }
+        val direct = Formats.direct(n)
+        val what = "${Formats.directText(direct)} of the last split" + if (n > direct) ", then the best on circuit points" else ""
+        val last = w.comps.filter { it.season == season && it.leagueId == league.id && it.split > 0 }.maxByOrNull { it.split }
+        if (last == null || !last.done) return teams.map { Row(it, p(it), "Still open", "${league.short} sends ${dev.uem.em.core.counted(n, "club")} to ${c.short}: $what", null) }
+        val order = (last.placements.toList() + teams).distinct().filter { it in teams && w.teams[it].parentId < 0 }
+        return teams.map { tid ->
+            val i = order.indexOf(tid)
+            val place = last.placements.indexOf(tid)
+            val how = if (place >= 0) "${dev.uem.em.core.ordinal(place + 1)} in ${last.short}" else "Not in ${last.short}"
+            if (i in 0 until direct) Row(tid, p(tid), "In line", "$how: ${c.short} starts ${dev.uem.em.core.Dates.short(c.startDay)}", true)
+            else if (n > direct && i >= 0) Row(tid, p(tid), "Still open", "$how: the last place goes by circuit points", null)
+            else Row(tid, p(tid), "Eliminated", "$how: outside the places for ${c.short}", false)
+        }
+    }
+
+    /** The leagues with a place at a season's Wildcard Championship. */
+    fun wildLeagues(w: World, titleId: String, season: Int): List<League> =
+        Wildcard.of(w, titleId, season)?.let { Wildcard.seats(w, titleId, season).keys.mapNotNull { id -> w.leagues.getOrNull(id) } }.orEmpty()
 
     /** The leagues below the top division that have a place of their own at a season's world championship (its play-in counts). */
     fun below(w: World, titleId: String, season: Int): List<League> {

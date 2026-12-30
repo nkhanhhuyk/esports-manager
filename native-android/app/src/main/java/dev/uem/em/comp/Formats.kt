@@ -39,7 +39,7 @@ object Formats {
     fun tier1(w: World, titleId: String): List<League> = w.leagues.filter { it.titleId == titleId && it.tier == 1 && it.until == 0 }.sortedByDescending { Season.leagueStrength(it) }
 
     /** An event's short name in a game (MSC, M-Series, KIC...). */
-    fun eventName(titleId: String, key: String): String = Season.REAL_EVENTS[titleId]?.get(key)?.second ?: when (key) { "fs" -> "First Stand"; "msi" -> "MSI"; else -> "Worlds" }
+    fun eventName(titleId: String, key: String): String = Season.REAL_EVENTS[titleId]?.get(key)?.second ?: when (key) { "fs" -> "First Stand"; "msi" -> "MSI"; Wildcard.KEY -> "IWC"; else -> "Worlds" }
 
     // ------------------------------------------------------------------ seeds
 

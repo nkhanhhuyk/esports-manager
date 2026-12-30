@@ -14,7 +14,7 @@ class RegionReportTest {
             val r = RegionReport.read(w, title)
             assertTrue(title, r.rows.isNotEmpty() && r.rows.all { it.link >= 0 })
             assertTrue(title, r.rows.zipWithNext().all { it.first.score >= it.second.score })
-            assertTrue(title, r.rows.sumOf { it.places.last() } > 0)
+            assertTrue(title, r.rows.sumOf { it.places[2] } > 0)
         }
         val r = RegionReport.read(w, "lol")
         val first = r.rows.first()
@@ -23,7 +23,7 @@ class RegionReportTest {
             status = 2
         }
         val after = RegionReport.read(w, "lol").rows.first { it.league == first.league }
-        assertEquals(first.places.last() + 2, after.places.last())
+        assertEquals(first.places[2] + 2, after.places[2])
         assertEquals(2, after.bonuses.size)
         assertEquals(1 + .2 * after.strength + .15 * after.prestige, after.score, 1e-8)
     }

@@ -39,8 +39,8 @@ object Patches {
             val rng = Rng.derive(w.seed, "patch", id, w.day)
             val major = w.comps.any { it.titleId == id && it.tier == CompTier.WORLDS && it.done && (it.season == w.season || it.season == w.season - 1) && it.stages.last().fixtureIds.maxOfOrNull { f -> w.fixtures[f].day }?.let { d -> d + 1 == w.day } == true }
             val medium = w.comps.any { it.titleId == id && it.season == w.season && (it.tier == CompTier.INTERNATIONAL || it.tier == CompTier.WORLDS) && !dev.uem.em.comp.Season.isEncQualifier(it) && it.startDay - 10 == w.day &&
-                // One patch per event: an event with a play-in gets it before the play-in; none before the best-of-the-rest invitational.
-                !it.defKey.endsWith(":dcgi") && w.comps.none { o -> o.season == it.season && o.defKey == it.defKey + ":playin" } }
+                // One patch per event: an event with a play-in gets it before the play-in; none before the events played beside the world championship.
+                !it.defKey.endsWith(":dcgi") && !dev.uem.em.comp.Wildcard.isIt(it) && w.comps.none { o -> o.season == it.season && o.defKey == it.defKey + ":playin" } }
             val minor = !major && !medium && (last == null || w.day - last.day >= 24) && rng.chance(1.0 / 9)
             if (major) make(w, t, "major", rng) else if (medium) make(w, t, "medium", rng) else if (minor) make(w, t, "minor", rng)
         }

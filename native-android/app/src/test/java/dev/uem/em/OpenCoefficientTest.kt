@@ -18,14 +18,14 @@ class OpenCoefficientTest {
         assertTrue(field.none { it.academy || it.until != 0 })
         val tf = Formats.of(w, "lol")
         val first = RegionReport.read(w, "lol")
-        assertEquals(0, first.rows.first { it.league == lower.id }.places.sum())
+        assertEquals(listOf(0, 0, 0), first.rows.first { it.league == lower.id }.places.take(3))
         val budget = Formats.KEYS.indices.map { i -> first.rows.sumOf { it.places[i] } }
         lower.teamIds.forEach { w.teams[it].elo = 2900.0 }
         for (l in top) tf.coef["${w.season}:${l.id}"] = 10.0
         val preview = RegionReport.read(w, "lol")
-        assertTrue(preview.rows.first { it.league == lower.id }.next.last() > 0)
+        assertTrue(preview.rows.first { it.league == lower.id }.next[2] > 0)
         assertEquals(0.0, preview.rows.first { it.league == lower.id }.nextCoef, 0.0)
-        assertTrue(preview.rows.any { it.next.sum() == 0 })
+        assertTrue(preview.rows.any { it.next.take(3).sum() == 0 && it.next[3] > 0 })
         fun plan() {
             w.season++
             w.day = Dates.day(w.season, 1, 1)
@@ -36,7 +36,7 @@ class OpenCoefficientTest {
         assertEquals(budget, Formats.KEYS.indices.map { i -> r.rows.sumOf { it.places[i] } })
         for (row in r.rows) assertEquals(preview.rows.single { it.league == row.league }.next, row.places)
         assertTrue(r.rows.first { it.league == lower.id }.link >= 0)
-        val worlds = w.comps[r.events.last()]
+        val worlds = w.comps[r.events[2]]
         val pi = w.comps.firstOrNull { it.season == w.season && it.defKey == "lol:worlds:playin" }
         assertTrue(worlds.entrants.any { it.startsWith("circuit:${lower.id}:") } ||
             pi?.entrants?.any { it.startsWith("pseed:${worlds.id}:${lower.id}:") && it.split(':')[4].toInt() > 0 } == true)
@@ -69,7 +69,7 @@ class OpenCoefficientTest {
         assertEquals(budget, Formats.KEYS.indices.map { i -> next.rows.sumOf { it.places[i] } })
         val best = next.rows.first()
         assertEquals(lower.id, best.league)
-        assertTrue(best.places.all { it > 0 })
+        assertTrue(best.places.take(3).all { it > 0 })
         val fs = w.comps[next.events[0]]
         for (c in w.comps.filter { it.season == w.season && it.split == 1 }) {
             c.placements.addAll(w.leagues[c.leagueId].teamIds)
@@ -110,7 +110,7 @@ class OpenCoefficientTest {
             val row = RegionReport.read(w, title).rows.single { it.league == l.id }
             assertEquals("$title no fabricated history", 0.0, row.coef, 0.0)
             assertTrue("$title has a domestic link", row.link >= 0)
-            assertTrue("$title zero-point entry route ${row.places}", row.places.sum() > 0)
+            assertTrue("$title zero-point entry route ${row.places}", row.places.take(3).sum() > 0)
             val events = w.comps.filter { it.season == w.season && it.titleId == title && Coefficients.weight(it) != null }
             val earned = events.flatMap { it.entrants }.any { rule ->
                 val parts = rule.split(':')

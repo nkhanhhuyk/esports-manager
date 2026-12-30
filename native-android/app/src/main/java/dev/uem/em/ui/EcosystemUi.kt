@@ -244,11 +244,15 @@ fun FormatCard(w: World, titleId: String) {
  */
 @Composable
 fun RaceCard(vm: GameVm, w: World, c: Competition) {
-    if (!dev.uem.em.comp.Formats.applies(c.titleId)) return
-    // The top leagues, and a league below them in the years it has earned a place of its own (see Coefficients).
-    val below = androidx.compose.runtime.remember(c.id, w.day) { dev.uem.em.comp.Race.below(w, c.titleId, c.season) }
-    val leagues = if (c.leagueId >= 0) listOfNotNull(w.leagues.getOrNull(c.leagueId)?.takeIf { it.tier == 1 || it in below }) else dev.uem.em.comp.Formats.tier1(w, c.titleId) + below
-    if (leagues.isEmpty() || (c.tier != dev.uem.em.model.CompTier.WORLDS && c.leagueId < 0)) return
+    val evolving = dev.uem.em.comp.Formats.applies(c.titleId)
+    // The top leagues, and a league below them in the years it has earned a place of its own (see Coefficients). A league without one races for the
+    // Wildcard Championship: on its own page, and on the event's.
+    val below = androidx.compose.runtime.remember(c.id, w.day) { if (evolving) dev.uem.em.comp.Race.below(w, c.titleId, c.season) else emptyList() }
+    val wild = androidx.compose.runtime.remember(c.id, w.day) { dev.uem.em.comp.Race.wildLeagues(w, c.titleId, c.season) }
+    val event = dev.uem.em.comp.Wildcard.isIt(c)
+    val leagues = if (event) wild else if (c.leagueId >= 0) listOfNotNull(w.leagues.getOrNull(c.leagueId)?.takeIf { evolving && (it.tier == 1 || it in below) || it in wild })
+        else if (evolving) dev.uem.em.comp.Formats.tier1(w, c.titleId) + below else emptyList()
+    if (leagues.isEmpty() || (c.tier != dev.uem.em.model.CompTier.WORLDS && !event && c.leagueId < 0)) return
     var li by androidx.compose.runtime.saveable.rememberSaveable(c.id) { androidx.compose.runtime.mutableIntStateOf(0) }
     val league = leagues[li.coerceIn(0, leagues.size - 1)]
     // What-if (in memory only): a team's result in the next points event.
@@ -258,8 +262,8 @@ fun RaceCard(vm: GameVm, w: World, c: Competition) {
     var what by androidx.compose.runtime.remember(league.id) { mutableIntStateOf(0) }
     val bonus = if (next == null || what == 0 || who == 0) emptyMap() else mapOf(cands[who - 1] to if (what == 1) next.second else next.third)
     val rows = androidx.compose.runtime.remember(league.id, c.season, vm.version, bonus) { dev.uem.em.comp.Race.league(w, league, c.season, bonus) }
-    val worlds = dev.uem.em.comp.Race.worldsOf(w, c.titleId, c.season)
-    Card("Qualification race — ${worlds?.short ?: "Worlds"} ${c.season}") {
+    val target = if (league in wild) dev.uem.em.comp.Wildcard.of(w, c.titleId, c.season) else dev.uem.em.comp.Race.worldsOf(w, c.titleId, c.season)
+    Card("Qualification race: ${target?.short ?: "Worlds"} ${c.season}") {
         if (leagues.size > 1) Select("League", leagues.map { it.short }, li) { li = it }
         if (next != null) Row {
             Select("What if", listOf("—") + cands.map { w.teams[it].short }, who.coerceIn(0, cands.size)) { who = it }

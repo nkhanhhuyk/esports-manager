@@ -39,6 +39,7 @@ object Invariants {
             c.defKey.contains(":oq:") || c.defKey.contains(":rq:") || c.entrants.any { it.startsWith("open:") } -> "open / regional qualifier"
             c.defKey.endsWith(":cacl") -> "academy champions league"
             c.defKey.endsWith(":dcgi") -> "best of the rest"
+            Wildcard.isIt(c) -> "wildcard championship"
             c.defKey.endsWith(":rivalry") || c.defKey.endsWith(":allstar") -> "rivalry cup / all-star"
             Season.isEncQualifier(c) || c.defKey.endsWith(":enc") -> "nations"
             c.tier == CompTier.WORLDS -> "world championship"
@@ -84,9 +85,12 @@ object Invariants {
                 // Traceable: a placing-based route names the source edition and the placing the team really had.
                 if (e.src >= 0 && e.place >= 0) {
                     val src = w.comps.getOrNull(e.src)
+                    // A league that picks its clubs by the regular season (Progress.leagueOrder) counts the place there, not after the playoffs.
+                    val regular = e.route.startsWith("circuit:") && e.route.split(':').getOrNull(5) == "season"
                     when {
                         src == null -> r.bad("$name: ${tm.name}'s source edition ${e.src} does not exist")
                         !src.done -> r.bad("$name: ${tm.name} qualified from ${src.name}, which has not finished")
+                        regular && src.stages.firstOrNull()?.let { st -> Stages.placements(w, st).getOrNull(e.place) } == e.teamId -> {}
                         src.placements.getOrNull(e.place) != e.teamId -> r.bad("$name: ${tm.name} qualified as #${e.place + 1} of ${src.name}, but finished #${src.placements.indexOf(e.teamId) + 1}")
                     }
                 }

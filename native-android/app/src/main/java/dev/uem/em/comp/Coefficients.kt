@@ -22,6 +22,9 @@ import java.util.Locale
  *
  * Places go out by D'Hondt. The top divisions still define the event sizes. Independent professional
  * leagues compete for those places too. The domestic estimate affects seeding only, never the results ledger.
+ *
+ * The leagues without a place at the world championship play for points of their own at the season's second international
+ * (see [Wildcard], from 30 Dec 2026), so any league can come up and any league can drop out.
  */
 object Coefficients {
     const val YEARS = 2
@@ -33,7 +36,7 @@ object Coefficients {
                 l.teamIds.any { senior(w, it) }
         }
 
-    private fun senior(w: World, id: Int) = w.teams.getOrNull(id)?.let {
+    internal fun senior(w: World, id: Int) = w.teams.getOrNull(id)?.let {
         it.active && it.parentId < 0 && it.nationalOf.isEmpty() && it.kind.isEmpty()
     } == true
 
@@ -49,12 +52,13 @@ object Coefficients {
     }
 
     /** The internationals that count and their weight (a play-in counts with its main event). */
-    fun weight(c: Competition): Double? = when (c.defKey.substringAfter(':', "").removeSuffix(":playin")) {
-        "fs" -> 1.0; "msi" -> 1.25; "worlds" -> 1.5; else -> null
+    fun weight(c: Competition): Double? = weight(c.defKey.substringAfter(':', "").removeSuffix(":playin"))
+    fun weight(event: String): Double? = when (event) {
+        "fs" -> 1.0; "msi" -> 1.25; "worlds" -> 1.5; Wildcard.KEY -> Wildcard.WEIGHT; else -> null
     }
 
-    /** The event family a competition belongs to ("fs", "msi", "worlds"), or null. */
-    private fun family(c: Competition): String? = c.defKey.substringAfter(':', "").removeSuffix(":playin").takeIf { it == "fs" || it == "msi" || it == "worlds" }
+    /** The event family a competition belongs to ("fs", "msi", "worlds", "iwc"), or null. */
+    private fun family(c: Competition): String? = c.defKey.substringAfter(':', "").removeSuffix(":playin").takeIf { it == "fs" || it == "msi" || it == "worlds" || it == Wildcard.KEY }
 
     /**
      * One season's points per pro league of a game (league id → points per team sent), from the internationals played
@@ -147,19 +151,27 @@ object Coefficients {
             (points(w, titleId, leagues[it].id, w.season - 1) ?: 0.0) + (live[leagues[it].id] ?: 0.0)
         })
 
-    /** Avoid a closed loop where only leagues already invited can score. The best unscored league
-     * by mean Elo of its four best active senior clubs contests a first seed at 95% of the average
-     * positive coefficient. Still has to beat the next quotient. Others use the ordinary smoothing. */
+    /**
+     * What a league is worth when the places go out: its coefficient, and on top of it a part of the average coefficient (of as many leagues as the game
+     * has top divisions) for how strong its four best clubs are now and how well known they are, so that a league's skill and reputation count as well as
+     * its results ([Wildcard]: the same goes for the clubs it sends there).
+     *
+     * In a career whose lower leagues have never had an event to score at (saves of builds before [Wildcard]), the strongest of them still contests a
+     * first seed at 95% of the average coefficient. Without it only leagues already invited could score.
+     */
     private fun seedScores(w: World, leagues: List<League>, coef: DoubleArray): DoubleArray {
-        val avg = coef.filter { it > 0 }.average().takeIf { it > 0 } ?: 1.0
-        val strength = leagues.map { l -> l.teamIds.filter { senior(w, it) }.map { w.teams[it].elo }
-            .sortedDescending().take(4).average().takeIf { it.isFinite() } ?: 0.0 }
-        val lo = strength.minOrNull() ?: 0.0
-        val hi = strength.maxOrNull() ?: 1.0
-        val debut = leagues.indices.filter { coef[it] == 0.0 }.maxByOrNull { strength[it] }
+        val top = leagues.count { it.tier == 1 }.coerceAtLeast(1)
+        val avg = coef.filter { it > 0 }.sortedDescending().take(top).average().takeIf { it > 0 } ?: 1.0
+        fun rated(of: (Int) -> Double): List<Double> {
+            val v = leagues.map { l -> l.teamIds.filter { senior(w, it) }.map(of).sortedDescending().take(4).average().takeIf { it.isFinite() } ?: 0.0 }
+            val lo = v.minOrNull() ?: 0.0; val hi = v.maxOrNull() ?: 1.0
+            return v.map { if (hi > lo) (it - lo) / (hi - lo) else 0.5 }
+        }
+        val strength = rated { w.teams[it].elo }
+        val known = rated { w.orgs.getOrNull(w.teams[it].orgId)?.rep ?: 0.0 }
+        val debut = if (leagues.indices.any { leagues[it].tier > 1 && coef[it] > 0 }) null else leagues.indices.filter { coef[it] == 0.0 }.maxByOrNull { strength[it] }
         return DoubleArray(leagues.size) { i ->
-            if (i == debut) 0.95 * avg
-            else coef[i] + avg * (0.35 + 0.25 * (if (hi > lo) (strength[i] - lo) / (hi - lo) else 0.5))
+            if (i == debut) 0.95 * avg else coef[i] + avg * (0.20 + 0.20 * strength[i] + 0.10 * known[i])
         }
     }
 
@@ -244,7 +256,7 @@ object Coefficients {
             val total = budget.sum()
             if (total <= 0) continue
             val before = actual(w, titleId, key, leagues, season - 1)
-            val after = share(w, leagues, score, total) { Formats.cap(key, it) }
+            val after = share(w, leagues, score, total) { Formats.cap(key, it) }.let { if (key == "worlds") Wildcard.seat(it, leagues, score, Wildcard.promoted(w, titleId, season - 1)) else it }
             // Keep the format-review template whole across merges, splits and repeated reseating.
             val template = allocate(score.copyOf(tier1.size), total, 1, IntArray(tier1.size) {
                 minOf(Formats.cap(key, tier1[it]), tier1[it].teamIds.size)

@@ -114,7 +114,7 @@ object Draw {
         return p
     }
 
-    private val KEYS = listOf("fs", "msi", "worlds", "ewc", "enc")
+    private val KEYS = listOf("fs", "msi", "worlds", "ewc", "enc", Wildcard.KEY)
 
     /** Is this competition's opening stage drawn by lot? */
     fun drawn(c: Competition): Boolean {

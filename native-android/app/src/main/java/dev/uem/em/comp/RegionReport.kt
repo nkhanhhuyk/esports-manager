@@ -31,9 +31,13 @@ object RegionReport {
         if (league == id) p[if (p[0] == "invite") 3 else 2].toIntOrNull() ?: 0 else 0
     }
 
+    /** The events that pages list, in the season's order: the three internationals and the championship of the leagues without a place at the last (see [Wildcard]). */
+    val EVENTS = Formats.KEYS + Wildcard.KEY
+    private const val WORLDS = 2
+
     /**
-     * Each top league's places at the season's internationals (First Stand, MSI, world championship; the last with the
-     * extra places its clubs won at the first two) and its coefficient then.
+     * Each league's places at the season's internationals (First Stand, MSI, world championship; the last with the extra places its clubs won at the first
+     * two; and the Wildcard Championship, in the seasons that have one) and its coefficient then.
      */
     data class Places(val league: Int, val coef: Double, val places: List<Int>)
 
@@ -44,11 +48,12 @@ object RegionReport {
         val events = Formats.KEYS.map { key -> w.comps.firstOrNull { it.season == season && it.defKey == "$title:$key" } }
         val current = if (evolving && season == w.season) Formats.KEYS.map { Coefficients.actual(w, title, it, leagues, season) } else null
         val bonus = events.last()?.let { Season.bonusLeagues(w, it) }.orEmpty()
+        val wild = if (Wildcard.of(w, title, season) == null) null else Wildcard.seats(w, title, season)
         return leagues.mapIndexed { i, l ->
             Places(l.id, Coefficients.coefficient(w, title, l.id, season), Formats.KEYS.mapIndexed { k, key ->
                 (w.formats[title]?.seats?.get("$season:$key:${l.id}") ?: current?.get(k)?.get(i) ?: fixed(w, events[k], l.id)) +
-                    (if (k == Formats.KEYS.lastIndex) bonus.count { it == l.id } else 0)
-            })
+                    (if (k == WORLDS) bonus.count { it == l.id } else 0)
+            } + listOfNotNull(wild?.let { it[l.id] ?: 0 }))
         }.sortedWith(compareByDescending<Places> { it.coef }.thenByDescending { it.places.sum() })
     }
 
@@ -60,6 +65,8 @@ object RegionReport {
         val comps = w.comps.filter { it.titleId == title && it.season >= w.season - 1 && it.season <= w.season }
         val events = Formats.KEYS.map { key -> comps.firstOrNull { it.season == w.season && it.defKey == "$title:$key" } }
         val worlds = events.last()
+        val wild = Wildcard.of(w, title, w.season)
+        val wildSeats = Wildcard.seats(w, title, w.season)
         val bonus = worlds?.let { Season.bonusLeagues(w, it) }.orEmpty()
         val evolving = Formats.applies(title) && leagues.count { it.tier == 1 } >= 2
         val moves = mutableListOf<Move>()
@@ -87,12 +94,16 @@ object RegionReport {
             if (nextScores == null) return@mapIndexed IntArray(0)
             val total = seeds[k].sum()
             if (progress.values.none { it > 0 } && !Coefficients.hasResults(w, title, w.season + 1)) seeds[k]
-            else Coefficients.share(w, leagues, nextScores, total) { Formats.cap(key, it) }
+            else Coefficients.share(w, leagues, nextScores, total) { Formats.cap(key, it) }.let { if (k == WORLDS) Wildcard.seat(it, leagues, nextScores, Wildcard.promoted(w, title, w.season)) else it }
+        }.let { n ->
+            // And the Wildcard Championship's, for the leagues those places leave out.
+            if (nextScores == null) n
+            else n + Wildcard.places(w, leagues, nextScores, leagues.indices.filter { n[WORLDS].getOrElse(it) { 0 } > 0 }.mapTo(HashSet()) { leagues[it].id })
         }
         val rows = leagues.mapIndexed { i, l ->
             val link = comps.filter { it.leagueId == l.id && it.split > 0 }.maxWithOrNull(
                 compareBy({ it.season }, { it.status > 0 }, { it.startDay }))?.id ?: -1
-            val finishes = comps.filter { it.done && it.defKey.removePrefix("$title:") in Formats.KEYS }
+            val finishes = comps.filter { it.done && it.defKey.removePrefix("$title:") in EVENTS }
                 .mapNotNull { c -> c.placements.indexOfFirst { Coefficients.origin(w, c, it) == l.id }
                     .takeIf { it >= 0 }?.let { c.id to it + 1 } }
             val (strength, prestige) = parts.getValue(l.id)
@@ -100,12 +111,12 @@ object RegionReport {
             val live = progress[l.id] ?: 0.0
             val last = Coefficients.points(w, title, l.id, w.season - 1)
             Row(l.id, link, perf[l.id], strength, prestige, scores.getValue(l.id),
-                seeds.mapIndexed { k, s -> s[i] + if (k == 2) bonus.count { it == l.id } else 0 },
+                seeds.mapIndexed { k, s -> s[i] + if (k == WORLDS) bonus.count { it == l.id } else 0 } + (wildSeats[l.id]?.takeIf { wild != null } ?: 0),
                 extras.map { it.id }, finishes,
                 Coefficients.points(w, title, l.id, w.season - 2), last, live,
                 Coefficients.coefficient(w, title, l.id, w.season), (last ?: 0.0) + live,
                 next.map { it.getOrElse(i) { 0 } }.takeIf { nextScores != null } ?: emptyList(), nextScores?.get(i) ?: 0.0)
         }.sortedWith(compareByDescending<Row> { it.coef }.thenByDescending { it.score })
-        return Report(rows, events.map { it?.id ?: -1 }, moves)
+        return Report(rows, (events + wild).map { it?.id ?: -1 }, moves)
     }
 }
