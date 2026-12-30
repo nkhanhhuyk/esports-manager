@@ -935,7 +935,7 @@ fun FinancesScreen(vm: GameVm, w: World) {
                     SCol<dev.uem.em.model.LedgerLine>("Date", 64.dp, false, key = { it.day.toDouble() }) { l -> Muted(Dates.short(l.day), 11) },
                     SCol("Type", 70.dp, false) { l -> Muted(l.kind, 11) },
                     SCol("Amount", 76.dp, key = { it.amount }) { l -> Num(formatMoney(l.amount), if (l.amount >= 0) Ui.win else Ui.loss) },
-                    SCol("Note", 200.dp, false) { l -> Text(l.note, color = Ui.text, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2) },
+                    SCol("Note", 200.dp, false) { l -> LinkedText(l.note, Ui.text, 11.sp, maxLines = 2) },
                 ), key = { "${it.day}|${it.kind}|${it.amount}|${it.note}" })
             }
         }

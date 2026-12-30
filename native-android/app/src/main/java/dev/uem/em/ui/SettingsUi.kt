@@ -194,7 +194,7 @@ private fun LazyListScope.tools(vm: GameVm, w: World) {
     item { DatabaseEditorCard(vm, w) }
     item {
         Card("Career") {
-            KV("Save", w.name)
+            KV("Career name", w.name)
             KV("Seed", w.seed)
             KV("Season", "${w.season} · ${Dates.format(w.day)}")
             KV("World", "${w.players.size} players · ${w.teams.count { it.active }} active teams · ${w.leagues.size} leagues")

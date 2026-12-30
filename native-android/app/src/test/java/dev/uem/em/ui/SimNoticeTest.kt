@@ -59,7 +59,7 @@ class SimNoticeTest {
         // Two months while another app is in front.
         App.inFront = false
         run { vm.advanceTo(d0 + 61) }
-        assertEquals(d0 + 61, w.day)
+        assertEquals("${vm.toast} ${CrashLog.read()?.take(3000)}", d0 + 61, w.day)
         val n = notice(); assertNotNull("it drops down", n); n!!
         assertEquals("Simulated to ${Dates.format(w.day)}", n.title())
         assertTrue(n.words(), n.words().startsWith("about 2 months in "))
