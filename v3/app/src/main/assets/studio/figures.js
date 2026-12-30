@@ -33,7 +33,7 @@ function design(c,i){
  [0xe3b87a,0xaaceaf,0xd29061,0x95c0ca,0xeab557,0xb3accb][id%6],styles[(id+Math.floor(id/6))%12],'gun'];
  if(!tide && agents[id]) [spec[4],spec[0],spec[1]]=agents[id];
  if(!tide && duty[id]) [spec[6],spec[0],spec[1],spec[2]]=duty[id];
- return {id,skin,hair,role,form:spec[6]||formFor(role,id),w:spec[0],h:spec[1],coat:spec[2],trim:spec[3],style:spec[4],weapon:spec[5]};
+ return {slot:i,id,skin,hair,role,form:spec[6]||formFor(role,id),w:spec[0],h:spec[1],coat:spec[2],trim:spec[3],style:spec[4],weapon:spec[5]};
 }
 const heraldry={
  // Winter Shoals. Give the current draft twelve different assemblies even
@@ -73,140 +73,6 @@ function formFor(role,id){
  const sets={BRUISER:['crab','bear','raider'],TANK:['keep','bear','crab'],MAGE:['medusa','manta','fan'],
   FIGHTER:['wolf','stag','raider','fan'],MARKSMAN:['ranger','falcon'],ENCHANTER:['medusa','manta','stag'],ASSASSIN:['lynx','wolf','fan']};
  const list=sets[role]||['raider'];return list[(id+Math.floor(id/6))%list.length];
-}
-
-// A sculpted jaw, hairline, cheek, nose and brow under separate head gear.
-// This is also the source for the small portraits in the broadcast cards.
-function headpiece(p,mark,detail=true){
- const {form:f,coat:c,skin,hair,trim:b,id}=p;
- const helm=['keep','bulwark','diver','welder','crab'].includes(f);
- const hood=['lynx','scout','wraith','ranger','ghillie'].includes(f);
- const beast=['bear','wolf','stag'].includes(f);
- const mask=['scout','lynx','wraith','rigger','ghillie'].includes(f);
- const metal=tide?0x665540:0x293542;
- const shade=beast?0x693932:skin;
- const mane=beast?f==='wolf'?0x7d7291:0x5a3727:f==='medusa'?0xc9f6ee:f==='falcon'?0x321739:f==='rigger'?0x4d183e:f==='warden'?0xe4e4d3:hair;
- piece('face',helm?ink:shade,0,0,.003,.243+(id%4)*.009,.319,.291);
- if(!helm){
-  if(detail){
-   for(const s of [-1,1]){
-    ball(shade,s*.122,-.012,-.009,.044,.085,.05);
-    piece('brow',0x4f312b,.055*s,-.013,.136,.071,.024,.017,0,s*.24,s*.143);
-    block(beast?gold:0xffebd8,.055*s,-.012,.142,.046,.012,.011,0,s*.22,s*.122);
-    ball(ink,s*.05,-.011,.151,.012,.015,.007);
-    piece('brow',mane,s*.058,.011,.141,.084,.022,.015,0,.27*s,s*.24);
-   }
-   piece('brow',shade,0,-.034,.151,.044,.079,.048,-.34);
-   block(0x6f3b3a,0,-.088,.138,.071,.009,.012);
-  }
-  piece('face',mane,0,.04,-.04,.286,.304,.312);
-  piece('plate',mane,0,.103,-.018,.304,.155,.335,-.14);
-  if(!hood&&!beast)for(let k=-3;k<=3;k++){
-   const angle=.44*k;
-   const long=['fan','manta','climber','rigger'].includes(f);
-   const wave=(f==='courier'?-.71:f==='sapper'?.07:.58);
-   piece('lock',mane,.115*sin(angle),.118+.035*cos(angle),.12*cos(angle)-.012,
-    .089,long?.317:.171+.041*cos(angle),.114,.29+.37*sin(k+id),.27*k,wave+.157*k);
-   if(long||f==='courier'||f==='falcon'){
-    piece('lock',mane,.112*sin(angle),-.064,-.127*cos(angle)-.038,.103,.352+.085*cos(k),.122,.533,-.231*k,.13*k);
-   }
-  }
-  if(!hood&&!beast&&detail){
-   const cascade=f==='rigger'||f==='medusa'||f==='falcon'||f==='manta';
-   if(cascade)for(let j=-3;j<=3;j++){
-    const d=.068*j;
-    piece('sash',j%3?mane:f==='medusa'?0x5fbdc6:f==='falcon'?0x873870:0xa65b79,
-     d*.633,-.175,-.198-.028*cos(j),.135,.669+.131*cos(j*1.7),.179,-.55,-1.2*d,d*1.79);
-   }
-   for(let j=-2;j<=2;j++)piece('crest',mane,j*.049,.145,-.053,.095,.276-.034*abs(j),.186,-.854,j*.32,.416);
-  }
-  if(beast){
-   piece('face',mane,0,-.077,.122,.156,.114,.17);
-   piece('brow',ink,0,-.048,.211,.085,.051,.04);
-   for(const s of [-1,1]){
-    piece('quill',mane,s*.103,.168,-.009,.105,.197,.101,-.04,0,-.367*s);
-    piece('quill',mane,s*.12,-.046,-.027,.13,.304,.154,PI+.37,0,.36*s);
-    if(f==='stag')for(let j=0;j<3;j++){
-     bone(b,[s*(.09+j*.05),.12+j*.09,0],[s*(.146+j*.055),.25+j*.089,-.067],.044-j*.01,'greave');
-     bone(ivory,[s*(.13+j*.05),.202+j*.091,-.028],[s*(.19+j*.068),.259+j*.093,.04],.034,'spike');
-    }
-   }
-  }else if(f==='marshal'||f==='raider')piece('kite',mane,0,-.13,.099,.211,.166,.086,-.44);
-  if(hood){
-   piece('plate',c,0,.071,-.035,.347,.297,.392,-.37);
-   for(const s of [-1,1])piece('pennon',c,s*.135,-.081,-.011,.12,.356,.227,.158,0,.151*s);
-   piece('kite',c,0,.113,.125,.267,.142,.094);
-   if(tide)enamel(b,0,.091,.177,.061,.098,.024);
-  }
-  if(mask){
-   piece('kite',ink,0,-.103,.116,.239,.191,.086,.19);
-   for(const s of [-1,1])band(c,s*.062,-.092,.15,.077,.014,.019,.32*s,.35*s);
-  }
- }else{
-  piece('plate',c,0,.035,-.028,.338,.353,.36,-.22);
-  piece('receiver',ink,0,-.02,.097,.307,.156,.136);
-  piece('receiver',0x3d6679,0,-.003,.131,.275,.076,.085,.08,0,0,steel);
-  band(tide?b:0x77ddec,0,.012,.176,.217,.014,.009);
-  for(const s of [-1,1])piece('kite',metal,.096*s,-.084,.122,.109,.189,.116,-.16,.21*s,-s*.28,steel);
-  if(!tide&&f==='bulwark'){
-   piece('plate',ink,0,.104,-.036,.374,.268,.393,-.202);
-   band(0x647487,0,.056,.159,.31,.038,.094);
-   piece('receiver',b,.115,.091,.155,.052,.046,.033);
-   for(const s of [-1,1]){
-    piece('plate',c,.164*s,-.027,-.023,.071,.156,.171,.083);
-    band(ink,.169*s,-.061,-.043,.073,.026,.143);
-   }
-  }
-  if(!tide){
-   const glass=f==='welder'?0xffb64b:f==='diver'?0x5cf4da:0x82dffa;
-   for(let side of [-1,1]){
-    piece('shroud',iron,.144*side,.012,-.025,.074,.138,.188);
-    piece('slab',glass,.076*side,-.009,.177,.117,.018,.016,0,.153*side,-.145*side,sun);
-    band(b,.137*side,.069,-.077,.039,.054,.091);
-   }
-   piece('shroud',ink,0,.023,-.173,.276,.154,.112);
-   band(glass,0,.033,-.228,.181,.016,.013);
-  }
-  if(tide){
-   enamel(b,0,.099,.148,.075,.252,.041);
-   for(const s of [-1,1])piece('quill',b,s*.117,.151,0,.092,.321,.088,-.47,0,-s*.61,steel);
-  }
- }
- if(tide&&!beast&&!helm){
-  if(f==='medusa'||f==='fan'||f==='manta'){
-   for(let j=-2;j<=2;j++){
-    const k=abs(j);
-    piece('quill',b,j*.058,.17,.096-k*.033,.064,.254-k*.055,.05,-.17,0,-j*.31,steel);
-    piece('pennon',mane,j*.063,-.149,-.119,.124,.55-k*.053,.164,-.31,0,j*.16);
-   }
-   enamel(mark,0,.099,.153,.054,.106,.025);
-  }
-  if(f==='ranger')piece('plate',c,0,.116,0,.62,.052,.56,.08,0,.17);
-  if(f==='falcon'||f==='raider')piece('quill',mane,.022,.18,-.142,.2,.557,.23,-1.66,.27);
- }else if(!tide&&!helm){
-  if(f==='rigger'||f==='climber'){
-   for(let j=0;j<6;j++)piece('lock',mane,.124+.025*sin(j*2),.132-j*.085,-.102-j*.028,.106-j*.008,.174,.108,.34,0,.27*sin(j));
-  }
-  if(f==='courier'){
-   piece('fold',0x973f2c,0,.085,0,.328,.075,.359,.108,-.14,.089);
-   band(b,.083,.091,.153,.076,.036,.048,.23);
-  }
-  if(f==='marshal'||f==='warden'){
-   piece('plate',f==='marshal'?c:ink,0,.148,-.017,.362,.147,.373,.109,.077,.252);
-   piece('receiver',ink,0,.093,.151,.274,.029,.134,.13);
-   enamel(b,-.065,.144,.144,.058,.063,.015);
-  }
-  if(f==='courier'||f==='climber')piece('quill',mane,0,.117,-.143,.105,.578,.117,-2.477);
-  if(f==='ghillie')for(let k=-3;k<=3;k++)piece('quill',k%2?c:0x747752,k*.046,.036,.148-.02*abs(k),.09,.232,.085,2.79,0,k*.109);
-  for(const s of [-1,1]){
-   piece('rod',ink,.147*s,.005,-.024,.096,.048,.112,0,0,PI/2);
-   piece('rod',c,.175*s,.005,-.024,.071,.012,.086,0,0,PI/2);
-  }
-  if(f==='sapper'||f==='rigger'){
-   band(ink,0,.001,.136,.244,.062,.044);
-   band(0xffac52,0,.01,.16,.192,.019,.011);
-  }
- }
 }
 
 // Same five silhouettes in the first-person, spectator and shoulder passes.

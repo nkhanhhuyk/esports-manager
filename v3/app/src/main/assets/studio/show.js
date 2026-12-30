@@ -468,6 +468,7 @@ function draw(time){
  if(groundView()){
   camIndex='';current=t;perspective(f,b,k,t);return;
  }
+ if(opts.mode==='model'){camIndex='';current=t;fitting(f,t);return}
  if(opts.mode==='lineup'){
   camIndex='';current=t;lineup(f,t);return;
  }
@@ -567,7 +568,7 @@ function motionTracks(){
  });
 }
 function loadGame(data){
- D=data;W=D.width;H=D.height;tide=D.tide;
+ clearCast();D=data;W=D.width;H=D.height;tide=D.tide;
  if(!gfx){
   gfx=new T.WebGLRenderer({canvas:document.querySelector('#field'),antialias:true,alpha:false});
   gfx.info.autoReset=false;

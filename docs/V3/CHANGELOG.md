@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Cast portrait rebuild · 30 December 2026
+
+V3 only. Sculpted faces, fitted hair, face painting and a rotatable Model view for the actual 6v6 cast in both viewers. atelier.js, figures.js, show.js, StudioView, Broadcast and offline controls. First Android run 15 passed. Eight Chromium close-ups checked for rendering. Next replace the blocky costumes and grips and run replay checks. No APK or phone test.
+
 ## Painted viewer review · 30 December 2026
 
 V3 only at 66ab5959. Both 3D replays now use original painted environments and revised silhouettes, equipment and effects. Open the new offline viewer and select Moments, or enter 3D on Android. See docs/V3/PREVIEW.md for the actual frames. Passed 15 targeted JVM tests and a final 2/2 StudioHostTest rerun, eight identical recording exports, Godot clip check and Chromium offline controls on four viewport sizes. No APK or device benchmark. Costumes still share body meshes and names can crowd at full map. Next review the hero and Operative close-ups and profile WebView on hardware before adding higher-density art.

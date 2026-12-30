@@ -44,7 +44,7 @@ class StudioHostTest {
             val page=read(base+"index.html")
             assertTrue(page.contains("Content-Security-Policy"))
             val files=Regex("""script src="([^"]+)"""").findAll(page).map { it.groupValues[1] }.toList()
-            assertEquals(listOf("three.min.js","stage.js","sculpt.js","clips.js","motion.js","figures.js","pigment.js","terrain.js","overview.js","combat.js","perspective.js","show.js"),files)
+            assertEquals(listOf("three.min.js","stage.js","sculpt.js","clips.js","motion.js","atelier.js","figures.js","pigment.js","terrain.js","overview.js","combat.js","perspective.js","show.js"),files)
             for(name in files) assertTrue(read(base+name).isNotEmpty())
             for(address in listOf("file:///sdcard/index.html","https://example.invalid/show.js",
                 base+"show.js?x",base+"../names.json",base+"folder/index.html"))

@@ -275,6 +275,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     var studioError by remember { mutableStateOf<String?>(null) }
     val scene = m.scenes[part]
     val dimensional=studio && pov<0
+    val modelling=dimensional && focus<0 && !autoCam && lens=="model"
     val immersive=dimensional && !tide && focus<0 && !autoCam && (lens=="first" || lens=="third")
     var loading by remember(part,dimensional) { mutableStateOf(dimensional) }
     val director=if (spatial && autoCam) remember(part) { Director(scene) } else null
@@ -372,7 +373,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         autoCam -> "auto"
                         else -> lens
                     }
-                    StudioSurface(scene,players,t,mode,if(immersive) subject else if(focus>=0) focus else objective,
+                    StudioSurface(scene,players,t,mode,if(immersive || modelling) subject else if(focus>=0) focus else objective,
                         vision,zoom,studioPan,rotation,quality,fps,scale,lettering,effects,names,characters,
                         sight,outlines,contrast,detailed) { problem ->
                         loading=false
@@ -498,6 +499,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 verticalAlignment=Alignment.CenterVertically) {
                 ButtonLabel("Prev","prev") { jump(max(0,part-1)) }
                 Box(Modifier.padding(horizontal=2.dp).background(Mint,cut).testTag("play").clickable {
+                    if(modelling) whole()
                     if(atEnd) jump(0)
                     playing=!playing
                 }.padding(12.dp,7.dp)) { Label(if(playing) "Pause" else "Play",col=Navy,size=14) }
@@ -519,6 +521,23 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         whole()
                         lens=modes[next]
                         if(lens=="free") zoom=2f
+                    }
+                    ButtonLabel(if(modelling) "Back to map" else "Model","show-model") {
+                        if(modelling) whole() else {
+                            subject=if(focus>=0) focus else subject
+                            if(vision>=0) subject=vision*6+subject%6
+                            playing=false
+                            whole()
+                            lens="model"
+                        }
+                    }
+                    if(modelling) {
+                        ButtonLabel("Next model","next-model") {
+                            subject=if(vision<0) (subject+1)%12 else vision*6+(subject+1)%6
+                        }
+                        ButtonLabel(if(zoom>1.2f) "Full body" else "Close up","model-zoom") {
+                            zoom=if(zoom>1.2f) 1f else 2f
+                        }
                     }
                     if(lens=="objective") ButtonLabel(if(tide) "Next pit" else "Next site","cycle-site") { objective++ }
                     if(!immersive) ButtonLabel("Rotate","rotate") { studioPan=StudioPan(); rotation=(rotation+1)%8 }

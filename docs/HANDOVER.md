@@ -2,7 +2,7 @@
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · V3 only at 66ab5959. Both 3D replays now use original painted environments and revised silhouettes, equipment and effects. Open the new offline viewer and select Moments, or enter 3D on Android. See docs/V3/PREVIEW.md for the actual frames. Passed 15 targeted JVM tests and a final 2/2 StudioHostTest rerun, eight identical recording exports, Godot clip check and Chromium offline controls on four viewport sizes. No APK or device benchmark. Costumes still share body meshes and names can crowd at full map. Next review the hero and Operative close-ups and profile WebView on hardware before adding higher-density art.
+V3 · Reinforcements and team tactics · V3 only. Sculpted faces, fitted hair, face painting and a rotatable Model view for the actual 6v6 cast in both viewers. atelier.js, figures.js, show.js, StudioView, Broadcast and offline controls. First Android run 15 passed. Eight Chromium close-ups checked for rendering. Next replace the blocky costumes and grips and run replay checks. No APK or phone test.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 
