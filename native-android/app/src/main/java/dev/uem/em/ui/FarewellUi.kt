@@ -74,20 +74,20 @@ private fun FarewellRow(vm: GameVm, w: World, f: Farewell) {
 }
 
 /** One position of a side: who plays there, and everybody who could (the first one is the staff's choice). */
-private class Place(val role: String, val who: Farewells.Mate?, val all: List<Farewells.Mate>)
-private class FarewellPage(val friends: List<Place>, val rivals: List<Place>, val sums: Farewells.Estimate, val clash: Fixture?)
+private class SidePlace(val role: String, val who: Farewells.Mate?, val all: List<Farewells.Mate>)
+private class FarewellPage(val friends: List<SidePlace>, val rivals: List<SidePlace>, val sums: Farewells.Estimate, val clash: Fixture?)
 /** Looking through everybody they ever played with takes a moment: once a day is enough. */
 private class People { var key = -1; var who: Farewells.People? = null }
 
 private fun read(w: World, f: Farewell, known: People): FarewellPage {
     val key = w.day * 8 + f.status
     val who = known.who?.takeIf { known.key == key } ?: Farewells.people(w, f).also { known.who = it; known.key = key }
-    fun side(against: Boolean): List<Place> {
+    fun side(against: Boolean): List<SidePlace> {
         val five = if (f.status >= Farewells.READY) w.teams[if (against) f.otherTeam else f.sideTeam].roster else Farewells.lineup(w, f, who, against)
         val everybody = (who.mates + who.rivals + who.guests).associateBy { it.p.id }
         return Catalogue.get(w.players[f.playerId].titleId).lineup.mapIndexed { i, r ->
             val id = five.getOrElse(i) { -1 }
-            Place(r, id.takeIf { it >= 0 }?.let { everybody[it] ?: Farewells.Mate(w.players[it], 0, 0, w.players[it].ca) }, if (Farewells.changeable(f) && id != f.playerId) Farewells.choices(w, f, who, against, r).take(40) else emptyList())
+            SidePlace(r, id.takeIf { it >= 0 }?.let { everybody[it] ?: Farewells.Mate(w.players[it], 0, 0, w.players[it].ca) }, if (Farewells.changeable(f) && id != f.playerId) Farewells.choices(w, f, who, against, r).take(40) else emptyList())
         }
     }
     return FarewellPage(side(false), if (f.rivals) side(true) else emptyList(), Farewells.estimate(w, f), if (f.status < Farewells.READY) Farewells.clash(w, f) else null)
