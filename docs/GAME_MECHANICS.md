@@ -389,6 +389,22 @@ the top: how far it got and why it stopped, how long it took, your clubs' result
 itself after a minute while the game is open. Covered results are not in it. A run you stop by hand says nothing. Settings → Playing turns it off, and leads to
 Android's own page when notifications are blocked there.
 
+### A club of your own (30 Dec 2026)
+
+`mgmt/OwnClub.kt`. A plan (game, country, town, name, crest, purse, five friends) is checked while it is made: no name a club or a player has already, ages the game allows, one rough
+diamond and one old hand at most.
+
+* **Level.** The five are worth the middle of the league's last division minus one, or up to two less where the clubs of the region's own cups are hardly better than that (six points behind
+  their average). Whoever is known for something is clearly above the rest of themselves there and below it elsewhere, whatever their position asks for, and neither better nor worse as a player.
+  Friends are not prodigies: their ceiling is 6 to 13 points above today's level, the rough diamond's 26 to 36.
+* **Money.** $4,000, $16,000 or $90,000, times what money is worth in the country. The five have an agreement with an allowance; members, a sponsor and prize money pay the rest.
+* **The league.** Founded before the season, the club enters the last division at once. Afterwards it waits for the next season and plays the cups, trials and scrims until then.
+* **The way up** is the same as for every amateur club: the region's community cups give the draw for the Amateur Championship in November, and its winner joins the second league. Left to the
+  game, clubs founded in Korea, Vietnam, Germany and the United States usually took one or two years, and one was still an amateur after two; what the manager does decides it.
+* **Who fills a gap at short notice.** When one of the five leaves in the middle of a year, the club finds somebody of its own level: at most 4 points above its best five for an amateur
+  club, 6 for a professional one (`Circuits.HELP`, `Market.REACH`). Before, it could be a former professional far above the league, and new clubs went up on them.
+* **No board** (`Roles.hasBoard`), so no objectives and no dismissal, also when the money runs out.
+
 ### Organisations start teams in other games (30 Dec 2026)
 
 `mgmt/Expansion.kt`, on 1 January, after bankrupt divisions were sold and before rosters are filled. Never in the first season, in which nobody moves.
@@ -408,6 +424,44 @@ Android's own page when notifications are blocked there.
 * A team that existed before (the past teams of the database, and divisions that were closed) wakes up with its old record instead of starting empty.
 * **Yours:** arranged on the organisation's page or in Career centre → Club projects, for one game at a time, by a role that decides on new divisions. The money
   is taken on 1 January. If the place has gone by then, a message says so and nothing is paid.
+
+### Several teams of one organisation in one game (30 Dec 2026)
+
+`mgmt/Abroad.kt`. An organisation can have more teams in a game it already plays, each at home in another country: ONIC in Indonesia and ONIC PH.
+
+* **Who may:** it won a top league or an international event of the game in the last two seasons, or its team is among the best tenth of the game's professional clubs (Elo), or it is among the
+  tenth of all professional organisations with the most supporters. In a new career that is about one LoL organisation in eight.
+* **How:** the same three ways as for a new game (take over a club, a new place, from the bottom), and the same rules about money. At most four teams a game, one a country, and never two
+  in leagues that promote and relegate into each other.
+* **The name** is the organisation's with the country's letters ("ONIC PH", "Team Liquid UK"). The organisation stays at home where it was. A brand that is spread over several countries in the
+  data has its real home (`gen/Brands.kt`: ONIC in Indonesia).
+* **Who does:** one to four a winter over all games, drawn like the organisations that go into a new game; bigger and more popular countries of the game are likelier.
+* **Players move between the teams** without a fee while the window of the team they join is open: yours from the player's page ("Move to …"). The other organisations look at their teams on
+  4 January and 4 June: somebody who sits on the bench of one and would clearly play for the other goes there, and the team in the stronger league takes a star of the other for its own
+  weaker starter. The import limit counts as for any other move, and the contract stays the same.
+* With two first teams in a game you say on a free agent's page which of them makes the offer.
+
+### Leagues that split and join (30 Dec 2026)
+
+`comp/Unions.kt`. On 22 November every professional league is looked at. What holds two seasons in a row can be announced, and it happens on 1 January, before the calendar is made. The
+Teams tab of a league shows its clubs by country, which conditions hold and since when.
+
+* **A country leaves** the league it shares when it has enough of the clubs (four, or three in a second league of up to eight, with at least two others left and six counting its amateur
+  clubs), when they are stronger than the others (their three best 20 Elo above the three best of the others, or two thirds of the titles of three seasons), and when the game has an audience
+  there (popularity in the region × the country's own interest: 50 for a top league, 40 for a second one, 25 with a lively amateur league). The new league, "Philippines LoL League",
+  is on the same level, starts with eight clubs or more (the country's best from the leagues below and its amateur leagues join) and **counts for the coefficient by itself**: the
+  points of the last two seasons go with the clubs that earned them. The old league fills its places from its other countries. From then on a club goes up into its own
+  country's league (`Circuits.takes`). If the league was one of two countries, the other one has its own now as well.
+* **Two leagues join** when both are weak (the best four clubs below the average of their level, a coefficient no better than the middle) and have few viewers (below 90 % of what is usual for
+  a top league, 80 % for a second one). They have to be neighbours under the same top league. It is **one league with one table**, twelve clubs, at least four from each side; the places
+  at the internationals are added up to what a league can have. The LCS and the CBLOL become the League of The Americas, other leagues take the name of their part of the world. A country's own
+  weak league goes back to the regional league that covers it.
+* **They part again** when more people watch on both sides than on the day they joined (4 % more together, neither side less than 96 %), two seasons in a row. Both old leagues come back with
+  their name and their history.
+* **How often:** at most one change in a game within two seasons, and every league more than at the start makes the next one harder to found. Before the first year of these reasons, leagues joined
+  or split by chance after a patch; that is gone. Leagues that ended keep their pages and past seasons, but have no events any more.
+* **Which games:** second leagues in all of them; top leagues in LoL, Mobile Legends, Honor of Kings and Wild Rift. The top leagues of VALORANT, Counter-Strike and Dota 2 are
+  what their publishers made them.
 
 ### NF70 Separate top-league and international reputation
 

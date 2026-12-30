@@ -404,7 +404,11 @@ object Amateur {
                 }
                 if (s.status != AmScene.AMATEUR) continue
                 sift(w, s, pool)
-                val first = full[s.country].orEmpty().filter { team -> s.clubs.none { it.folded == 0 && it.teamId == team.id } }.sortedByDescending { it.elo }.map { enter(w, s, it) }
+                val new = full[s.country].orEmpty().filter { team -> s.clubs.none { it.folded == 0 && it.teamId == team.id } }.sortedByDescending { it.elo }
+                // (A club you founded while the league was running begins at the bottom, like every new club.)
+                val (own, others) = new.partition { team -> w.ownClubs.any { it.orgId == team.orgId } && s.clubs.none { it.teamId == team.id } }
+                val first = others.map { enter(w, s, it) }
+                for (team in own) { val last = divisions(s); s.clubs[enter(w, s, team)].div = last }
                 while (active(s).size < LEAST) newClub(w, s, si, t, pool, rng, w.season, start = false, taken ?: names(w, id).also { taken = it })
                 draw(w, s, first)
             }
@@ -460,6 +464,19 @@ object Amateur {
         }
         if (s.table.size < s.clubs.size * 2) s.table = s.table.copyOf(s.clubs.size * 2)
         return if (old >= 0) old else s.clubs.lastIndex
+    }
+
+    /**
+     * A club founded today ([OwnClub]) enters its country's league in the last division, if the year's league has not begun and is not planned as a
+     * competition already; otherwise it waits for the next season's draw ([enroll]).
+     */
+    internal fun welcome(w: World, team: Team): Boolean {
+        val s = w.amScenes.getOrNull(scene(w, team.titleId, home(w, team))) ?: return false
+        if (s.status != AmScene.AMATEUR || s.round > 0 || live(w, s) != null) return false
+        val before = active(s).sortedBy { s.clubs[it].div }
+        cut(s, before + enter(w, s, team))
+        s.table = IntArray(s.clubs.size * 2)
+        return true
     }
 
     /** A past team enters its country's amateur league with players of its own (six prospects) and a head coach. */
@@ -1127,7 +1144,9 @@ object Amateur {
      */
     fun riser(w: World, l: League): Team? {
         val regs = GameData.expand(l.region)
-        val mine = scenes(w, l.titleId).filter { si -> w.amScenes[si].let { it.status == AmScene.AMATEUR && (l.isHome(it.country) || GameData.regionOf(it.country) in regs) } }
+        val near = scenes(w, l.titleId).filter { si -> w.amScenes[si].let { it.status == AmScene.AMATEUR && (l.isHome(it.country) || GameData.regionOf(it.country) in regs) } }
+        // (The league's own countries first: not those with a league of their own on its level.)
+        val mine = near.filter { Circuits.takes(w, l, w.amScenes[it].country) }.ifEmpty { near }
         val (si, ci) = mine.flatMap { si -> active(w.amScenes[si]).filter { ci -> w.amScenes[si].clubs[ci].let { it.teamId < 0 && w.teams.getOrNull(it.past)?.active != true } }.map { si to it } }
             .maxByOrNull { (si, ci) -> strength(w, w.amScenes[si], ci) } ?: return null
         return clubTeam(w, si, ci)

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import dev.uem.em.BuildConfig
 import dev.uem.em.TestData
+import dev.uem.em.returnedCareer
 import dev.uem.em.switchedCareer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -72,5 +74,23 @@ class PlayerCareerHistoryTest {
         } finally {
             Links.go = previous
         }
+    }
+
+    /** The clubs by game: two spells at one club with others between them are not one long one. */
+    @Test fun aBreakShowsInTheClubsTable() {
+        TestData.init()
+        Pics.init(TestData.source)
+        Pics.online = false
+        val w = returnedCareer()
+        val vm = GameVm(ApplicationProvider.getApplicationContext())
+        vm.setWorldForTest(w)
+        rule.setContent {
+            Column(Modifier.fillMaxSize().background(Ui.bg).verticalScroll(rememberScrollState())) { PlayerCareerHistory(vm, w, w.players[0], false) }
+        }
+        rule.waitUntil(30_000) { labels("Bilibili Gaming").fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodes(hasTestTag("tab:Clubs")).let { if (it.fetchSemanticsNodes().isNotEmpty()) { it[0].performClick(); rule.waitForIdle() } }
+        shot("break")
+        assertTrue("the break shows", labels("2027, 2030").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(labels("2028–2029").fetchSemanticsNodes().isNotEmpty()); assertTrue(labels("2027–2030").fetchSemanticsNodes().isEmpty())
     }
 }

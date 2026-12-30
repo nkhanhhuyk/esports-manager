@@ -49,6 +49,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -343,6 +344,7 @@ fun SpectatorPickScreen(vm: GameVm, w: World) {
 fun PickOrgScreen(vm: GameVm, w: World) {
     if (vm.pickingSpectator) { SpectatorPickScreen(vm, w); return }
     if (vm.pickingAmateur) { AmateurPickScreen(vm, w); return }
+    if (vm.founding) { FoundClubScreen(vm, w); return }
     var title by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>("lol") }
     val role = vm.pickRole
     val orgs = remember(title) {
@@ -373,6 +375,16 @@ fun PickOrgScreen(vm: GameVm, w: World) {
                     Text("No club to manage: follow any teams, watch any match live on the 2D map, browse the whole world.", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
                 }
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Color.White)
+            }
+            Gap(8)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Ui.card2).clickable { vm.openFounding() }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconBadge(Icons.Rounded.Home, Ui.accent, 40.dp)
+                HGap(12)
+                Column(Modifier.weight(1f)) {
+                    Text("Found your own club", color = Ui.text, fontWeight = FontWeight.Bold)
+                    Text("Your name, your crest, your colours, and a first five of friends in your country's amateur league.", color = Ui.muted, fontSize = 12.sp)
+                }
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Ui.muted)
             }
             Gap(8)
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Ui.card2).clickable { vm.chooseAmateur() }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {

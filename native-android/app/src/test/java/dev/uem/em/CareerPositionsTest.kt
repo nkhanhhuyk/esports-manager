@@ -1,6 +1,7 @@
 package dev.uem.em
 
 import dev.uem.em.core.Dates
+import dev.uem.em.core.seasonSpans
 import dev.uem.em.mgmt.CareerPositions
 import dev.uem.em.mgmt.GameChange
 import dev.uem.em.mgmt.Nations
@@ -44,7 +45,34 @@ internal fun switchedCareer(): World {
     return w
 }
 
+/** Two seasons elsewhere between two spells at the same club (the owner, 30 Dec 2026: Bilibili Gaming in 2027 and again in 2030 was shown as "2027–2030"). */
+internal fun returnedCareer(): World {
+    val w = World("return", "History", Dates.day(2030, 11, 22), 2030, listOf("lol"))
+    w.teams.add(Team(0, 0, "lol", "Bilibili Gaming", "BLG", "CN"))
+    w.teams.add(Team(1, 1, "lol", "Invictus Gaming", "IG", "CN"))
+    val p = Player(0, "Liang", "Chen", "Liangchen", Dates.day(2008, 1, 1), "CN", "lol", listOf("jungle"), Skills(80), DoubleArray(3), teamId = 0)
+    w.players.add(p)
+    p.career.add(CareerEntry(2027, Dates.day(2027, 1, 1), 0, "signed"))
+    p.career.add(CareerEntry(2028, Dates.day(2028, 1, 3), 1, "transferred"))
+    p.career.add(CareerEntry(2030, Dates.day(2030, 1, 2), 0, "transferred"))
+    for ((season, team) in listOf(2027 to 0, 2028 to 1, 2029 to 1, 2030 to 0)) p.stats.add(SeasonLine(season, "lol", team, gp = 40, w = 25, l = 15, ratingSum = 44.0))
+    return w
+}
+
 class CareerPositionsTest {
+    @Test fun aBreakIsNotTimeAtTheClub() {
+        val w = returnedCareer(); val p = w.players[0]
+        fun line(team: Int) = seasonSpans(CareerPositions(w, p).seasonsAt(team, p.stats.filter { it.teamId == team }.map { it.season }))
+        assertEquals("2027, 2030", line(0)); assertEquals("2028–2029", line(1))
+        // One more season there joins the last.
+        p.stats.add(SeasonLine(2031, "lol", 0, gp = 12, w = 6, l = 6, ratingSum = 12.0))
+        assertEquals("2027, 2030–2031", line(0))
+        // A season at the club without a game (injured, on the bench) is no break.
+        p.stats.removeAll { it.season == 2028 }; p.stats.add(SeasonLine(2026, "lol", 1, gp = 3, w = 1, l = 2, ratingSum = 3.0))
+        assertEquals("2026, 2028–2029", line(1))
+        assertEquals("—", seasonSpans(emptyList())); assertEquals("2029", seasonSpans(listOf(2029, 2029)))
+    }
+
     @Test fun theSameDayCanBelongToTwoGames() {
         val w = switchedCareer()
         val history = CareerPositions(w, w.players[0])

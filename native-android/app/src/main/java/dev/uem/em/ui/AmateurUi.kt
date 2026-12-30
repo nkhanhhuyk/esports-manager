@@ -1,13 +1,16 @@
 package dev.uem.em.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -374,7 +377,22 @@ internal fun whereabouts(w: World, t: Team): String = when {
     else -> "inactive"
 }
 
-/** A team's strength in the lists: a full team's lineup, or an amateur club's prospects. */
+/** "Professional" or "Amateur": what a team is ("" for national teams and selections, another name of a club, and a team that plays nowhere now). */
+internal fun standing(w: World, t: Team): String = when {
+    t.nationalOf.isNotEmpty() || t.kind == PastTeams.ALIAS -> ""
+    Amateur.leagueOf(w, t) != null || (t.active && t.kind.isNotEmpty()) -> "Amateur"
+    t.active -> "Professional"
+    else -> ""
+}
+
+/** Professional or amateur, as a small label under a club's name. */
+@Composable
+internal fun LevelTag(text: String) {
+    if (text.isNotEmpty()) Text(text, color = if (text.startsWith("Prof")) Ui.accent else Ui.gold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+        modifier = Modifier.padding(vertical = 3.dp).clip(RoundedCornerShape(6.dp)).background(if (text.startsWith("Prof")) Ui.accentSoft else Ui.goldSoft).padding(horizontal = 7.dp, vertical = 2.dp))
+}
+
+/** A team's strength in the lists:, or an amateur club's prospects. */
 internal fun strengthOf(w: World, t: Team): Double =
     if (t.active || t.roster.isNotEmpty()) dev.uem.em.sim.Lineups.strength(w, t) else Amateur.placeOf(w, t)?.let { (si, ci) -> Amateur.strength(w, w.amScenes[si], ci) } ?: 0.0
 

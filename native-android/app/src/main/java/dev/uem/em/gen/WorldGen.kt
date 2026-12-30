@@ -770,7 +770,7 @@ object WorldGen {
     }
 
     /** What a group of regions is called: name and short name. */
-    private fun areaName(g: List<String>): Pair<String, String> {
+    internal fun areaName(g: List<String>): Pair<String, String> {
         if (g.size == 1) return when (g[0]) {
             "AFR" -> "Africa" to "AFR"; "SA" -> "South Asia" to "S.Asia"; "EUE" -> "Central Europe" to "CEU"; "CIS" -> "Eastern Europe" to "EEU"
             "MENA" -> "Middle East" to "MENA"; "PCS" -> "Taiwan & Hong Kong" to "TWHK"; "MYSG" -> "Malaysia & Singapore" to "MYSG"
@@ -781,6 +781,9 @@ object WorldGen {
             g.all { it in SEA || it == "SA" } -> "South & Southeast Asia" to "S.SEA"
             g.all { it in setOf("KR", "CN", "PCS", "JP") } -> "East Asia" to "E.Asia"
             g.all { GameData.regions[it]?.macro == "AMER" } -> if ("NA" in g) "Americas" to "AMER" else "Latin America" to "LATAM"
+            g.all { it == "MENA" || it == "AFR" } -> "Middle East & Africa" to "MEA"
+            g.all { it == "EUE" || it == "CIS" } -> "Central & Eastern Europe" to "CEE"
+            g.all { it == "EUW" || it == "EUE" } -> "Europe" to "EU"
             g.all { GameData.regions[it]?.macro == "EMEA" } -> "EMEA" to "EMEA"
             else -> "Asia-Pacific" to "APAC"
         }

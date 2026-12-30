@@ -101,7 +101,7 @@ internal fun DrawScreen(vm: GameVm, w: World, id: Int) {
                     Text("Pot ${p.index + 1}", color = Ui.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
                     for (tid in p.teams) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         val b = out.firstOrNull { it.team == tid }
-                        Box(Modifier.weight(1f)) { TeamChip(w, tid, vm, 18.dp) }
+                        Box(Modifier.weight(1f)) { TeamChip(w, tid, vm, 18.dp, from = true) }
                         w.leagues.getOrNull(plan.league(tid))?.let { LeagueTag(w, it) }
                         HGap(8)
                         Box(Modifier.width(66.dp), contentAlignment = Alignment.CenterEnd) { if (b != null) Text(placeName(st, b.place), color = Ui.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) else Facts("in the pot", 11) }
@@ -125,7 +125,7 @@ private fun NoDraw(vm: GameVm, w: World, c: Competition, st: Stage) = Workspace(
         }
     }
 }) {
-    if (c.status > 0) item { Card("The field") { for ((i, tid) in st.teamIds.withIndex()) Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.width(28.dp)) { Facts("${i + 1}", 12) }; TeamChip(w, tid, vm, 18.dp) } } }
+    if (c.status > 0) item { Card("The field") { for ((i, tid) in st.teamIds.withIndex()) Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.width(28.dp)) { Facts("${i + 1}", 12) }; TeamChip(w, tid, vm, 18.dp, from = true) } } }
 }
 
 /** The groups (or the first round's matches) as they fill up. */
@@ -141,7 +141,7 @@ private fun Places(vm: GameVm, w: World, st: Stage, plan: Draw.Plan, pots: List<
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(46.dp)) { Facts("Pot ${p.index + 1}", 11) }
                     if (b == null) Text("—", color = Ui.muted, fontSize = 13.sp)
-                    else Box(Modifier.weight(1f)) { TeamChip(w, b.team, vm, 20.dp, bold = b.team == mine || b === last) }
+                    else Box(Modifier.weight(1f)) { TeamChip(w, b.team, vm, 20.dp, bold = b.team == mine || b === last, from = true) }
                 }
             }
         }

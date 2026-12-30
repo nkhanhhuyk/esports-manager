@@ -420,7 +420,7 @@ internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
                 if (c.teamIds.isNotEmpty()) Tile("Teams", "${c.teamIds.size}", entrantSummary(c))
                 else teamsExpected(w, c).let { (n, last) -> Tile("Teams", n?.toString() ?: "—", (if (last) "last edition · " else "") + entrantSummary(c)) },
                 Tile("Format", c.stages.joinToString(" / ") { lengths(it) }, dev.uem.em.comp.Fearless.played(Catalogue.get(c.titleId), c).takeIf { it != "none" }?.let { dev.uem.em.comp.Fearless.LABEL[it] } ?: c.stages.joinToString(" → ") { stageType(it) }),
-                if (champ != null) Tile("Champion", w.teams[champ].short, w.teams[champ].name, Ui.gold, Screen.Team(champ)) else Tile("Stage", c.stages.getOrNull(c.current)?.name ?: "—", statusLabel(w, c.status, c.startDay)),
+                if (champ != null) Tile("Champion", w.teams[champ].short, "${homeFlag(w, champ)} ${w.teams[champ].name}".trim(), Ui.gold, Screen.Team(champ)) else Tile("Stage", c.stages.getOrNull(c.current)?.name ?: "—", statusLabel(w, c.status, c.startDay)),
                 if (c.mvp >= 0 && !quiet) mvpTile(if (c.stages.size >= 2 || playIn != null) "Competition MVP" else "MVP", c.mvp, teamInComp(w, c, c.mvp)) else null,
             ) + listOfNotNull(
                 // The play-in's (wildcard's) MVP, from its own games.
@@ -472,7 +472,7 @@ internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
             "Circuit points" -> item { CircuitPointsTab(vm, w, c) }
             "Awards" -> item { if (c.leagueId >= 0 && c.split > 0) SplitAwardsTab(vm, w, c) else EventAwardsTab(vm, w, c) }
             head?.last -> head?.scene?.invoke(this)
-            else -> { item { Entrants(vm, w, c) }; item { RaceCard(vm, w, c) }; if (c.tier == CompTier.WORLDS && dev.uem.em.comp.Formats.applies(c.titleId)) item { FormatCard(w, c.titleId) } }
+            else -> { item { Entrants(vm, w, c) }; if (c.leagueId >= 0) item { LeagueTiesCard(vm, w, c) }; item { RaceCard(vm, w, c) }; if (c.tier == CompTier.WORLDS && dev.uem.em.comp.Formats.applies(c.titleId)) item { FormatCard(w, c.titleId) } }
         }
         item { Gap(16) }
     }
@@ -521,7 +521,7 @@ private fun CircuitPointsTab(vm: GameVm, w: World, c: Competition) {
             val tid = d.teams[r]
             when {
                 col == 0 -> Num("${r + 1}", Ui.muted)
-                col == 1 -> TeamChip(w, tid, vm, 18.dp)
+                col == 1 -> TeamChip(w, tid, vm, 18.dp, from = true)
                 col == cols.size - 1 -> Num("%.0f".format(d.total[tid] ?: 0.0), Ui.gold, bold = true)
                 else -> { val v = d.pts[tid]?.getOrNull(col - 2) ?: 0.0; Num(if (v > 0) "%.0f".format(v) else "—", if (v > 0) Ui.text else Ui.muted) }
             }
@@ -561,7 +561,7 @@ private fun StandingsFull(vm: GameVm, w: World, c: Competition, st: Stage, rows:
         val adv = st.advance > 0 && r < st.advance
         when (col) {
             0 -> Row(verticalAlignment = Alignment.CenterVertically) { if (adv) Box(Modifier.size(width = 3.dp, height = 14.dp).background(Ui.win)); Num(" ${r + 1}", if (adv) Ui.win else Ui.muted) }
-            1 -> TeamChip(w, row.teamId, vm, 18.dp)
+            1 -> TeamChip(w, row.teamId, vm, 18.dp, from = true)
             2 -> Num("${row.w}", bold = true)
             3 -> Num("${row.l}")
             4 -> Num("${row.gw}-${row.gl}", Ui.muted)
@@ -591,7 +591,7 @@ private fun BracketView(vm: GameVm, w: World, st: Stage) {
                         for ((tid, score) in listOf(nd.teamA to f?.takeIf { it.done }?.scoreA, nd.teamB to f?.takeIf { it.done }?.scoreB)) {
                             Row(Modifier.fillMaxWidth().padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                                 if (tid >= 0) {
-                                    TeamPic(w.teams[tid], 16.dp); HGap(4)
+                                    TeamPic(w.teams[tid], 16.dp); HGap(4); HomeFlag(w, tid, 12.sp)
                                     TeamLink(w, tid, short = true, color = if (nd.winner == tid) Ui.text else if (nd.winner >= 0) Ui.muted else Ui.text, weight = if (nd.winner == tid) FontWeight.Bold else FontWeight.Normal, size = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
                                 } else Text(if (tid == -1) "bye" else "TBD", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
                                 if (score != null) Text("$score", color = if (nd.winner == tid) Ui.win else Ui.muted, fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -668,7 +668,7 @@ fun FixtureRow(vm: GameVm, w: World, f: Fixture) {
         Column(Modifier.weight(1f)) {
             val covered = dev.uem.em.mgmt.Spoilers.hidden(w, f.id); val told = dev.uem.em.mgmt.Spoilers.tells(w, f)
             for ((tid, sc) in listOf(f.a to f.scoreA, f.b to f.scoreB)) Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { if (tid >= 0 && !told) TeamChip(w, tid, vm, 18.dp, bold = !covered && f.winner == tid) else Muted("TBD") }
+                Column(Modifier.weight(1f)) { if (tid >= 0 && !told) TeamChip(w, tid, vm, 18.dp, bold = !covered && f.winner == tid, from = true) else Muted("TBD") }
                 if (covered) CoveredMark() else if (f.done) Num("$sc", if (f.winner == tid) Ui.win else Ui.muted, bold = f.winner == tid)
             }
         }
@@ -735,7 +735,7 @@ private fun Placements(vm: GameVm, w: World, c: Competition) {
             Row(Modifier.fillMaxWidth().background(if (w.isMine(tid)) Ui.card2 else Color.Transparent).clickable { vm.go(Screen.Team(tid)) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (i == 0) "🏆" else ordinal(i + 1), color = if (i < 3) Ui.gold else Ui.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp))
                 Column(Modifier.weight(1f)) {
-                    TeamChip(w, tid, vm, 18.dp, bold = i == 0)
+                    TeamChip(w, tid, vm, 18.dp, bold = i == 0, from = true)
                     earned[tid]?.forEach { (cid, how) ->
                         Row(Modifier.padding(start = 24.dp, top = 1.dp)) {
                             Muted("↳ ", 10)
@@ -768,7 +768,8 @@ private fun Entrants(vm: GameVm, w: World, c: Competition) {
         val rows = c.teamIds.map { w.teams[it] }
         SortTable(rows, listOf(
             SCol("Seed", 76.dp, false, key = { (seedOf[it.id]?.first ?: Int.MAX_VALUE).toDouble() }) { tm -> Muted(seedOf[tm.id]?.second ?: "—", 11) },
-            SCol("Team", 150.dp, false) { tm -> TeamChip(w, tm.id, vm, 18.dp) },
+            SCol("Team", 150.dp, false) { tm -> TeamChip(w, tm.id, vm, 18.dp, from = true) },
+            SCol("Country", 84.dp, false) { tm -> if (tm.nationalOf.isEmpty()) dev.uem.em.mgmt.Amateur.home(w, tm).let { cc -> NationLink(tm.titleId, cc, GameData.countries[cc]?.name ?: cc, color = Ui.muted, size = 11.sp) } else Muted("—", 11) },
             SCol("Region", 70.dp, false) { tm -> Muted(GameData.regionName(tm.region), 11) },
             SCol("Elo", 46.dp, key = { it.elo }) { tm -> Num("${tm.elo.toInt()}") },
             SCol("Str", 44.dp, key = { Lineups.strength(w, it) }) { tm -> Ovr(Lineups.strength(w, tm), 1) },

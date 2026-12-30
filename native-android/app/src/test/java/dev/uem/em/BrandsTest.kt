@@ -41,6 +41,13 @@ class BrandsTest {
         val impunity = w.teams.filter { it.name.startsWith("Impunity") }
         assertTrue("only ${impunity.map { it.name }}", impunity.size >= 3 && impunity.map { it.titleId }.toSet().size >= 2)
         assertEquals(impunity.map { "${it.name} in ${w.orgs[it.orgId].name}" }.toString(), 1, impunity.map { it.orgId }.toSet().size)
+        // A brand with clubs in several countries is at home where it comes from, and its other clubs stay where they are.
+        for ((name, at) in listOf("ONIC" to "ID", "EVOS Esports" to "ID", "Rex Regum Qeon" to "ID", "Unicorns of Love" to "DE", "Talon Esports" to "HK", "Nova Esports" to "HK", "MOUZ" to "DE")) {
+            val o = w.orgs.firstOrNull { it.real && it.joined < 0 && it.name == name } ?: continue
+            assertEquals("$name is at home in", at, o.country)
+        }
+        val ph = w.teams.first { it.active && it.name == "ONIC PH" }
+        assertEquals("ONIC", w.orgs[ph.orgId].name); assertEquals("ONIC PH is at home in", "PH", dev.uem.em.mgmt.Amateur.home(w, ph))
         // A club that changed its name for good is not the one it became (the owner, 23 Dec 2026).
         assertNotEquals(org("lol", "T1").id, org("lol", "SK Telecom T1").id)
         assertNotEquals(org("lol", "Gen.G Esports").id, org("lol", "Samsung Galaxy").id)

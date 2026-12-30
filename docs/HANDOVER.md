@@ -6,7 +6,7 @@ The owner's request of 30 Dec is in work: `TASK_BOARD.md` → RQ1 to RQ21, [sess
 opening of a career, the picture links, the rule for who switches games, the ranked matches behind the solo queue ladder, organisations that start teams in
 other games, matches in MOBAs that play more like professional ones, smaller saves that open faster, players who move on when no club wants them, one organisation
 behind every club of a brand, a second world event, the market for coaches, written commentary, fewer absurd stat lines, a notification when simulating is done, shorter
-pages, the What's new page and the home screen widget. In no APK yet. The owner's second message of 30 Dec is RQ22 to RQ28.
+pages, the What's new page, the home screen widget and a club of one's own. In no APK yet. The owner's second message of 30 Dec is RQ22 to RQ28, the third RQ29 to RQ33.
 
 **What to know about the new code:**
 
@@ -19,6 +19,14 @@ pages, the What's new page and the home screen widget. In no APK yet. The owner'
 - **Players without a club stop after a while** (`CareerChoices.movesOn`): code that looks for free agents finds fewer of them in old careers.
 - **How even a league is** (`mgmt/LeagueBalance.kt`): a league's level, who rules it, who has outgrown it; read by `Ambitions`, `Market` and
   `Development`.
+- **A club of your own** (`mgmt/OwnClub.kt`, `World.ownClubs`): `OwnClub.mine(w)` says whether you run one; it has no board, so read `w.board` as something that can be missing.
+- **Several first teams of one organisation in a game** (`mgmt/Abroad.kt`): code that wants "the team of this organisation in LoL" has to say which one. `Abroad.teams(w, o, title)` lists them, the
+  main one is the one at home in the organisation's country. `Contracts` records a move between them as `Abroad.MOVED` (it keeps the clauses).
+- **Leagues can end and new ones begin on 1 January** (`comp/Unions.kt`): never keep a league's id over New Year without looking at `until` and `successors`. Changes are announced as a
+  `PendingChange` in `TitleFormat.pending`; seasons in a row are counted in `TitleFormat.talks`. A top league can belong to one country inside a bigger region now, so ask
+  `Circuits.ownerLeague(w, title, region, country)` with the country, or `Circuits.circuitOf(w, team)`.
+- **Where a club is from** is `Amateur.home(w, team)` for every team; pages of competitions show it with `TeamChip(…, from = true)` or `HomeFlag`. `standing(w, team)` is "Professional", "Amateur" or
+  nothing.
 - **The International Wildcard Championship** (`comp/Wildcard.kt`, event key `iwc`): the leagues without a place at the world championship. `RegionReport.EVENTS` has it as the
   fourth event (index 3; 2 is the world championship), only in seasons that have it. It starts at least two days after the world championship, never the other way round: the
   winner's place at the next world championship (`Wildcard.seat`) is read when that calendar is made.

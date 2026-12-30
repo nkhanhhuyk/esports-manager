@@ -687,10 +687,10 @@ object Formats {
             "rfsize" to 0.5, "rfpick" to 0.5, "rfformat" to 0.5,
             "promofmt" to 0.5, "cacl" to 0.25,
         )
-        // The scene keeps growing: a league expansion at most every three seasons; other league reforms (merger, split,
-        // recognition, association) are rarer still, at most one every five seasons.
+        // The scene keeps growing: a league expansion at most every three seasons; other league reforms (recognition,
+        // association) are rarer still, at most one every five seasons. (Leagues join and part for reasons of their own: Unions.)
         if (tf.log.none { it.kind == "expandleague" && w.season - it.season < 3 }) kinds.add("expandleague" to 0.8)
-        if (tf.log.none { it.kind in LEAGUE_KINDS && it.kind != "expandleague" && w.season - it.season < 5 }) { kinds.add("merge" to 0.35); kinds.add("split" to 0.35); kinds.add("recognize" to 0.3); kinds.add("associate" to 0.2) }
+        if (tf.log.none { it.kind in LEAGUE_KINDS && it.kind != "expandleague" && w.season - it.season < 5 }) { kinds.add("recognize" to 0.3); kinds.add("associate" to 0.2) }
         kinds.add("hostpolicy" to 0.3); kinds.add("allstar" to 0.2)
         val want = if (force > 0) force else rng.int(1, 3)
         // Most reforms apply from next season; some are announced a season further ahead (time to plan rosters and budgets).
@@ -725,7 +725,7 @@ object Formats {
         return logged.map { "Competitions — ${it.text}" }
     }
 
-    val LEAGUE_KINDS = setOf("expandleague", "merge", "split", "recognize", "associate")
+    val LEAGUE_KINDS = setOf("expandleague", "merge", "split", "recognize", "associate") + Unions.KINDS
 
     private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = true }
 

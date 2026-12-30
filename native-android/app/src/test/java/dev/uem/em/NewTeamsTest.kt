@@ -21,12 +21,17 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** As if every club had played a season in its league: one that has only just come up does not sell its place. */
+internal fun played(w: World) {
+    for (t in w.teams) if (Expansion.senior(t)) t.history.add(dev.uem.em.model.TeamSeason(w.season, t.leagueId, 5, 5, 5, t.elo, IntArray(0)))
+}
+
 /** Organisations start teams in games they were not in (the owner, 30 Dec 2026). */
 @OptIn(ExperimentalSerializationApi::class)
 class NewTeamsTest {
     private fun world(): World {
         TestData.init()
-        return WorldGen.create(TestData.source, TestData.seed("expansion"), "E", Dates.day(2026, 11, 21), titles = listOf("mlbb", "hok", "dota2", "cs2")).also { PastPlaces.open(it) }
+        return WorldGen.create(TestData.source, TestData.seed("expansion"), "E", Dates.day(2026, 11, 21), titles = listOf("mlbb", "hok", "dota2", "cs2")).also { PastPlaces.open(it); played(it) }
     }
 
     /** The first New Year after the season in which nobody moves. */
@@ -40,13 +45,14 @@ class NewTeamsTest {
 
     private fun own(w: World, org: Int) = w.orgs[org].teams.map { w.teams[it] }.filter { it.active && it.parentId < 0 && it.nationalOf.isEmpty() }
 
-    /** What must hold after any winter: a place for every team, nobody twice in a game, rosters and contracts on one page. */
+    /** What must hold after any winter: a place for every team, nobody twice in a game in one country, rosters and contracts on one page. */
     private fun sound(w: World, seats: Map<Int, Int>) {
         for (l in w.leagues) {
             assertEquals("${l.name}: clubs", seats[l.id], l.teamIds.size)
             for (id in l.teamIds) assertTrue("${w.teams[id].name} in ${l.name}", w.teams[id].active && w.teams[id].leagueId == l.id)
         }
-        for (o in w.orgs) for ((id, list) in own(w, o.id).groupBy { it.titleId }) assertTrue("${o.name} in $id: ${list.map { it.name }}", list.size == 1 || list.none { it.foundedDay >= 0 })
+        for (o in w.orgs) for ((id, list) in own(w, o.id).groupBy { it.titleId }) assertTrue("${o.name} in $id: ${list.map { it.name }}",
+            list.size == 1 || list.none { it.foundedDay >= 0 } || (list.map { dev.uem.em.mgmt.Amateur.home(w, it) }.let { it.size == it.toSet().size } && list.size <= dev.uem.em.mgmt.Abroad.MOST))
         for (t in w.teams) for (pid in t.roster) w.players[pid].let { p -> assertTrue("${p.handle} at ${t.name}", p.teamId == t.id || (p.teamId < 0 && AmateurJobs.amateur(t)) || t.nationalOf.isNotEmpty() || p.callUpFrom == p.teamId) }
         for (p in w.players) if (p.teamId >= 0) assertTrue("${p.handle}: contract with ${w.teams[p.teamId].name}", w.teams[p.teamId].active && p.id in w.teams[p.teamId].roster)
         for (s in w.staff) if (s.teamId >= 0 && w.teams[s.teamId].nationalOf.isEmpty()) assertTrue("${s.name()} at ${w.teams[s.teamId].name}", s.orgId == w.teams[s.teamId].orgId)

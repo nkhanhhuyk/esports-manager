@@ -528,8 +528,8 @@ internal fun StatsByTeam(vm: GameVm, w: World, tt: dev.uem.em.titles.TitleDef, l
     fun kda(s: DoubleArray) = (s.getOrElse(tt.statIndex["k"] ?: 0) { 0.0 } + s.getOrElse(tt.statIndex["a"] ?: 2) { 0.0 }) / maxOf(1.0, s.getOrElse(tt.statIndex["d"] ?: 1) { 0.0 })
     fun big(v: Double) = when { v >= 1_000_000 -> "%.2fM".format(v / 1_000_000); v >= 10_000 -> "%.1fk".format(v / 1000); else -> "%.0f".format(v) }
     fun span(ls: List<dev.uem.em.model.SeasonLine>): String {
-        val ss = ls.map { it.season }.distinct().sorted()
-        return if (ss.size == 1) "${ss[0]}" else "${ss.first()}–${ss.last() % 100}".let { "$it (${ss.size})" }
+        val ss = ls.map { it.season }.distinct()
+        return dev.uem.em.core.seasonSpans(ss) + if (ss.size > 1) " (${ss.size})" else ""
     }
     Card("${tt.name} by team", right = { Select("", listOf("Per game", "Totals"), perGame) { perGame = it } }) {
         Note(if (perGame == 0) "Each team's seasons added up: statistics per game." else "Each team's seasons added up: statistics as totals.", 11)

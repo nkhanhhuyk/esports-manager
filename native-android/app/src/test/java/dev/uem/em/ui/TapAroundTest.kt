@@ -301,7 +301,7 @@ class TapAroundTest {
                     val mine = w.orgs.getOrNull(w.userOrg)?.teams.orEmpty()
                     val to = listOf(Screen.Comp(w.comps.any().id), Screen.Team(w.teams.any().id), Screen.Team(mine.ifEmpty { listOf(0) }.any()), Screen.Player(w.players.any().id), Screen.Staff(w.staff.any().id), Screen.Org(w.orgs.any().id),
                         Screen.Match(w.fixtures.any().id), Screen.Road(w.teams.any().id), Screen.Squad, Screen.Market, Screen.Planner, Screen.Inbox, Screen.Finances, Screen.Board, Screen.Patches, Screen.Schedule, Screen.Stats, Screen.Settings,
-                        Screen.World, Screen.Centre, Screen.New, Screen.Regions, Screen.CompareHub, Screen.Watch, Screen.Tiers, Screen.CompEditor, Screen.SoloQ, Screen.Rankings, Screen.Library("items"), Screen.MapBook(), Screen.Social, Screen.Circuits,
+                        Screen.World, Screen.Centre, Screen.New, Screen.Found, Screen.Regions, Screen.CompareHub, Screen.Watch, Screen.Tiers, Screen.CompEditor, Screen.SoloQ, Screen.Rankings, Screen.Library("items"), Screen.MapBook(), Screen.Social, Screen.Circuits,
                         Screen.Amateur(w.titles.toList().any(), w.amScenes.ifEmpty { null }?.any()?.country ?: "KR"), Screen.Search, Screen.Business, Screen.StaffDir, Screen.Transfers, Screen.History, Screen.Comps, Screen.Teams, Screen.Players, Screen.More, Screen.Home).any()
                     trail.addLast("$page: go to $to"); rule.runOnIdle { vm.go(to) }
                 } else {

@@ -99,6 +99,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int, open: Int = -1) {
                     OrgLink(w, org.id, color = Ui.accent, size = 12.sp)
                     Text(" · ${GameData.regionName(team.region)}", color = Ui.muted, fontSize = 12.sp)
                 }
+                LevelTag(standing(w, team).let { if (it.isEmpty()) "" else if (team.parentId >= 0) "$it academy team" else "$it team" })
                 val kind = listOfNotNull(
                     team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].name } ?: if (scene != null || team.nationalOf.isNotEmpty()) null else when (whereabouts(w, team)) { "amateur" -> "amateur circuit club"; "university" -> "university team"; else -> if (team.active) "no league" else "no league place now" },
                     if (team.nationalOf.startsWith("*")) "a league's or region's selection" else if (team.nationalOf.isNotEmpty()) "national team of ${GameData.countryInText(team.nationalOf)}" else null,
@@ -584,7 +585,17 @@ fun OrgScreen(vm: GameVm, w: World, number: Int) {
                 HGap(12)
                 Column(Modifier.weight(1f)) {
                     Text(org.name, color = if (id == w.userOrg) Ui.gold else Ui.text, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                    Muted("${flag(org.country)} ${GameData.countries[org.country]?.name ?: org.country} · ${GameData.regionName(org.region)} · ${org.teams.count { w.teams[it].active }} active teams", 12)
+                    // (A region that is one country, Korea or China, needs no second mention.)
+                    val home = GameData.countries[org.country]?.name ?: org.country; val region = GameData.regionName(org.region)
+                    Muted("${flag(org.country)} $home" + if (home.endsWith(region)) "" else " · $region", 12)
+                    // Professional as soon as one of its teams is; then how many of each.
+                    val by = org.teams.map { standing(w, w.teams[it]) }
+                    val pro = by.count { it == "Professional" }; val am = by.count { it == "Amateur" }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LevelTag(if (pro > 0) "Professional organisation" else if (am > 0) "Amateur organisation" else "")
+                        if (pro + am > 0) HGap(8)
+                        Muted(if (pro + am == 0) "No team plays now" else listOfNotNull(if (pro > 0) "${count(pro, "pro team")}" else null, if (am > 0) "${count(am, "amateur team")}" else null).joinToString(", "), 12)
+                    }
                     FlowRow { for (game in gamesOf(w, org)) TitleTag(game) }
                 }
             }
@@ -613,8 +624,9 @@ fun OrgDetails(vm: GameVm, w: World, orgId: Int, currentTeam: Int) {
         if (mine) KV("Balance", formatMoney(org.balance), if (org.balance >= 0) Ui.win else Ui.loss)
         KV("Facilities", "training ${org.facilities.getOrElse(0) { 0 }} · performance ${org.facilities.getOrElse(1) { 0 }} · academy ${org.facilities.getOrElse(2) { 0 }}")
         if (org.sponsors.isNotEmpty()) KV("Sponsors", org.sponsors.joinToString { it.name })
-        KV("Data", if (org.real) "Real organisation" else "Generated")
+        KV("Data", if (org.real) "Real organisation" else if (dev.uem.em.mgmt.OwnClub.of(w, orgId) != null) "Founded by you" else "Generated")
     }
+    FirstFiveCard(w, orgId)
     Card("Divisions") {
         // Game by game, each club's first team before its academy; the teams without a league place last.
         val games = org.teams.map { w.teams[it].titleId }.distinct()
@@ -627,7 +639,12 @@ fun OrgDetails(vm: GameVm, w: World, orgId: Int, currentTeam: Int) {
                 TeamPic(x, 22.dp); HGap(6)
                 Column(Modifier.weight(1f)) {
                     Text(x.name, color = if (tid == currentTeam) Ui.accent else Ui.text, fontSize = 13.sp)
-                    Muted(if (amateur) "amateur league, unsigned players" else if (!x.active) "no league place now" else "${whereabouts(w, x)} · Elo ${x.elo.toInt()} · ${count(x.roster.size, "player")}", 10)
+                    val level = standing(w, x)
+                    val place = dev.uem.em.mgmt.Amateur.leagueOf(w, x)?.let { dev.uem.em.mgmt.Amateur.leagueName(it) } ?: whereabouts(w, x).takeIf { it != "amateur" || level.isEmpty() }
+                    FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
+                        Muted(if (amateur) place.orEmpty() else if (!x.active) "no league place now" else listOfNotNull(place, "Elo ${x.elo.toInt()}", count(x.roster.size, "player")).joinToString(" · "), 10)
+                        if (level.isNotEmpty()) { Muted(" · ", 10); Text(if (level == "Amateur") "Amateur" else "Pro", color = if (level == "Amateur") Ui.gold else Ui.accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                    }
                 }
                 if (x.active || amateur) Ovr(strengthOf(w, x), 1)
             }

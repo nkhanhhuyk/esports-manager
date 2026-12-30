@@ -18,7 +18,7 @@ preset. For the Original and Arena editions; version 3 stays with Codex.
 | RQ7 MOBA matches: deaths of the winners, Dota 2's first blood, supports' items | P1 | Claude Code | done on the branch | `sim/MobaEngine.kt`, `sim/QuickSim.kt`; FightOutcomeTest, RoleDeathsTest, KdaTest, QuickCalibrationTest and the other match tests |
 | RQ8 Made-up leagues: the same clubs win too often | P1 | Claude Code | done | `mgmt/LeagueBalance.kt`; over the same five years one club won half the titles or more in 22 of 133 leagues instead of 48; `LeagueBalanceTest` |
 | RQ9 Crowded pages | P1 | Claude Code | done | tabs and folds on settings, training, match overview, region standings, finances, business, circuits, the player page and the career centre: `ui/Folds.kt`, `GameVm.openAt` |
-| RQ10 Found your own club (list of 29 Dec, 1) | P1 | Claude Code | planned | |
+| RQ10 Found your own club (list of 29 Dec, 1) | P1 | Claude Code | done | `mgmt/OwnClub.kt`, `ui/OwnClubUi.kt`; `OwnClubTest`, `OwnClubPageTest`; the first two years of clubs in five countries measured |
 | RQ11 Start in an earlier year (2) | P1 | Claude Code | planned | |
 | RQ12 What's new, in the app (4) | P2 | Claude Code | done | `ui/WhatsNew.kt`; a new entry with every new feature; `ui.WhatsNewTest` presses every button |
 | RQ13 Two live matches side by side (7) | P2 | Claude Code | planned | |
@@ -42,6 +42,16 @@ The owner's second message of 30 Dec 2026 (nine screenshots of their career in N
 | RQ26 A notification that drops down when simulating is done | P2 | Claude Code | done | `SimNotice.kt`, `game/SimReport.kt`; `SimNoticeTest` |
 | RQ27 Stat lines like 0/14/4 and 20/1/19 | P0 | Claude Code | done | `MobaEngine.Rules` (`careful`, `leadCap`, `safer`, `feedCut`), `QuickSim`; set by 211 professional games |
 | RQ28 Clubs of one brand are one organisation (three Impunity), in old careers too | P1 | Claude Code | done | `gen/Brands.kt`, about 130 brands; `BrandsTest`; a career of January 2029 joined and played on |
+
+The owner's third message of 30 Dec 2026 (four screenshots of their career in December 2029 and November 2030):
+
+| Task | Priority | Agent | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| RQ29 Professional or amateur under the names of teams and organisations, and in the list of divisions | P1 | Claude Code | done | `AmateurUi.standing`, `LevelTag`; `ClubOriginTest` |
+| RQ30 A club's country next to its name in all competitions and leagues | P1 | Claude Code | done | `HomeFlag`, `TeamChip(from = true)`; `ClubOriginTest` |
+| RQ31 Seasons at a club with a break: "2027, 2030", not "2027–2030" | P1 | Claude Code | done | `CareerPositions.seasonsAt`, `seasonSpans`; `CareerPositionsTest`, `PlayerCareerHistoryTest` |
+| RQ32 One organisation with several teams in one game, each in another country ("ONIC PH") | P1 | Claude Code | done | `mgmt/Abroad.kt`, `ui/DivisionUi.kt`; `AbroadTest`, `BrandsTest`, `NewTeamPageTest` |
+| RQ33 A country's clubs leave a league of several countries for one of their own; weak leagues join into one and part again | P1 | Claude Code | done | `comp/Unions.kt`, `ui/UnionsUi.kt`; `UnionsTest` |
 
 Not chosen from that list: fantasy league (3), try it out (5), two managers on one phone (6), share it (14).
 

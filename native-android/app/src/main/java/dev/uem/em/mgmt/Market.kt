@@ -81,6 +81,8 @@ object Market {
     private const val WEAKER = 1.5
     /** How much better than the starter somebody without a club has to be before a club with a full lineup signs them. */
     private const val UPGRADE = 3.5
+    /** How much better than the players of a club somebody may be whom its coaches sign when it cannot field a lineup. */
+    private const val REACH = 6.0
     /** How many players a club signs at most on its last look of a window, and how many it asks for one position. */
     private const val LAST_SIGNINGS = 2
     private const val LAST_CHOICES = 12
@@ -480,6 +482,8 @@ object Market {
         val globalWindow = inWindow(w)
         // Ratings change together after monthly development. Check for ready
         // internal promotions that day as well as on the club's weekly turn.
+        // The teams of one organisation in one game look at their squads together, once in every window (the first one can close on 5 January, before a league begins).
+        if (Dates.dom(w.day) == 4 && Dates.month(w.day).let { it == 1 || it == 6 }) { Abroad.share(w); yield(Unit) }
         val growthDay = Dates.dom(w.day) == 1
         // The season is over: every club's roster stays as it is until New Year (yours can still sign for a full lineup).
         val rest = Season.over(w)
@@ -558,7 +562,11 @@ object Market {
                     w.inbox.add(Message(w.day, "Coaching staff", "Academy call-up", "${team.name} were missing ${dev.uem.em.core.aOrAn(t.role(need).who)}, so the coaching staff promoted one from the academy."))
                     continue
                 }
-                val p = (need?.let { bestForRole(w, team.titleId, it, fits = Imports.fitter(w, team)) }) ?: bestFitting(w, team) ?: break
+                // At short notice comes somebody about as good as the players who are there, not the best player without a club anywhere: a club
+                // just promoted from an amateur league found itself with one of the stars of the game.
+                val fits = Imports.fitter(w, team)
+                val most = team.roster.map { w.players[it] }.filter { !it.retired }.ifEmpty { null }?.let { r -> r.sumOf { it.ca } / r.size + REACH } ?: 100.0
+                val p = need?.let { r -> bestForRole(w, team.titleId, r) { it.ca <= most && fits(it) } ?: bestForRole(w, team.titleId, r, fits = fits) } ?: bestFitting(w, team) ?: break
                 sign(w, p, team, asking(w, team, p), 1, 0.0, "signed")
                 w.inbox.add(Message(w.day, "Coaching staff", "Emergency signing: ${p.handle}", "${team.name} could not field a full lineup, so the coaching staff signed ${p.handle} on a one-season deal."))
             }

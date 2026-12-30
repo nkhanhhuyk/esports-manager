@@ -79,7 +79,7 @@ object RoadToPro {
     /** The way up of a full amateur team. */
     fun read(w: World, team: Team): Road? = Amateur.clubOf(w, team)?.let { (si, ci) -> read(w, si, ci) }
 
-    private fun upper(w: World, s: AmScene, team: Team?): League? = Circuits.ownerLeague(w, s.titleId, team?.region ?: GameData.regionOf(s.country))
+    private fun upper(w: World, s: AmScene, team: Team?): League? = Circuits.ownerLeague(w, s.titleId, team?.region ?: GameData.regionOf(s.country), s.country)
 
     /** The way up in one sentence, for somebody who has not chosen the club yet. */
     fun sentence(w: World, si: Int): String {

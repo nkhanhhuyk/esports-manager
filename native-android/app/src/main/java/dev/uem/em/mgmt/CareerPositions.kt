@@ -88,6 +88,12 @@ internal class CareerPositions(private val w: World, private val p: Player) {
         if (!p.retired && team == p.teamId) finish(null)
     }
 
+    /** The seasons at a club, for its line in a player's career: those with games there, and those between them spent there without a game (so a gap is a time elsewhere). */
+    fun seasonsAt(team: Int, played: Collection<Int>): List<Int> {
+        val from = played.minOrNull() ?: return emptyList(); val to = played.max()
+        return (from..to).filter { y -> y in played || Dates.day(y, 7, 1).let { mid -> stints.any { it.team == team && it.start <= mid && (it.end == null || it.end > mid) } } }
+    }
+
     /** Club positions during the seasons with appearances. Avoid counting a change made after leaving that club. */
     fun roles(title: String, team: Int, seasons: List<Int>, squads: Map<Pair<Int, Int>, List<String>>): List<String> = buildList {
         for (season in seasons) {

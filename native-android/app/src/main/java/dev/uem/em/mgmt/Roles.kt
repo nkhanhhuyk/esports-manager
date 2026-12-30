@@ -55,7 +55,8 @@ object Roles {
     )
 
     fun can(w: World, perm: String): Boolean = w.userOrg < 0 || (PERMS[w.role] ?: PERMS["coach-gm"]!!).contains(perm)
-    fun hasBoard(w: World) = hasBoard(w.role)
+    /** (A club you founded has no board, whatever your job there, see [OwnClub].) */
+    fun hasBoard(w: World) = hasBoard(w.role) && !OwnClub.mine(w)
     fun hasBoard(role: String) = role != "owner" && role != "commissioner"
     fun delegated(w: World, area: String) = w.autopilot || w.delegation[area] == true || (area == "sales" && w.delegateBids) || (area == "renewals" && w.delegateRenewals)
 

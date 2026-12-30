@@ -226,6 +226,16 @@ fun typedName(s: String): String = s.replace('%', '％')
 
 /** "1 season", "2 seasons". */
 fun counted(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) one else many}"
+/** Seasons in short, with the breaks between them: "2027", "2027–2029", "2027, 2030–2031". */
+fun seasonSpans(seasons: Collection<Int>): String {
+    val out = StringBuilder()
+    var from = 0; var to = 0
+    fun put() { if (from == 0) return; if (out.isNotEmpty()) out.append(", "); out.append(from); if (to > from) out.append('–').append(to) }
+    for (s in seasons.distinct().sorted()) if (from != 0 && s == to + 1) to = s else { put(); from = s; to = s }
+    put()
+    return if (out.isEmpty()) "—" else out.toString()
+}
+
 /** "Fnatic's", "White Eagles'": what belongs to a club or a person. */
 fun whose(name: String): String = if (name.endsWith('s')) "$name'" else "$name's"
 

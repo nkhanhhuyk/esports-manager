@@ -62,9 +62,9 @@ object Coefficients {
 
     /**
      * One season's points per pro league of a game (league id → points per team sent), from the internationals played
-     * so far that season.
+     * so far that season. [place]: the league a club's points count for, given the club and the league it played in ([Unions]).
      */
-    fun season(w: World, titleId: String, season: Int): Map<Int, Double> {
+    fun season(w: World, titleId: String, season: Int, place: (Int, Int) -> Int = { _, l -> l }): Map<Int, Double> {
         val pts = HashMap<Int, Double>()
         val entries = HashMap<Int, MutableSet<String>>()
         for (c in w.comps) {
@@ -74,9 +74,9 @@ object Coefficients {
             val playIn = c.defKey.endsWith(":playin")
             val teams = c.teamIds.toList()
             if (teams.isEmpty()) continue
-            val league = teams.associateWith { origin(w, c, it) }
+            val league = teams.associateWith { place(it, origin(w, c, it)) }
             for ((tid, l) in league) if (l >= 0) entries.getOrPut(l) { HashSet() }.add("$fam|$tid")
-            fun add(tid: Int, v: Double) { val l = league[tid] ?: origin(w, c, tid); if (l >= 0) pts.merge(l, v * wt, Double::plus) }
+            fun add(tid: Int, v: Double) { val l = league[tid] ?: place(tid, origin(w, c, tid)); if (l >= 0) pts.merge(l, v * wt, Double::plus) }
             // Series: 2 a win, half a point a game won in a loss.
             for ((si, st) in c.stages.withIndex()) {
                 for (fid in st.fixtureIds) {

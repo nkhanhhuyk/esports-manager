@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import dev.uem.em.TestData
@@ -59,7 +60,7 @@ class NewTeamPageTest {
         vm.setWorldForTest(w); vm.go(Screen.Org(o.id))
         rule.setContent { AppRoot(vm) {} }
         rule.waitForIdle()
-        find("Start a team in another game"); shot("newteam-games")
+        find("Start another team"); shot("newteam-games")
         tap(Catalogue.get("dota2").short)
         await("Arrange for 1 January"); find("Arrange for 1 January"); shot("newteam-offer")
         val offers = Expansion.offers(w, o, "dota2")
@@ -84,5 +85,53 @@ class NewTeamPageTest {
         await("started in 2028", part = true); shot("newteam-page")
         rule.runOnUiThread { vm.go(Screen.Inbox) }; rule.waitForIdle()
         shot("newteam-news")
+    }
+
+    /** A second team in a game the organisation plays, at home in another country, and a player who moves to it (the owner, 30 Dec 2026: "onic is Indonesian but their Philippines team is onic ph"). */
+    @Test fun aTeamInAnotherCountry() {
+        TestData.init(); Pics.init(TestData.source); Pics.online = false
+        BoxStore.clear(); BoxStore.store = null
+        val w = WorldGen.create(TestData.source, TestData.seed("abroad-page"), "N", Dates.day(2026, 11, 21), titles = listOf("dota2", "cs2"))
+        w.simDetail = "fast"; PastPlaces.open(w)
+        val main = w.teams.first { it.titleId == "dota2" && it.name == "Team Spirit" && it.leagueId >= 0 }; val o = w.orgs[main.orgId]
+        Career.takeJob(w, o.id)
+        w.role = "owner"; o.balance = 40_000_000.0
+        val vm = GameVm(ApplicationProvider.getApplicationContext()).also { PageShots.theme(it) }
+        vm.setWorldForTest(w); vm.go(Screen.Org(o.id))
+        rule.setContent { AppRoot(vm) {} }
+        rule.waitForIdle()
+        find("In another country")
+        val game = Catalogue.get("dota2").short
+        // (The game's name stands elsewhere on the page too: the first one below the heading is the button.)
+        val from = rule.onAllNodes(hasText("In another country", ignoreCase = true), useUnmergedTree = true)[0].fetchSemanticsNode().positionInRoot.y
+        rule.onAllNodes(hasText(game), useUnmergedTree = true).let { all ->
+            all[all.fetchSemanticsNodes().withIndex().filter { it.value.positionInRoot.y > from }.minBy { it.value.positionInRoot.y }.index].performScrollTo().performClick()
+        }; rule.waitForIdle()
+        shot("abroad-game")
+        await("$game in another country"); find("$game in another country"); shot("abroad-offer")
+        assertTrue("why it may", shown("Strong enough", true) || shown("Popular enough", true))
+        find("Arrange for 1 January"); shot("abroad-price"); tap("Arrange for 1 January")
+        val plan = o.newTeam!!
+        assertTrue(plan.country, plan.titleId == "dota2" && plan.country != o.country)
+        val name = "Team Spirit ${dev.uem.em.mgmt.Abroad.letters(plan.country)}"
+        await("Call it off"); assertTrue(shown(name)); shot("abroad-arranged")
+        w.season++; w.day = Dates.day(w.season, 1, 1)
+        Expansion.winterParts(w, w.leagues.associateTo(HashMap()) { it.id to it.teamIds.size }).runAll()
+        val team = o.teams.map { w.teams[it] }.single { it.titleId == "dota2" && it.active && it.parentId < 0 && it.id != main.id }
+        assertEquals(name, team.name)
+        rule.runOnUiThread { vm.edit(); vm.go(Screen.Team(team.id)) }; rule.waitForIdle()
+        await(name); shot("abroad-team")
+        rule.runOnUiThread { vm.go(Screen.Org(o.id)) }; rule.waitForIdle()
+        find(team.name); shot("abroad-org")
+        // Two first teams in one game: you say which one signs a free agent, and your own players have the way to a sister team when both are professional.
+        // (An owner leaves the signings to the general manager.)
+        w.role = "gm"
+        val free = w.players.filter { it.titleId == "dota2" && it.teamId < 0 && !it.retired }.maxBy { it.ca }
+        rule.runOnUiThread { vm.go(Screen.Player(free.id)) }; rule.waitForIdle()
+        await("Actions"); shot("abroad-free"); find("Your team", part = true); shot("abroad-sign")
+        if (team.leagueId >= 0) {
+            rule.runOnUiThread { vm.go(Screen.Player(main.roster.first())) }; rule.waitForIdle(); await("Actions")
+            find("Move to $name"); shot("abroad-move")
+        }
     }
 }

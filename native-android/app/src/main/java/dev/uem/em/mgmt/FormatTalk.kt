@@ -193,6 +193,25 @@ object FormatTalk {
                 listOf("This is the end of esports in $lose.", "$lose clubs will never reach the top flight again."),
                 listOf("$lose fans reading the news: 🥀", "Downgraded like a phone plan"),
                 listOf("Its clubs can still go up through promotion; its seasons as a top league stay in its history.", "The freed places go to the strongest leagues: the international field gets tougher."))
+            // Countries that leave a shared league, leagues that join and part again (comp.Unions).
+            "breakaway" -> Lines(
+                listOf("A league of their own. The clubs earned it on the stage.", "Derbies every week and a champion of their own. Love it."),
+                listOf("The league they leave behind loses its best clubs.", "One country, one league: the same few names at the top every year."),
+                listOf("Three seasons and their champion wins something international.", "The league they left will ask them to come back, mark it."),
+                listOf("Leaving the group chat: 👋", "The rest of the region reading the news: 💔"),
+                listOf("The new league stands on the same level and counts for the coefficient by itself: its clubs earn places for their own country only.", "The old league fills its places from below. Watch who gets the chance."))
+            "together" -> Lines(
+                listOf("One strong league instead of two weak ones. Finally.", "Better games every week. Good for players and viewers."),
+                listOf("Two scenes lose their own league. Sad day.", "Half of these clubs will never see the playoffs again."),
+                listOf("They will part again within five years, calling it.", "Rivalries that never existed are about to be born."),
+                listOf("Both fanbases arguing over the new league's name: 🥊", "Two leagues enter, one league leaves"),
+                listOf("One table, one champion; both histories are kept. The clubs that miss out play a league below.", "Travel and time zones will be the hidden challenge."))
+            "apart" -> Lines(
+                listOf("Both have their crowd back, so both get their league back.", "The old league returns, with its history. Chills."),
+                listOf("And the strong games every week? Gone again.", "They needed each other two years ago. What changed?"),
+                listOf("One of the two will be begging for a merger again soon.", "The smaller half wins more on its own, mark it."),
+                listOf("It's not you, it's me: 💔", "Old league logo out of the drawer: 🥹"),
+                listOf("Clubs go back to their home league and the places are shared between the two.", "Two sets of playoffs means two sets of upsets."))
             "hostpolicy" -> Lines(
                 listOf("Finally a hosting rule that makes sense.", "Fans everywhere get a chance to see the event live."),
                 listOf("Same city every year? Boring.", "Rewarding the champion's region with hosting is unfair to everyone else."),

@@ -237,6 +237,8 @@ class World(
     var brands: Int = 0,
     /** Every move of the coaches and general managers, the oldest first (see [dev.uem.em.mgmt.CoachMarket]). */
     val staffMoves: MutableList<StaffMove> = ArrayList(),
+    /** Clubs you founded, the first one first (see [dev.uem.em.mgmt.OwnClub]). */
+    val ownClubs: MutableList<dev.uem.em.mgmt.FoundedClub> = ArrayList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -763,6 +765,8 @@ class TitleFormat(
     val coef: MutableMap<String, Double> = HashMap(),
     /** International places as the coefficient shared them out ("season:event:league" → places; from 22 Dec 2026). */
     val seats: MutableMap<String, Int> = HashMap(),
+    /** Countries on their way out of a shared league and leagues on their way to each other (comp.Unions): seasons in a row in which everything spoke for it. */
+    val talks: MutableMap<String, Int> = HashMap(),
 )
 
 /** A competition change announced in advance: applied when [effective]'s calendar is drawn up. */

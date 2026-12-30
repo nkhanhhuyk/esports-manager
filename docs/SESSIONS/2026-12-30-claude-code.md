@@ -104,3 +104,23 @@ The career of 22 December 2028 played on to 17 January 2034, with the code and r
 
 12,312 people stopped with a reason in those five winters; 11,709 play for a club. Where the growth comes from is in `KNOWN_ISSUES.md`.
 
+## A club of one's own (RQ10)
+
+Five simulated clubs in their first year, without any decision by a manager, and two of them in their second:
+
+| Country | Strength at the start | First year | Second year |
+| --- | --- | --- | --- |
+| Korea, before the ceilings were lowered | 51 | won the region's Amateur Championship | |
+| Korea | 48 | second in its division, second in the championship | won everything, professional |
+| Vietnam | | second in its division, won the championship, professional | |
+| United States, before | 47 | third in its division, third in the championship | |
+| Germany, before | 46 | fifth of six, last in the championship | |
+| Singapore (no region cups), before | 41 | third of eight | |
+
+`OwnClubTest` (six tests) and `OwnClubPageTest` (two) pass. The first version made a captain in the middle lane no better at teamwork than anybody else, because the position's own profile outweighed the
+gift; the test found it. Another fault it found was in the test itself: the club it expected in the amateur league had won the championship.
+
+## Labels, flags and years (RQ29 to RQ31)
+
+`ClubOriginTest` opens the pages of a first team, a second team, an amateur club, two organisations and two leagues of several countries. `CareerPositionsTest` and `PlayerCareerHistoryTest` have the owner's case:
+one club in 2027 and 2030, another in between.

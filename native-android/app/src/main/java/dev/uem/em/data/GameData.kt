@@ -29,6 +29,7 @@ object GameData {
     lateinit var cultures: Map<String, Culture>
         private set
     private lateinit var macros: Map<String, String>
+    private lateinit var macroShorts: Map<String, String>
     private lateinit var handleRoots: List<String>
     private lateinit var handlePrefix: List<String>
     private lateinit var handleSuffix: List<String>
@@ -47,6 +48,7 @@ object GameData {
             id to Region(id, o.s("name"), o.s("short"), o.s("macro"), o["economy"]!!.jsonPrimitive.double)
         }
         macros = j["macros"]!!.jsonObject.mapValues { it.value.jsonObject.s("name") }
+        macroShorts = j["macros"]!!.jsonObject.mapValues { it.value.jsonObject.s("short") }
         countries = j["countries"]!!.jsonArray.map { it.jsonObject }.associate { o ->
             val code = o.s("code")
             code to Country(code, o.s("name"), o.s("region"), o.s("culture"), strs(o["langs"]!!.jsonArray), o["moba"]!!.jsonPrimitive.int, o["shooter"]!!.jsonPrimitive.int, o["weight"]!!.jsonPrimitive.int, o["continent"]?.jsonPrimitive?.content ?: "")
@@ -72,6 +74,7 @@ object GameData {
 
     /** A continent's (macro region's) name. */
     fun macroName(m: String): String = macros[m] ?: m
+    fun macroShort(m: String): String = macroShorts[m] ?: m
 
     fun macroNames(): Collection<String> = macros.values
 

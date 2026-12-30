@@ -154,10 +154,10 @@ private fun RealCard(vm: GameVm, w: World, e: HistoryBook.Event, past: CompPast)
 private fun Won(vm: GameVm, w: World, champ: Int, champName: String, runner: Int, runnerName: String) =
     FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
         Text("🏆 ", fontSize = 13.sp)
-        if (champ >= 0) TeamChip(w, champ, vm, 20.dp, bold = true) else Text(champName, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        if (champ >= 0) TeamChip(w, champ, vm, 20.dp, bold = true, from = true) else Text(champName, color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         if (runner >= 0 || runnerName.isNotBlank()) {
             Text("   def. ", color = Ui.muted, fontSize = 12.sp)
-            if (runner >= 0) TeamLink(w, runner, size = 12.sp, color = LINK_COLOR) else Text(runnerName, color = Ui.muted, fontSize = 12.sp)
+            if (runner >= 0) { HomeFlag(w, runner, 12.sp); TeamLink(w, runner, size = 12.sp, color = LINK_COLOR) } else Text(runnerName, color = Ui.muted, fontSize = 12.sp)
         }
     }
 

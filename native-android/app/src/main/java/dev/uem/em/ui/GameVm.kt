@@ -39,6 +39,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 sealed class Screen {
     data object Start : Screen()
     data object PickOrg : Screen()
+    /** Found your own club, leaving the one you run (see ui.OwnClubUi; a new career shows the same page in its club chooser). */
+    data object Found : Screen()
     data object Home : Screen()
     data object Comps : Screen()
     data object Teams : Screen()
@@ -525,6 +527,68 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try { withContext(Dispatchers.Default) { dev.uem.em.mgmt.PastPlaces.open(w) } }
             finally { busy = null; pickingAmateur = true; edit() }
+        }
+    }
+
+    /** The club you are founding (null: none), and whether its page is open in the club chooser of a new career or among the job offers. */
+    var plan by mutableStateOf<dev.uem.em.mgmt.OwnClub.Plan?>(null)
+    var founding by mutableStateOf(false)
+    /** You changed one of its first five: they stay when you change the game or the country. */
+    var planTouched = false
+
+    /** Opens the page that founds a club of your own. A career that has not been played yet gets its amateur leagues now, not on its first day. */
+    fun openFounding() {
+        val w = world ?: return
+        if (busy != null) return
+        if (sim != null) { toast = "Stop the simulation first"; return }
+        fun open() { draftClub(); if ((w.userOrg < 0 && !w.spectator) || w.sacked) founding = true else go(Screen.Found) }
+        if (w.amateurNat >= 2) { open(); return }
+        busy = Busy("Setting up the amateur leagues…", 0, 0)
+        viewModelScope.launch {
+            try { withContext(Dispatchers.Default) { dev.uem.em.mgmt.PastPlaces.open(w) } }
+            finally { busy = null; edit() }
+            open()
+        }
+    }
+
+    /** A plan to start from, unless one is there: your main game, and the country the phone is set to. */
+    fun draftClub() {
+        val w = world ?: return
+        if (plan?.let { p -> p.titleId in w.titles && w.amScenes.any { it.titleId == p.titleId && it.country == p.country } } == true) return
+        val title = w.orgs.getOrNull(w.userOrg)?.teams?.map { w.teams[it] }?.firstOrNull { it.active }?.titleId ?: w.titles.firstOrNull() ?: "lol"
+        val list = dev.uem.em.mgmt.OwnClub.countries(w, title)
+        val home = java.util.Locale.getDefault().country
+        planTouched = false
+        plan = dev.uem.em.mgmt.OwnClub.suggest(w, title, if (home in list) home else if ("US" in list) "US" else list.firstOrNull() ?: "US", System.nanoTime()).withCrest(System.nanoTime())
+    }
+
+    /** Founds the club as planned: you run it from today. */
+    fun foundClub() {
+        val w = world ?: return
+        val p = plan ?: return
+        if (busy != null) return
+        if (sim != null) { toast = "Stop the simulation first"; return }
+        val why = dev.uem.em.mgmt.OwnClub.problem(w, p)
+        if (why != null) { toast = why; return }
+        val new = w.userOrg < 0 && !w.spectator
+        busy = Busy("Founding ${p.name.trim()}…", 0, 0)
+        viewModelScope.launch {
+            var done = false
+            try {
+                withContext(Dispatchers.Default) {
+                    if (new) w.role = pickRole
+                    dev.uem.em.mgmt.OwnClub.found(w, p)
+                }
+                done = true
+            } finally {
+                busy = null
+                dropReports()
+                edit()
+            }
+            if (!done) return@launch
+            founding = false; pickingAmateur = false; plan = null
+            tab(Screen.Home)
+            save(silent = true)
         }
     }
 

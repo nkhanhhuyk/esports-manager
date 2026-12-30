@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.runtime.remember
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
@@ -215,16 +216,27 @@ fun Note(text: String, size: Int = 12) = LinkedText(text, Ui.muted, size.sp, hel
 fun Aside(text: String, size: Int = 11, help: Boolean = false) = Box(Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) { if (help) Note(text, size) else Muted(text, size) }
 
 @Composable
-fun TeamChip(w: World, teamId: Int, vm: GameVm, size: Dp = 22.dp, bold: Boolean = false) {
+fun TeamChip(w: World, teamId: Int, vm: GameVm, size: Dp = 22.dp, bold: Boolean = false, from: Boolean = false) {
     if (teamId < 0) { Muted("—"); return }
     val t = w.teams[teamId]
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { vm.go(Screen.Team(teamId)) }) {
         TeamPic(t, size)
         Spacer(Modifier.width(7.dp))
+        if (from) HomeFlag(w, teamId)
         val color = if (w.isMine(teamId)) Ui.gold else Ui.text; val weight = if (bold) FontWeight.Bold else FontWeight.Medium
         if (t.name.length < 18) Text(t.name, color = color, fontWeight = weight, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         else FitText(t.name, color, 14.sp, min = 9.sp, weight = weight)
     }
+}
+
+/** The flag of the country a club is at home in ("" for national teams and selections). */
+internal fun homeFlag(w: World, teamId: Int): String = w.teams.getOrNull(teamId)?.takeIf { it.nationalOf.isEmpty() }?.let { flag(dev.uem.em.mgmt.Amateur.home(w, it)) } ?: ""
+
+/** Where a club comes from, right before its name on the pages of competitions (the owner, 30 Dec 2026: "just so i can see easily which country is the club from"). */
+@Composable
+internal fun HomeFlag(w: World, teamId: Int, size: TextUnit = 13.sp) {
+    val f = remember(w, teamId) { homeFlag(w, teamId) }
+    if (f.isNotEmpty()) Text(f, fontSize = size, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 5.dp))
 }
 
 @Composable

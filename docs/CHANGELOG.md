@@ -14,6 +14,26 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 Since the APKs of 29 Dec 2026 (`7fdd7f4`); in no APK yet.
 
+* **Found your own club** (`mgmt/OwnClub.kt`, `ui/OwnClubUi.kt`). In a new career it is a card in the club chooser; in a running one it is on the Board page and among the job
+  offers. Three steps: the game, the country, the home town and the name; the crest, with the crest editor's choices; and the first five. Each of the five has a name, an age, a country and a
+  gift: fast hands, the brain, the captain, the old hand, the rough diamond or a bit of everything, which decides what they are good at. You choose what the club starts with: pocket money,
+  savings or a backer. It begins in the last division of the country's amateur league, or in the next season when this year's has begun, and plays its region's community cups. Winning the Amateur
+  Championship makes it professional. There is no board, so nobody can dismiss you. The organisation's page keeps the first five and says where they are today.
+* **Professional or amateur, at a glance.** A label under the name says it on every team's and organisation's page, with how many teams of each kind an organisation has. In the list of its
+  divisions every team says it next to its number of players.
+* **Where a club is from.** On the pages of competitions and leagues the flag of a club's country stands before its name: tables, brackets, matches, placements, past winners and draws. The list
+  of teams has the country by name.
+* **Seasons with a break in between.** Somebody who played for Bilibili Gaming in 2027 and again in 2030 reads "2027, 2030" there, and "2027, 2030–2031" a year later. It was "2027–2030". The same
+  on a player's statistics by team and on a coach's page.
+* **An organisation can have several teams in one game, each in another country** (`mgmt/Abroad.kt`). Strong or very popular organisations start them by themselves, and yours can on its page:
+  "Start another team" → "In another country". The team is called after the organisation with the country's letters (ONIC PH), and the organisation stays at home where it was. Players can move
+  between the teams while the transfer window is open: "Move to …" on the player's page.
+* **Leagues split and join** (`comp/Unions.kt`). A country with enough clubs, stronger than the others and with an audience for the game, leaves the league it shares and starts its own. That one
+  counts for the coefficient by itself. Two weak leagues with few viewers become one league, as the LCS and the CBLOL did, and part again under their old names when both sides have grown.
+  There is talk of it after one season; after two it can be announced for 1 January. The Teams tab of a league has a card that shows where its clubs come from and how close a country is.
+* **A winner of the World Amateur Finals joins the league its road said.** On New Year's Day that league could be one club short for a moment, and the club was sent to another one
+  (`Circuits.nearest`, `RoadToProTest`).
+* **The accounts name a cup's prize by place and team,** since an organisation can have two teams in one cup.
 * **Good players find a club in January.** On one of the last three days of its transfer window a club goes through all its positions and signs up to
   two players without a club who would start for it. Until now it looked two to four times in the short window, at one position each time, and some of
   the best players of a game stayed without a club until June. The same January of a career of 2029 with the old and the new rule: 96 against 42 of

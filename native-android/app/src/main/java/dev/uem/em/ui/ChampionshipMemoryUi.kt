@@ -17,13 +17,13 @@ internal fun ChampionshipMemoryCard(vm: GameVm,w: World,c: Competition) {
             Note("Reading the tournament record when simulation is idle…")
             return@Card
         }
-        TeamLink(w,memory.winner,label="${dev.uem.em.mgmt.Legacy.yearOf(c.name, c.season)} champions · ${w.teams[memory.winner].name}",color=Ui.gold)
+        TeamLink(w,memory.winner,label="${dev.uem.em.mgmt.Legacy.yearOf(c.name, c.season)} champions · ${homeFlag(w, memory.winner)} ${w.teams[memory.winner].name}",color=Ui.gold)
         val f=memory.final
         if (f != null) {
             val first = f.a == memory.winner
             val score = if (first) "${f.scoreA}–${f.scoreB}" else "${f.scoreB}–${f.scoreA}"
             val runner = if (first) f.b else f.a
-            TeamLink(w,runner,label="Final · $score vs ${w.teams[runner].name}",color=Ui.accent)
+            TeamLink(w,runner,label="Final · $score vs ${homeFlag(w, runner)} ${w.teams[runner].name}",color=Ui.accent)
             if (memory.lineup.isNotEmpty()) PlayerNames(w,memory.lineup,label="Deciding game · ",color=Ui.text)
             // (An amateur season's page says itself that its line-ups are being worked out, or that they were not kept.)
             else if (LocalBook.current == null) Note("The box score of the deciding game is no longer on file: its line-up cannot be shown.")

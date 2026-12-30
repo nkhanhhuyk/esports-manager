@@ -76,35 +76,41 @@ fun CrestEditorScreen(vm: GameVm, w: World, orgId: Int) {
                     Pill("The game's logo") { crest = Crest.defaultFor(w, org) }
                 }
             }
-            Card("Shape") {
-                Gallery(Crest.SHAPES.indices.toList(), { i -> crest.copy().also { it.shape = i } }, { Crest.SHAPES[it] }, crest.shape) { i -> change { it.shape = i } }
-            }
-            Card("Emblem") {
-                Gallery(Crest.CHARGES.indices.toList(), { i -> crest.copy().also { it.charge = Crest.CHARGES[i].first } }, { Crest.CHARGES[it].second },
-                    Crest.CHARGES.indexOfFirst { it.first == crest.charge }) { i -> change { it.charge = Crest.CHARGES[i].first } }
-                if (crest.charge == Crest.LETTERS) {
-                    Gap(4)
-                    OutlinedTextField(crest.text, { t -> change { it.text = Crest.cleanText(t) } }, label = { Text("Letters (up to three)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                }
-            }
-            Card("Field and border") {
-                Choice("Field", Crest.DIVISIONS, crest.div) { i -> change { it.div = i } }
-                Choice("Pattern", Crest.PATTERNS, crest.pattern) { i -> change { it.pattern = i } }
-                Choice("Border", Crest.BORDERS, crest.border) { i -> change { it.border = i } }
-            }
-            Card("Colours") {
-                Muted("Main colour", 12)
-                ColourRow(kit, crest.c1) { c -> change { it.c1 = c } }
-                Gap(4)
-                Note("Second colour (a split field)", 12)
-                ColourRow(kit, crest.c3) { c -> change { it.c3 = c } }
-                Gap(4)
-                Note("Emblem, pattern and border", 12)
-                ColourRow(kit, crest.c2) { c -> change { it.c2 = c } }
-            }
+            CrestChoices(crest, kit, ::change)
             Note("A crest you save is used by every team of the club without a real logo, in every game; real logos stay. It is kept in this save.", 11)
             Gap(16)
         }
+    }
+}
+
+/** What a crest is made of, a card for each: shape, emblem, field and border, colours (the club's own first). */
+@Composable
+internal fun CrestChoices(crest: Crest, kit: List<String>, change: ((Crest) -> Unit) -> Unit) {
+    Card("Shape") {
+        Gallery(Crest.SHAPES.indices.toList(), { i -> crest.copy().also { it.shape = i } }, { Crest.SHAPES[it] }, crest.shape) { i -> change { it.shape = i } }
+    }
+    Card("Emblem") {
+        Gallery(Crest.CHARGES.indices.toList(), { i -> crest.copy().also { it.charge = Crest.CHARGES[i].first } }, { Crest.CHARGES[it].second },
+            Crest.CHARGES.indexOfFirst { it.first == crest.charge }) { i -> change { it.charge = Crest.CHARGES[i].first } }
+        if (crest.charge == Crest.LETTERS) {
+            Gap(4)
+            OutlinedTextField(crest.text, { t -> change { it.text = Crest.cleanText(t) } }, label = { Text("Letters (up to three)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        }
+    }
+    Card("Field and border") {
+        Choice("Field", Crest.DIVISIONS, crest.div) { i -> change { it.div = i } }
+        Choice("Pattern", Crest.PATTERNS, crest.pattern) { i -> change { it.pattern = i } }
+        Choice("Border", Crest.BORDERS, crest.border) { i -> change { it.border = i } }
+    }
+    Card("Colours") {
+        Muted("Main colour", 12)
+        ColourRow(kit, crest.c1) { c -> change { it.c1 = c } }
+        Gap(4)
+        Note("Second colour (a split field)", 12)
+        ColourRow(kit, crest.c3) { c -> change { it.c3 = c } }
+        Gap(4)
+        Note("Emblem, pattern and border", 12)
+        ColourRow(kit, crest.c2) { c -> change { it.c2 = c } }
     }
 }
 

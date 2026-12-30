@@ -21,16 +21,16 @@ object Brands {
     /** What a world whose organisations are all joined remembers: the list it was done by, and how many there were. */
     private fun mark(w: World) = VERSION * 1_000_000 + w.orgs.size
 
-    /** The organisation's name = the names of the others that belong to it. */
+    /** The organisation's name, where it is at home if its clubs play in several countries (@ID), = the names of the others that belong to it. */
     private const val LIST = """
-        9z = 9z Globant
-        Absolute Legends = Absolute Legends NA | Absolute Legends SG
+        9z @AR = 9z Globant
+        Absolute Legends @AU = Absolute Legends NA | Absolute Legends SG
         Ahq e-Sports Club = ahq Korea
         Alienware Arena = Alienware Rangers | Alienware Andromeda
         ALTERNATE aTTaX = Team ALTERNATE
         Arctic Gaming = Arctic Gaming Mexico
-        AURA Esports = AURA Fire | Aura PH
-        Aurora Gaming = Aurora Young Blud
+        AURA Esports @ID = AURA Fire | Aura PH
+        Aurora Gaming @RS = Aurora Young Blud
         AXIZ = Axiz Crest
         Azubu = Azubu Frost | Azubu Blaze
         Beşiktaş Esports = Beşiktaş Oyun Hizmetleri
@@ -42,35 +42,35 @@ object Brands {
         Bushido Wildcats = Istanbul Wildcats
         CJ Entus = CJ Entus Blaze | CJ Entus Frost
         Complexity = compLexity Gaming
-        Counter Logic Gaming = Counter Logic Gaming Europe
+        Counter Logic Gaming @US = Counter Logic Gaming Europe
         Cube Adonis = V Gaming Adonis
         Descuydado Esports = Descuydado Aucas Esports
         DetonatioN FocusMe = DetonatioN RabbitFive
-        Dignitas = Team Dignitas EU
+        Dignitas @US = Team Dignitas EU
         Dire Wolves = Dire Cubs
         DN SOOPers = DN Freecs | Kwangdong Freecs | Afreeca Freecs
         DWG KIA = DWG KIA Challengers | DAMWON Gaming
         E-corp Gaming = E-corp Gentle
         ECLOT = Dynamo Eclot
         Enigma Esports = Enigma Esports Benelux
-        Envy = Team EnVyUs
+        Envy @US = Team EnVyUs
         ESC Ever = ESC Shane
         Ever8 Winners = Winners
-        EVOS Esports = EVOS | EVOS SG | EVOS GLORY | EVOS Legends
-        FaZe Clan = FaZe
+        EVOS Esports @ID = EVOS | EVOS SG | EVOS GLORY | EVOS Legends
+        FaZe Clan @US = FaZe
         Flamengo = Flamengo Los Grandes
         Flash Wolves = Flash Husky
         Fluxo W7M = Fluxo | w7m esports
         Gambit Esports = Gambit Gaming
-        Geek Fam = Geek Fam MY
+        Geek Fam @MY = Geek Fam MY
         GIGABYTE Marines = Boba Marines
         GTZ Esports = GTZ
         HANJIN BRION = Fredit BRION | OKSavingsBank BRION | Fredit BRION Challengers | Brion Blade
         Hong Kong Attitude = Hong Kong Attitude Mage
-        Immortals = Immortals Progressive
-        Impunity = Impunity KH | Impunity SG
+        Immortals @US = Immortals Progressive
+        Impunity @SG = Impunity KH | Impunity SG
         Inner Circle = Inner Circle x Insanity
-        Isurus = Isurus Estral
+        Isurus @AR = Isurus Estral
         JD Gaming = JDG | Beijing JDG Esports
         Jin Air Green Wings = Jin Air Green Wings Falcons | Jin Air Green Wings Stealths
         KaBuM! = KaBuM! Orange | KaBuM! Esports
@@ -86,60 +86,60 @@ object Brands {
         MGN Blue Esports = MGN Box Esports
         MiG = MiG Blaze | MiG Frost | MiG Wicked
         Monte = Monte Gen
-        MOUZ = MOUZ NXT | mousesports
-        Movistar KOI = KOI | Movistar KOI (KOI)
+        MOUZ @DE = MOUZ NXT | mousesports
+        Movistar KOI @ES = KOI | Movistar KOI (KOI)
         MVP = MVP Ozone | MVP Blue | MVP White
         myRevenge = myRevenge Australia
         NaJin e-mFire = NaJin Sword | NaJin White Shield | NaJin Shield
-        Natus Vincere = NAVI Junior
+        Natus Vincere @UA = NAVI Junior
         Nexplay Esports = Nexplay EVOS
-        Nova Esports = Nova Esports China
+        Nova Esports @HK = Nova Esports China
         Omega Esports = Smart Omega
-        ONIC = ONIC PH | ONIC G
+        ONIC @ID = ONIC PH | ONIC G
         Partizan Esports = Partizan
         Pathos = CTU Pathos
-        QLASH = QLASH Spain | QLASH Forge
+        QLASH @IT = QLASH Spain | QLASH Forge
         Qiao Gu Reapers = QGhappy
         Rampage = Ozone Rampage
         Real Betis = Cream Real Betis | Herbalife Real Betis
         RED Canids = RED Kalunga
         Renegades = Renegades: Banditos
-        Rex Regum Qeon = RRQ Akira | RRQ O2 | RRQ
+        Rex Regum Qeon @ID = RRQ Akira | RRQ O2 | RRQ
         ROX Tigers = KOO Tigers | GE Tigers | HUYA Tigers | ROX Phoenix
-        RSG = RSG SG | RSG MY | RSG PH | Resurgence
+        RSG @SG = RSG SG | RSG MY | RSG PH | Resurgence
         Saigon Buffalo = Phong Vũ Buffalo | Dashing Buffalo
         Samsung Galaxy = Samsung White | Samsung Blue | Samsung Ozone
         SBENU Sonicboom = SBENU Korea
         SeolHaeOne Prince = APK Prince
-        Seven Wars e-Sports = Seven Wars Giants | Seven Wars Lyon
+        Seven Wars e-Sports @BR = Seven Wars Giants | Seven Wars Lyon
         Shadow Corp = Shadow Anyche | Shadow Battlica | Shadow Cool | Shadow Dawn | Shadow Deeplol | Shadow EK | Shadow LCPMM
         Sharks Esports = Sharks | Sharks Esports Team
-        SK Gaming = SK
+        SK Gaming @DE = SK
         SK Telecom T1 = SK Telecom T1 1 | SK Telecom T1 2 | SK Telecom T1 K | SK Telecom T1 S
         Star Horn Royal Club = Royal Club
         SuperMassive Esports = Papara SuperMassive
         Taipei Assassins = Taipei Snipers
-        Talon Esports = PSG Talon
-        Team Flash = NIP Flash | Burn x Flash
+        Talon Esports @HK = PSG Talon
+        Team Flash @SG = NIP Flash | Burn x Flash
         Team LDLC = LDLC OL | Team-LDLC
-        Team Liquid = Team Liquid PH | LIQUID AURA | Liquid Echo | Team Liquid First
+        Team Liquid @NL = Team Liquid PH | LIQUID AURA | Liquid Echo | Team Liquid First
         Team NXL = NXL LIGAGAME
-        Team Secret = Team Secret Whales
+        Team Secret @GB = Team Secret Whales
         Team Spirit = Spirit Academy
         TEAM4NOT = TEAM4NOT OCE | TEAM4NOT.NA
         TNC Pro Team = TNC Predator
         Tricked Esport = Tricked
         UCAM Esports Club = UCAM Tokiers | UCAM Penguins
-        Unicorns of Love = Unicorns of Love Sexy Edition | Unicorns of Love CIS
+        Unicorns of Love @DE = Unicorns of Love Sexy Edition | Unicorns of Love CIS
         Valiants = Oxygen Valiants
         VARREL = VARREL YOUTH
-        VGJ = VGJ Thunder | VGJ Storm
+        VGJ @CN = VGJ Thunder | VGJ Storm
         Vici Gaming = Vici Potential Gaming | Vici Star Gaming | Xiamen VG
         Vikings Esports = Vikings Gaming
         Vivo Keyd Stars = Vivo Keyd | Keyd Stars | Keyd Warriors
         Wayi Spider = Wayi Spider China
         Weibo Gaming = WeiboGaming
-        Wildcard = Wildcard Gaming
+        Wildcard @US = Wildcard Gaming
         Wizards e-Sports Club = Wizards
         Xenics = Xenics Storm | Xenics Blast
         Zwan Gaming = Zwan Gaming Colombia
@@ -149,10 +149,15 @@ object Brands {
     private val homes: Map<String, String> by lazy {
         val out = HashMap<String, String>()
         for (line in LIST.lines()) {
-            val name = line.substringBefore(" = ").trim(); if (name.isEmpty()) continue
+            val name = line.substringBefore(" = ").substringBefore(" @").trim(); if (name.isEmpty()) continue
             for (n in line.substringAfter(" = ").split(" | ") + name) out[Careers.norm(n)] = name
         }
         out
+    }
+
+    /** Where an organisation with clubs in several countries is at home. */
+    private val seats: Map<String, String> by lazy {
+        LIST.lines().map { it.substringBefore(" = ").trim() }.filter { " @" in it }.associate { it.substringBefore(" @") to it.substringAfter(" @") }
     }
 
     /** The organisation a club or an organisation of this name belongs to, when it is one of several of its brand. */
@@ -191,8 +196,18 @@ object Brands {
             val main = all.maxWith(compareBy<Org> { league(w, it) }.thenBy { Careers.norm(it.name) == Careers.norm(name) }.thenBy { it.rep }.thenByDescending { it.id })
             for (o in all) if (o !== main) { take(w, main, o); n++ }
             if (w.orgs.none { it !== main && it.joined < 0 && it.name.equals(name, ignoreCase = true) }) main.name = name
+            // (Whichever of them carries on: ONIC is Indonesian, also where the club in the Philippines had become the bigger one.)
+            seats[name]?.let { settle(w, main, it) }
         }
         return n
+    }
+
+    /** The organisation is at home in this country; its clubs stay where they are. */
+    private fun settle(w: World, o: Org, country: String) {
+        if (o.country == country) return
+        for (id in o.teams) w.teams[id].let { t -> if (t.country.isEmpty() && t.parentId < 0 && t.nationalOf.isEmpty()) t.country = o.country }
+        o.country = country
+        dev.uem.em.data.GameData.countries[country]?.region?.let { o.region = it }
     }
 
     /** [from] becomes a part of [into]: its clubs, people, supporters, money and sponsors. Its own record stays, with the books it kept until today. */

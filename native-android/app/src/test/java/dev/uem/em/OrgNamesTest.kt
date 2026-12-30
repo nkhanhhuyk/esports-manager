@@ -26,8 +26,10 @@ class OrgNamesTest {
         val generated = active().filter { !it.real }.map { it.name }
         assertTrue("some generated clubs are called Team …: $generated", generated.count { it.startsWith("Team ") } >= 5)
 
-        // A career from before: both clubs of ONIC carried the organisation's name.
-        val ph = w.orgs.first { it.name == "ONIC PH" }
+        // A career from before: ONIC's Philippine club had an organisation of its own (see gen.Brands), and both carried the brand's name.
+        val club = w.teams.first { it.active && it.name == "ONIC PH" }
+        val ph = w.orgs.first { it.name == "ONIC PH" && it.id != club.orgId }
+        w.orgs[club.orgId].teams.remove(club.id); ph.teams.add(club.id); club.orgId = ph.id
         ph.name = "ONIC"
         assertEquals(1, RealNames.clubs(w))
         assertEquals("ONIC PH", ph.name)

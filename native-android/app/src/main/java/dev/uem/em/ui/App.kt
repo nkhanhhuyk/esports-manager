@@ -139,6 +139,8 @@ private fun Root(vm: GameVm, exit: () -> Unit) {
             var inspection by remember(vm.live) { mutableStateOf<Screen?>(null) }
             Links.go = when {
                 !busy0(vm) -> null
+                // Choosing a club for a new career: there is no page to open yet, so names there are plain text.
+                vm.screen == Screen.PickOrg || (w != null && w.userOrg < 0 && !w.spectator) -> null
                 vm.live == null -> { s -> vm.go(s) }
                 arena -> { s -> inspection = s }
                 else -> null
@@ -188,6 +190,7 @@ private fun Root(vm: GameVm, exit: () -> Unit) {
                         Screen.Inbox -> InboxScreen(vm, w)
                         Screen.Finances -> FinancesScreen(vm, w)
                         Screen.Board -> BoardScreen(vm, w)
+                        Screen.Found -> FoundClubScreen(vm, w)
                         Screen.History -> HistoryScreen(vm, w)
                         Screen.Patches -> PatchesScreen(vm, w)
                         Screen.Schedule -> ScheduleScreen(vm, w)
@@ -366,6 +369,7 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     Screen.Inbox -> "Inbox"
     Screen.Finances -> "Finances"
     Screen.Board -> "Board"
+    Screen.Found -> "Your own club"
     Screen.History -> "History & awards"
     Screen.Patches -> "Patch notes"
     Screen.Schedule -> "Schedule"

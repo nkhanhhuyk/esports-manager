@@ -57,7 +57,7 @@ internal fun PlayerCareerHistory(vm: GameVm, w: World, p: Player, hasPast: Boole
             val seasons = lines.map { it.season }.distinct().sorted()
             val roles = positions.roles(title, team, seasons, squads)
             val games = lines.sumOf { it.gp }
-            Club(team, title, roles, if (seasons.size == 1) "${seasons.first()}" else "${seasons.first()}–${seasons.last()}",
+            Club(team, title, roles, dev.uem.em.core.seasonSpans(positions.seasonsAt(team, seasons)),
                 games, lines.sumOf { it.w }, lines.sumOf { it.l }, lines.sumOf { it.ratingSum } / maxOf(1, games))
         }
         val fees = w.transfers.forPlayer(p.id).asReversed().associate { (it.day to it.toTeam) to it.fee }

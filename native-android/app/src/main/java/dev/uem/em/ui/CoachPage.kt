@@ -50,11 +50,8 @@ internal object StaffTabs {
 private fun pct(t: CoachBook.Tally) = if (t.series == 0) "—" else "${t.rate.roundToInt()}%"
 private fun wl(t: CoachBook.Tally) = "${t.w}–${t.l}"
 private fun rateColor(v: Double) = if (v >= 55) Ui.win else if (v <= 45) Ui.loss else Ui.text
-/** "2033", "2033–35 (3)": the seasons at a club. */
-private fun span(seasons: Collection<Int>): String {
-    val s = seasons.distinct().sorted()
-    return if (s.isEmpty()) "—" else if (s.size == 1) "${s[0]}" else "${s.first()}–${"%02d".format(s.last() % 100)} (${s.size})"
-}
+/** "2033", "2033–2035 (3)", "2033, 2035–2036 (3)": the seasons at a club. */
+private fun span(seasons: Collection<Int>): String = dev.uem.em.core.seasonSpans(seasons) + seasons.distinct().size.let { if (it > 1) " ($it)" else "" }
 /** "2 years 3 months", "5 weeks": how long a job lasted. */
 internal fun stay(days: Int): String {
     val months = (days / 30.44).roundToInt()

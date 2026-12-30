@@ -173,6 +173,7 @@ object Leagues {
 
     /** Carry out a pending league reform before [season]'s calendar; false when it can no longer be done. */
     fun apply(w: World, tf: TitleFormat, p: PendingChange, season: Int): Boolean {
+        if (p.kind in Unions.KINDS) return Unions.apply(w, tf, p, season)
         val t = dev.uem.em.titles.Catalogue.get(tf.titleId)
         // Seeds written out first, so the other leagues keep theirs when the number of leagues changes.
         val t1 = Formats.tier1(w, tf.titleId)

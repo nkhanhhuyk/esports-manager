@@ -353,7 +353,7 @@ object OpenCups {
                 val team = if (x >= 0) w.teams[x] else w.teams.getOrNull(s.clubs[-1 - x].teamId)
                 if (team == null) { s.clubs[-1 - x].cash += sum; continue }
                 val org = w.orgs[team.orgId]
-                Economy.ledger(w, org, "prize", sum, title)
+                Economy.ledger(w, org, "prize", sum, "$title: ${dev.uem.em.core.ordinal(i + 1)} place (${team.short})")
                 org.rep = clamp(org.rep + 0.5 * (if (i == 0) 1.0 else if (i < 4) 0.4 else 0.1), 1.0, 99.0)
                 if (i == 0) { org.prestige += PRESTIGE / 10.0; Commerce.trophyBonus(w, org, title) }
             }

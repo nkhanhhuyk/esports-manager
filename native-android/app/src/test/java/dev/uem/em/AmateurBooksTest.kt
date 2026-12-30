@@ -152,7 +152,9 @@ class AmateurBooksTest {
                 assertNotNull("$key: the play of the event", b.comp.bestPlay)
                 val star = b.world.awards.filter { it.name.endsWith(SplitAwards.RISING) }
                 assertTrue("$key: one rising star at most", star.size <= 1)
-                for (x in star) assertTrue("18 or younger", Dates.ageAt(b.world.players[x.playerId].birth, b.world.day) <= 18)
+                // (On the day of the last match: somebody can turn 19 on the day after, when the book is closed.)
+                val end = b.world.fixtures.filter { it.done }.maxOf { it.day }
+                for (x in star) assertTrue("18 or younger", Dates.ageAt(b.world.players[x.playerId].birth, end) <= 18)
                 // The same again, and the quick look agrees with it.
                 val again = book(w, key)
                 assertEquals("$key: the same season every time", print(b), print(again))

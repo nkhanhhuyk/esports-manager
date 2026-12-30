@@ -147,7 +147,8 @@ object Career {
         w.board = null
         AmateurJobs.begin(w)
         setupBoard(w)
-        w.news.add(News(w.day, "${w.managerName} takes over at ${w.orgs[orgId].name}", "A new manager arrives at ${w.orgs[orgId].name}."))
+        // (A club founded today has news of its own, see [OwnClub].)
+        if (OwnClub.of(w, orgId)?.day != w.day) w.news.add(News(w.day, "${w.managerName} takes over at ${w.orgs[orgId].name}", "A new manager arrives at ${w.orgs[orgId].name}."))
     }
 
     /** Season awards per title: MVP, Rookie of the Year and the All-Pro team (by position). */

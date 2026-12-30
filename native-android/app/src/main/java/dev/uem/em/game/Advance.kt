@@ -604,6 +604,8 @@ object Advance {
             w.news.add(News(w.day, "The ${w.season} season is over", "The rosters stay as they are until the year ends. Contracts end on 31 December; on 1 January the ${w.season + 1} season and the transfer window begin."))
         }
         step("board") { dev.uem.em.mgmt.Career.seasonEnd(w) }
+        // Countries that could have a league of their own, leagues that need each other: talks, and what is agreed for 1 January.
+        for (id in w.titles) step("league talks") { dev.uem.em.comp.Unions.review(w, id) }
         return out
     }
 
@@ -725,6 +727,8 @@ object Advance {
         step("lower leagues") { dev.uem.em.mgmt.Circuits.rebalance(w, seats) }
         // Amateur scenes that turn professional (or back) do so before the calendar is drawn.
         step("amateur reforms") { dev.uem.em.mgmt.Amateur.reform(w) }
+        // Countries leave a shared league, leagues join or part again, as agreed in November.
+        for (id in w.titles) step("leagues join and part") { dev.uem.em.comp.Unions.carryOut(w, id) }
         // Academies left short by contracts ending refill from the solo queue ladders (young players only), once it is known which clubs go on.
         val scouting by lazy { dev.uem.em.mgmt.Academies.scoutPass(w, rng, perDay = 8) }
         chunks("academy scouting", { w.teams.size }, 80) { scouting(it) }

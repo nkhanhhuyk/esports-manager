@@ -528,11 +528,14 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
     if (w.userOrg < 0 || p.retired) return
     val ofTitle = userTeams(w).filter { it.titleId == p.titleId }
     val own = w.isUserTeam(p.teamId)
-    val myTeam = (if (own) w.teams[p.teamId] else ofTitle.firstOrNull { it.parentId < 0 } ?: ofTitle.firstOrNull()) ?: return
+    val accepted = w.offers.lastOrNull { it.playerId == p.id && w.isUserTeam(it.fromTeam) && it.status == "accepted" }
+    // With several first teams in the game (see mgmt.Abroad) you say which one signs.
+    val firsts = ofTitle.filter { it.parentId < 0 }
+    var buyer by androidx.compose.runtime.saveable.rememberSaveable(p.titleId) { androidx.compose.runtime.mutableIntStateOf(-1) }
+    val myTeam = (if (own) w.teams[p.teamId] else accepted?.let { w.teams[it.fromTeam] } ?: firsts.firstOrNull { it.id == buyer } ?: firsts.firstOrNull() ?: ofTitle.firstOrNull()) ?: return
     var dialog by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     val canT = Roles.can(w, "transfers")
     val canC = Roles.can(w, "contracts")
-    val accepted = w.offers.lastOrNull { it.playerId == p.id && w.isUserTeam(it.fromTeam) && it.status == "accepted" }
     var packageId by androidx.compose.runtime.saveable.rememberSaveable(p.id) { androidx.compose.runtime.mutableIntStateOf(0) }
     Card("Actions") {
         p.saleRights?.let { right ->
@@ -542,6 +545,7 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
                 Ghost("Exercise buyback") { vm.toast=dev.uem.em.mgmt.TransferTerms.repurchase(w,p); vm.edit() }
         }
         if(p.loanPrice>0) Muted("Loan option · ${formatMoney(p.loanPrice)}")
+        if (!own && canT && accepted == null && firsts.size > 1) Select("Your team", firsts.map { it.name }, firsts.indexOf(myTeam).coerceAtLeast(0)) { buyer = firsts[it].id }
         if (own) {
             Muted("Contract: ${formatMoney(p.salary)} per season until 31 December ${p.contractEnd} · value ${formatMoney(Economy.marketValue(w, p))}${if (p.listed) " · transfer listed" else ""}")
             Clauses.describe(p) { formatMoney(it) }.takeIf { it.isNotEmpty() }?.let { Muted(it.replaceFirstChar { c -> c.uppercase() }, 11) }
@@ -582,6 +586,8 @@ fun PlayerActions(vm: GameVm, w: World, p: Player) {
                     }
                 }
             }
+            // A sister team in another country: no fee, the same contract.
+            if (canT) for (s in dev.uem.em.mgmt.Abroad.sisters(w, p)) Ghost("Move to ${s.name}") { vm.toast = dev.uem.em.mgmt.Abroad.move(w, p, s).text; vm.edit() }
             if (!canT && !canC) Muted(Roles.denyReason(w, "transfers"), 11)
         } else if (!canT) {
             Muted(Roles.denyReason(w, "transfers"), 12)
@@ -942,8 +948,12 @@ fun BoardScreen(vm: GameVm, w: World) {
     val b = w.board
     Workspace(vm, "Board review", "Objectives", listOf(Screen.Finances, Screen.Business), .42f, summary = {
         item {
-            Card("Board confidence") {
-                if (b == null) { Note("No board yet."); return@Card }
+            val own = b == null && dev.uem.em.mgmt.OwnClub.mine(w)
+            Card(if (own) "No board" else "Board confidence") {
+                if (b == null) {
+                    Note(if (own) "${w.orgs[w.userOrg].name} is your own club: there is no board above you, and nobody can dismiss you." else if (!dev.uem.em.mgmt.Roles.hasBoard(w)) "Your job has no board above it." else "No board yet.")
+                    return@Card
+                }
                 val shown = b.confidence.roundToInt() // 49.6 reads "50" and is judged as 50
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("$shown", color = if (shown >= 50) Ui.win else if (shown >= 25) Ui.gold else Ui.loss, fontWeight = FontWeight.Black, fontSize = 30.sp)
@@ -1000,12 +1010,20 @@ fun BoardScreen(vm: GameVm, w: World) {
                 }
             }
         }
+        if (!dev.uem.em.mgmt.OwnClub.mine(w)) item {
+            Card("Your own club") {
+                Note("Leave your job and start again at the bottom: a club with your name, your crest and a first five of friends, in your country's amateur league. No board can dismiss you there.")
+                Gap(6)
+                PrimaryButton("Found your own club") { vm.openFounding() }
+            }
+        }
     }
 }
 
 @Composable
 fun JobOffersScreen(vm: GameVm, w: World) {
     if (vm.pickingAmateur) { AmateurPickScreen(vm, w); return }
+    if (vm.founding) { FoundClubScreen(vm, w); return }
     val offers = Career.jobOffers(w)
     Workspace(vm, "Next job", "Offers", listOf(), .38f, summary = {
         item { Card("You have been dismissed") { Note(if (offers.isEmpty()) "No professional organisation would hire you at the moment. Any amateur club would:" else "These organisations would hire you:") } }
@@ -1014,6 +1032,13 @@ fun JobOffersScreen(vm: GameVm, w: World) {
                 Note("Or start again at the bottom: run any country's amateur club, and climb back to a professional league.")
                 Gap(6)
                 PrimaryButton("Choose an amateur club") { vm.chooseAmateur() }
+            }
+        }
+        item {
+            Card("Your own club") {
+                Note("Nobody can dismiss you from a club of your own: give it a name, a crest and a first five, and start in your country's amateur league.")
+                Gap(6)
+                PrimaryButton("Found your own club") { vm.openFounding() }
             }
         }
     }) {

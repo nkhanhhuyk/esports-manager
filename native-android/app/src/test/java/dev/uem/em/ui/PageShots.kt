@@ -76,6 +76,8 @@ internal object PageShots {
         is Screen.Comp -> w.comps[s.id].let { c -> setOf(c.name, c.short) + w.leagues.getOrNull(c.leagueId)?.let { listOf(it.name, it.short) }.orEmpty() }
         is Screen.Player -> w.players[s.id].let { setOf(it.handle, it.name()) + it.name().split(' ') }
         is Screen.Org -> w.orgs[s.id].let { setOf(it.name, it.short) }
+        // Before a career begins no page can be opened yet.
+        is Screen.PickOrg -> HashSet<String>().also { n -> for (o in w.orgs) { n.add(o.name); n.add(o.short) }; for (t in w.teams) { n.add(t.name); n.add(t.short) }; for (l in w.leagues) { n.add(l.name); n.add(l.short) } }
         else -> emptySet()
     }
 
