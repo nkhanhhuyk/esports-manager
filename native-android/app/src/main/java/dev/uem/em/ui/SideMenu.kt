@@ -96,7 +96,7 @@ fun SideMenu(vm: GameVm, w: World, content: @Composable (open: () -> Unit) -> Un
                 Column(Modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(16.dp)).background(Ui.hero).arenaLines().padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val team = org?.teams?.map { w.teams[it] }?.firstOrNull { it.active }
-                        if (team != null) Box(Modifier.clip(RoundedCornerShape(8.dp)).clickable { vm.go(Screen.Team(team.id)); close() }) { TeamPic(team, 40.dp) } else IconBadge(Icons.Rounded.PlayArrow, Color.White, 40.dp)
+                        if (team != null) Box(Modifier.clip(RoundedCornerShape(8.dp)).clickable { vm.go(Screen.Team(team.id)); close() }) { OrgPic(w, org, 40.dp) } else IconBadge(Icons.Rounded.PlayArrow, Color.White, 40.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             // Your club's name opens its page.

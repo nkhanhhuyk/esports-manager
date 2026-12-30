@@ -131,8 +131,9 @@ internal fun LiveProfile(w: World, live: LiveMatch, page: Screen, close: () -> U
                         StudioLineup(w, team, lineup)
                     }
                     is Screen.Org -> {
-                        OrgLink(w, page.id, size = 20.sp, weight = FontWeight.Black, maxLines = 3)
-                        for (id in w.orgs[page.id].teams) Row(verticalAlignment = Alignment.CenterVertically) {
+                        val at = dev.uem.em.gen.Brands.now(w, page.id)
+                        OrgLink(w, at, size = 20.sp, weight = FontWeight.Black, maxLines = 3)
+                        for (id in w.orgs[at].teams) Row(verticalAlignment = Alignment.CenterVertically) {
                             TitleTag(w.teams[id].titleId)
                             HGap(8)
                             TeamLink(w, id, color = Ui.accent, maxLines = 2)

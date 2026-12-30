@@ -393,7 +393,7 @@ fun PickOrgScreen(vm: GameVm, w: World) {
                 val teams = o.teams.map { w.teams[it] }.filter { it.active }
                 Card {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (teams.isNotEmpty()) TeamPic(teams[0], 44.dp) else Pic(null, o.short, 44.dp)
+                        OrgPic(w, o, 44.dp)
                         HGap(12)
                         Column(Modifier.weight(1f)) {
                             Text(o.name, color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)

@@ -87,7 +87,13 @@ class CoachBook private constructor(val head: Boolean) {
     class Run(val n: Int, val from: Int, val to: Int)
 
     /** A player who played for them: games, wins, the ratings added up, series MVPs. */
-    class Mate(val id: Int) { var gp = 0; var w = 0; var r = 0.0; var m = 0 }
+    class Mate(val id: Int) {
+        var gp = 0; var w = 0; var r = 0.0; var m = 0
+        /** Games by the position they had then (they may have moved, or play another game now). */
+        internal val at = HashMap<String, Int>(2)
+        /** The position they played most for this coach. */
+        val role: String? get() = at.entries.maxByOrNull { it.value }?.key
+    }
 
     /** Something their teams do, beside the other teams of the same events. [weight]: how far off the others (1 = clearly). */
     class Trait(val key: String, val label: String, val own: String, val field: String, val diff: String, val weight: Double, val good: Boolean?, val says: String)
@@ -408,7 +414,8 @@ class CoachBook private constructor(val head: Boolean) {
                     if (cs.gp <= 0) continue
                     val p = w.players.getOrNull(pid) ?: continue
                     val k = Math.min(cs.v.size, width)
-                    val at = roles.indexOf(p.roles.firstOrNull())
+                    val then = CareerPositions.on(w, p, t.id, c.startDay)
+                    val at = roles.indexOf(then)
                     val years = Dates.ageFloat(p.birth, c.startDay) * cs.gp
                     counts.merge(cs.teamId, 1, Int::plus)
                     if (cs.teamId == ev.team) {
@@ -416,7 +423,7 @@ class CoachBook private constructor(val head: Boolean) {
                         for (i in 0 until k) own[i] += cs.v[i]
                         if (at >= 0 && di in 0 until k) ownRole[at] += cs.v[di]
                         ageOwn += years; ageN += cs.gp
-                        mates.getOrPut(pid) { Mate(pid) }.let { it.gp += cs.gp; it.w += cs.w; it.r += cs.r; it.m += cs.m }
+                        mates.getOrPut(pid) { Mate(pid) }.let { it.gp += cs.gp; it.w += cs.w; it.r += cs.r; it.m += cs.m; if (then != null) it.at.merge(then, cs.gp, Int::plus) }
                     } else {
                         gpField += cs.gp
                         for (i in 0 until k) sum[i] += cs.v[i]

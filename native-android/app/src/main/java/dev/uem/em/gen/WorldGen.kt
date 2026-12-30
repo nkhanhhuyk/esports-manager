@@ -239,7 +239,7 @@ object WorldGen {
         dev.uem.em.titles.LaneFit.begin(world)
         for (id in titles) world.poolTarget[id] = world.players.count { !it.retired && it.titleId == id }
         // After the pool's target size: these extra veterans retire over the seasons without a matching youth boom.
-        if (!fictional) { PastTeams.apply(world); addPastRosterPlayers(b) }
+        if (!fictional) { PastTeams.apply(world); addPastRosterPlayers(b); Brands.join(world) }
         // A past team that an organisation of today has again stands behind its other teams: pages, crests and the schedule
         // strip open with the first one (T1's Wild Rift team of 2022 came before its League team).
         for (o in world.orgs) if (o.teams.size > 1) o.teams.sortBy { if (PastTeams.find(world.teams[it]) != null) 1 else 0 }
@@ -286,7 +286,7 @@ object WorldGen {
         val firstPlayer = w.players.size; val firstTeam = w.teams.size; val firstLeague = w.leagues.size
         for (p in w.players) b.ctx.handles.add(p.handle.lowercase())
         b.firstOrg = w.orgs.size
-        for (o in w.orgs) { b.ctx.orgNames.add(o.name); b.ctx.orgWords.add(GameData.clubWord(o.name)); b.nameRank[o.id] = -1; if (o.real) b.realOrgs.putIfAbsent(orgKey(o.name), o) }
+        for (o in w.orgs) { b.ctx.orgNames.add(o.name); b.ctx.orgWords.add(GameData.clubWord(o.name)); b.nameRank[o.id] = -1; if (o.real) b.realOrgs.putIfAbsent(orgKey(o.name), w.orgs[Brands.now(w, o.id)]) }
         for (t in w.teams) b.ctx.orgWords.add(GameData.clubWord(t.name))
         for (id in Catalogue.IDS) for (e in PastTeams.of(id)) b.ctx.orgWords.add(GameData.clubWord(e.name))
         yield(Unit); pace.go()

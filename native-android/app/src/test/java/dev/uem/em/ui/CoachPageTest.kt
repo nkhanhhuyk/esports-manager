@@ -235,6 +235,23 @@ class CoachPageTest {
 
     // ------------------------------------------------------------------ the page
 
+    /** The owner, 30 Dec 2026: "why is peyz position dashed out LOL. this is in the coaches page. just put in which position he played". */
+    @Test
+    fun playersKeepThePositionTheyHadThen() {
+        val s = w.staff.filter { it.titleId == "lol" && it.role == "head-coach" && CoachBook.coached(it) }.maxBy { CoachBook.read(w, it).total.series }
+        val lanes = dev.uem.em.titles.Catalogue.get("lol").roles.map { it.id }
+        val before = CoachBook.read(w, s).players
+        assertTrue("${before.size} players of ${s.name()}", before.size >= 5)
+        for (m in before) assertTrue("${w.players[m.id].handle}: ${m.role}", m.role in lanes)
+        // The player with the most games starts again in another game: with this coach they still played what they played.
+        val m = before.maxBy { it.gp }; val p = w.players[m.id]; val was = p.titleId
+        dev.uem.em.mgmt.GameChanges.change(w, p, "valorant", 1)
+        assertTrue("${p.handle} plays VALORANT now", was == "lol" && p.titleId == "valorant" && p.roles.none { it in lanes })
+        val after = CoachBook.read(w, s).players
+        assertEquals("the same players", before.map { it.id to it.gp }, after.map { it.id to it.gp })
+        assertEquals("the same positions", before.map { it.role }, after.map { it.role })
+    }
+
     private fun nodes(text: String, sub: Boolean = false) = rule.onAllNodes(hasText(text, substring = sub), useUnmergedTree = true).fetchSemanticsNodes()
     private fun shown(text: String, sub: Boolean = false) = nodes(text, sub).isNotEmpty()
     private fun tappable(n: SemanticsNode): Boolean { var x: SemanticsNode? = n; while (x != null) { if (x.config.getOrNull(SemanticsActions.OnClick) != null) return true; x = x.parent }; return false }

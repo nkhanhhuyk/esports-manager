@@ -7,6 +7,27 @@ import dev.uem.em.model.World
 
 /** Read-only history for one player. A role id belongs to a particular game, even on the day they switch. */
 internal class CareerPositions(private val w: World, private val p: Player) {
+    companion object {
+        /** [at] for a single question, without reading the whole career: the position [p] had in a game on a day (also in one they left since). */
+        fun on(w: World, p: Player, titleId: String, day: Int): String? {
+            val path = p.path
+            var last: String? = null; var lastDay = Int.MIN_VALUE
+            var first: String? = null; var firstDay = Int.MAX_VALUE
+            if (path != null) for (m in path.moves) {
+                if ((w.teams.getOrNull(m.team)?.titleId ?: GameChanges.gameOn(p, m.day)) != titleId) continue
+                if (m.day in lastDay..day) { last = m.new; lastDay = m.day }
+                if (m.day < firstDay) { first = m.old; firstDay = m.day }
+            }
+            val switch = path?.gameChange
+            return last ?: first ?: when (titleId) {
+                switch?.from -> switch?.roles?.firstOrNull()
+                switch?.to -> switch?.role
+                p.titleId -> switch?.role ?: p.roles.firstOrNull()
+                else -> null
+            }
+        }
+    }
+
     private val switch = p.path?.gameChange
     private val changes = p.path?.moves.orEmpty().sortedBy { it.day }
 

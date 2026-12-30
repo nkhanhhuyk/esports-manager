@@ -566,13 +566,13 @@ internal fun trophyScreen(w: World, tr: dev.uem.em.model.Trophy): Screen? =
 /** An organisation's page: all its teams across the games, supporters, trophies. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun OrgScreen(vm: GameVm, w: World, id: Int) {
+fun OrgScreen(vm: GameVm, w: World, number: Int) {
+    val id = dev.uem.em.gen.Brands.now(w, number)
     val org = w.orgs[id]
     Workspace(vm, "Organisation", "Club details", listOf(Screen.Teams), .40f, summary = {
         item {
             Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                val first = org.teams.firstOrNull { w.teams[it].active } ?: org.teams.firstOrNull()
-                if (first != null) TeamPic(w.teams[first], 60.dp) else {
+                if (org.teams.isNotEmpty()) OrgPic(w, org, 60.dp) else {
                     val kit = TeamColors.of(org)
                     val c1 = GenArt.parse(kit[0]); val c2 = GenArt.parse(kit[1])
                     val mine = Crest.saved(w, id)

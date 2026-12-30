@@ -58,7 +58,7 @@ internal fun ClubDesk(vm: GameVm, w: World, teams: List<Team>,
     val brief:LazyListScope.()->Unit={
         item("identity") {
             Row(Modifier.fillMaxWidth().padding(14.dp),verticalAlignment=Alignment.CenterVertically) {
-                if(lead!=null) Box(Modifier.clickable { vm.go(Screen.Org(org.id)) }) { TeamPic(lead,46.dp) }
+                if(lead!=null) Box(Modifier.clickable { vm.go(Screen.Org(org.id)) }) { OrgPic(w,org,46.dp) }
                 HGap(10)
                 Column(Modifier.weight(1f)) {
                     Kicker("Season ${w.season}    /    ${Roles.LABEL[w.role] ?: "Manager"}",tint=Ui.accent)

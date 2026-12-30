@@ -59,6 +59,18 @@ Since the APKs of 29 Dec 2026 (`7fdd7f4`); in no APK yet.
   and past seasons of retired players are read from storage when somebody looks at them; nothing is deleted. And young people who never found a club stop after a few
   years, as in real life: they go back to studies, take a job outside esports or play for fun only (`mgmt/CareerChoices.kt`). In 2034 a career has 17,800 players
   without a club instead of 29,500. Nobody on your shortlist stops because of this rule.
+* **Clubs of one brand are one organisation** (`gen/Brands.kt`). Impunity in Singapore, Impunity in Cambodia and Impunity's League of Legends team were three
+  organisations. So were the parts of about 130 other brands: Bigetron, EVOS, RSG, ONIC, Talon, KT Rolster, Weibo, JD Gaming, BIG, SuperMassive and more. Each is one
+  organisation now, with all its teams, staff, supporters, money and sponsors on one page, in new careers and in yours from the next time you open it. A career of
+  January 2029: 178 organisations joined in a tenth of a second, with the same supporters, money, staff and teams in total. Clubs that changed their brand stay
+  apart from what they became, as before (SK Telecom T1 and T1, Samsung Galaxy and Gen.G). The organisation you run keeps its books as they are; if it has a
+  sister, the two are joined once you work somewhere else. An organisation's page shows a real logo of one of its teams when it has none of its own.
+* **A coach's page says which position everybody played with that coach**, also for players who play another game now: Peyz had a dash there because their positions
+  were looked up in the new game (`CoachBook.Mate.role`).
+* **Titles are spread better in the smaller leagues** (`mgmt/LeagueBalance.kt`). Clubs of a higher league can always ask for a star of a lower one, a player who is far
+  too good for their league wants to leave it, the rivals of a club that won three titles in a row look for better players more often, and a win everybody expected
+  lifts a team less. The same five years (2029 to 2033, 15 titles a league) with the old and the new rules: one club won half the titles or more in 48 of 133 leagues
+  before and in 22 now; in the seven games' real first leagues in 7 of 15 before and in 1 now.
 
 Run on this code so far: 17 test classes of the market, rosters and the season's turn, `LinkWordsTest`, and the Compare page on an unfolded screen. The whole
 suite runs before the build. `AmateurJobTest` counted on the winner of one amateur championship and no longer does (the game's rule is unchanged).

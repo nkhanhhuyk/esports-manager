@@ -43,6 +43,7 @@ object PastPlaces {
     /** When a career from an older version is opened between two seasons, what follows from that shows at once. */
     fun open(w: World) {
         dev.uem.em.gen.ClubHomes.correct(w)
+        dev.uem.em.gen.Brands.join(w)
         dev.uem.em.comp.Hosts.correct(w)
         if (w.pastPlaces >= 1 && w.amateurNat >= 2) return
         Circuits.ensure(w); Circuits.ensureCountries(w)

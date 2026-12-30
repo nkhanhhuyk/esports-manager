@@ -108,7 +108,8 @@ class PastTeamsTest {
         fun known(o: dev.uem.em.model.Org) = PastTeams.small(w, o) && o.teams.any { PastTeams.find(w.teams[it]) != null }
         val clubs = w.orgs.filter { known(it) }
         assertTrue("${clubs.size} organisations of past teams", clubs.size > 500)
-        clubs.filter { it.fans > 8_000 || it.balance > 100_000 }.let { rich -> assertTrue("too big for an amateur club: ${rich.joinToString { "${it.name} ${it.fans.toInt()} supporters, ${it.balance.toInt()} dollars" }}", rich.isEmpty()) }
+        // (One organisation can be behind several of them, each with its own supporters: SK Telecom T1 K and S.)
+        clubs.filter { o -> o.teams.count { PastTeams.find(w.teams[it]) != null }.let { n -> o.fans > 8_000 * n || o.balance > 100_000 * n } }.let { rich -> assertTrue("too big for an amateur club: ${rich.joinToString { "${it.name} ${it.fans.toInt()} supporters, ${it.balance.toInt()} dollars" }}", rich.isEmpty()) }
         // Second sides stay out.
         val second = PastTeams.of("lol").filter { Regex("(?i)\\bacademy\\b").containsMatchIn(it.name) }
         assertTrue("second teams on the list: ${second.map { it.name }}", second.isEmpty())

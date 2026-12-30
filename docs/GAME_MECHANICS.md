@@ -302,6 +302,32 @@ after a restart.
 * A career from before this build has no records: the weeks so far are estimated from the season's totals the first time, and counted from then on.
 * Whoever changes games starts at zero in the new one.
 
+### One organisation behind every club of a brand (30 Dec 2026)
+
+`gen/Brands.kt`. The data name each club's organisation as the club is called, so a brand with clubs in two countries or two games was several organisations.
+
+* A list says which names belong together: branches in other countries (Impunity KH and SG), sister squads (CJ Entus Blaze and Frost), sponsors in the name (Papara
+  SuperMassive), abbreviations (BIG, Berlin International Gaming). Namesakes that have nothing to do with each other and clubs that changed their brand are not on it.
+* `Brands.join` runs at the end of a new world and when a career is opened, and does nothing when it was done and no organisation came since (`World.brands`). The
+  organisation with the most clubs in a league carries on under the brand's name. It takes over clubs, staff, supporters, money, sponsors (one of each industry),
+  creators, fan events and honours, and the better of the two facilities, reputations and venues.
+* The other record stays with the books it kept until that day and says where it went (`Org.joined`); links and search lead to the one that carries on
+  (`Brands.now`).
+* Not joined: made-up worlds, organisations that belong to somebody (`Org.ownerOrg`), and yours while you run it.
+* One organisation can therefore have two clubs in one league (RSG in Singapore and Malaysia, LGD Gaming and PSG.LGD). They are separate teams in everything.
+
+### No club wins for ever (30 Dec 2026)
+
+`mgmt/LeagueBalance.kt`; the leagues' usual balance is in Ambitions, the market and the draft of the academies.
+
+* **Up:** a club of a higher league can always ask for a player of a lower one. Before, a club was only allowed to when its rating was not much lower, and a club that
+  beats the same six opponents every week has the rating of a world champion.
+* **Outgrown:** from five points of ability above the average starter of their league a player of a second or third league begins to want more, from ten points fully:
+  their club's appeal falls by up to 45 % and the chance that they renew by up to 35 %.
+* **Chased:** the rivals of a club that won the league's last three titles look for better players 1.6 times as often.
+* **Mood:** a win lifts a team by 0.4 plus 1.2 times the chance that it would have lost; a defeat works the same way round. Winning every week against much weaker
+  teams no longer keeps a side at its best mood all year.
+
 ### Organisations start teams in other games (30 Dec 2026)
 
 `mgmt/Expansion.kt`, on 1 January, after bankrupt divisions were sold and before rosters are filled. Never in the first season, in which nobody moves.

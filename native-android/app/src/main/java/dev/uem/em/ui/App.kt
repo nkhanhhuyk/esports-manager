@@ -377,7 +377,7 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     } ?: "Event"
     is Screen.Team -> w.teams.getOrNull(s.id)?.name ?: "Team"
     is Screen.Nation -> dev.uem.em.data.GameData.countries[s.code]?.name ?: s.code
-    is Screen.Org -> w.orgs.getOrNull(s.id)?.name ?: "Organisation"
+    is Screen.Org -> w.orgs.getOrNull(dev.uem.em.gen.Brands.now(w, s.id))?.name ?: "Organisation"
     is Screen.Player -> w.players.getOrNull(s.id)?.handle ?: "Player"
     is Screen.Staff -> w.staff.getOrNull(s.id)?.name() ?: "Staff"
     is Screen.Face -> "Face"

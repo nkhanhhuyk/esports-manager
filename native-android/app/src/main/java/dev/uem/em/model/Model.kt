@@ -233,6 +233,8 @@ class World(
     @Serializable(with = IntListSerializer::class) val covered: MutableList<Int> = IntList(),
     /** The last weeks of ranked games: how much everybody played (see mgmt.SoloMatches, which tells the single games from it). */
     var soloLogs: MutableList<SoloLog> = ArrayList(),
+    /** Which list of brands the organisations were joined by (see [dev.uem.em.gen.Brands]). */
+    var brands: Int = 0,
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -634,6 +636,8 @@ class Org(
     var mark: Int = 0,
     /** A team your organisation starts in another game on 1 January (see [dev.uem.em.mgmt.Expansion]). */
     var newTeam: NewTeam? = null,
+    /** The organisation it became a part of (several clubs of one brand, see [dev.uem.em.gen.Brands]); -1: it stands on its own. */
+    var joined: Int = -1,
 ) {
     /** The number its pictures are drawn from. */
     val look: Int get() = if (mark != 0) mark else id

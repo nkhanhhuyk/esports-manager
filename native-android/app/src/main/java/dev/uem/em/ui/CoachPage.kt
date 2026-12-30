@@ -316,7 +316,7 @@ internal fun CoachStyle(vm: GameVm, w: World, s: Staff, book: CoachBook?, filter
                 else -> Bar(x.own, max = 45.0, modifier = Modifier.width(82.dp))
             }
         }
-        Note("Each position's share of the team's damage, by the players' main positions now.", 11)
+        Note("Each position's share of the team's damage, by the position each player had then.", 11)
     }
     book.growth?.let { g ->
         Card("Player development") {
@@ -329,10 +329,10 @@ internal fun CoachStyle(vm: GameVm, w: World, s: Staff, book: CoachBook?, filter
     if (book.players.isNotEmpty()) Card("Players they worked with") {
         val rows = book.players.take(12)
         Table(listOf(Col("Player", 120.dp, false), Col("Pos", 44.dp, false), Col("Games", 46.dp), Col("Won", 44.dp), Col("Rating", 48.dp), Col("MVP", 38.dp)), rows.size) { r, c ->
-            val m = rows[r]; val p = w.players[m.id]
+            val m = rows[r]
             when (c) {
                 0 -> PlayerLink(w, m.id, size = 12.sp)
-                1 -> Instructions(t.roles.firstOrNull { it.id == p.roles.firstOrNull() }?.short ?: "—", 11)
+                1 -> Instructions(t.roles.firstOrNull { it.id == m.role }?.short ?: "—", 11)
                 2 -> Num("${m.gp}")
                 3 -> Num("${(100.0 * m.w / maxOf(1, m.gp)).roundToInt()}%")
                 4 -> Num("%.2f".format(m.r / maxOf(1, m.gp)), bold = true)

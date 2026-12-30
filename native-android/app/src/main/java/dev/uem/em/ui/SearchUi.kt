@@ -156,7 +156,7 @@ object Search {
         }
         run {
             // (Not the owner of nothing but another name of a club.)
-            val os = w.orgs.filter { o -> o.teams.isEmpty() || o.teams.any { w.teams[it].kind != dev.uem.em.gen.PastTeams.ALIAS } }
+            val os = w.orgs.filter { o -> o.joined < 0 && (o.teams.isEmpty() || o.teams.any { w.teams[it].kind != dev.uem.em.gen.PastTeams.ALIAS }) }
             groups.add(SearchIndex.Group(4, IntArray(os.size) { os[it].id }, Array(os.size) { os[it].name }, Array(os.size) { os[it].short }, 0, IntArray(os.size) { -5 }))
         }
         run {

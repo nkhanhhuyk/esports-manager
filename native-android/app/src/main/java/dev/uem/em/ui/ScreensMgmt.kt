@@ -80,6 +80,12 @@ private fun BoardNote(w: World, note: String, mine: List<Team>) {
     }
 }
 
+/** Your teams' tabs: game and tag, with the country where two clubs of one brand play the same game. */
+internal fun teamTabs(w: World, teams: List<Team>): List<String> {
+    val names = teams.map { Catalogue.get(it.titleId).short + " · " + it.short }
+    return names.mapIndexed { i, n -> if (names.count { it == n } < 2) n else dev.uem.em.mgmt.Naturalise.clubCountry(w, teams[i])?.let { "$n $it" } ?: teams[i].name }
+}
+
 private fun userTeams(w: World) = w.orgs.getOrNull(w.userOrg)?.teams?.map { w.teams[it] }?.filter { it.active } ?: emptyList()
 
 @Composable
@@ -102,7 +108,7 @@ fun SquadScreen(vm: GameVm, w: World) {
     val t = Catalogue.get(team.titleId)
     var pickSlot by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(-1) }
     Workspace(vm, "Team operations", "Squad management", listOf(Screen.Schedule, Screen.Market), .40f, summary = {
-        if (teams.size > 1) item { Tabs(teams.map { Catalogue.get(it.titleId).short + " · " + it.short }, ti) { ti = it } }
+        if (teams.size > 1) item { Tabs(teamTabs(w, teams), ti) { ti = it } }
         item {
             Tiles(listOf(
                 Tile("Strength", dev.uem.em.sim.Scale.text(dev.uem.em.sim.Lineups.strength(w, team), 1), color = OvrStyle.color(dev.uem.em.sim.Lineups.strength(w, team))),

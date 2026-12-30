@@ -618,7 +618,7 @@ fun WorldScreen(vm: GameVm, w: World) {
                 SCol("Rep", 40.dp, key = { it.rep }) { o -> Rating(o.rep) },
                 SCol("Fans", 64.dp, key = { it.fans }) { o -> Num("%,.0f".format(o.fans), Ui.muted) },
                 SCol("Trophies", 56.dp, key = { o -> o.teams.sumOf { w.teams[it].trophies.size }.toDouble() }) { o -> Num("${o.teams.sumOf { w.teams[it].trophies.size }}", Ui.gold) },
-            ), key = { it.id }, onRow = { o -> o.teams.firstOrNull { w.teams[it].active }?.let { vm.go(Screen.Team(it)) } }, highlight = { it.id == w.userOrg })
+            ), key = { it.id }, onRow = { o -> vm.go(Screen.Org(o.id)) }, highlight = { it.id == w.userOrg })
         }
         item { Gap(16) }
     }

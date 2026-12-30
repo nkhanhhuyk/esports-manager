@@ -77,7 +77,7 @@ object Database {
                 tm.region, w.images["team:${tm.id}"] ?: "", tm.style, tm.aggression.roundToInt(), tm.roster.joinToString(", ") { w.players[it].handle }))
         })
         val orgs = Xlsx.SheetOut("Organisations", ORG_HEAD, { emit ->
-            for (o in w.orgs) emit(listOf(o.id, o.name, o.name, o.short, o.country, o.region, o.colors.joinToString(", "), w.images["org:${o.id}"] ?: "", o.rep.roundToInt(), o.fans.roundToInt(), o.balance.roundToInt(),
+            for (o in w.orgs) if (o.joined < 0) emit(listOf(o.id, o.name, o.name, o.short, o.country, o.region, o.colors.joinToString(", "), w.images["org:${o.id}"] ?: "", o.rep.roundToInt(), o.fans.roundToInt(), o.balance.roundToInt(),
                 o.teams.joinToString(", ") { "${w.teams[it].titleId}: ${w.teams[it].name}" }))
         })
         val leagues = Xlsx.SheetOut("Leagues", LEAGUE_HEAD, { emit -> for (l in w.leagues) emit(listOf(l.id, "${l.titleId}|${l.name}", l.titleId, l.name, l.short, l.region, l.tier, w.images["league:${l.id}"] ?: "")) })
@@ -253,8 +253,8 @@ object Database {
         val t = Catalogue.get(tm.titleId)
         cell("style").takeIf { it.isNotBlank() && it != tm.style }?.let { if (it in t.styles) { tm.style = it; ch = true } else r.errors.add("$where: style must be one of ${t.styles.joinToString()}") }
         cell("aggression").toDoubleOrNull()?.let { v -> val c = clamp(v, 0.0, 100.0); if (c != tm.aggression) { tm.aggression = c; ch = true } }
-        val orgCell = cell("organisation id").toIntOrNull()?.takeIf { !byKey }?.let { w.orgs.getOrNull(it) } ?: cell("organisation").takeIf { it.isNotBlank() }?.let { n -> w.orgs.firstOrNull { it.name.equals(n, true) } }
-        if (orgCell != null && orgCell.id != tm.orgId) {
+        val orgCell = cell("organisation id").toIntOrNull()?.takeIf { !byKey }?.let { w.orgs.getOrNull(it) } ?: cell("organisation").takeIf { it.isNotBlank() }?.let { n -> w.orgs.firstOrNull { it.joined < 0 && it.name.equals(n, true) } }
+        if (orgCell != null && orgCell.joined < 0 && orgCell.id != tm.orgId) {
             w.orgs.getOrNull(tm.orgId)?.teams?.remove(tm.id); orgCell.teams.add(tm.id); tm.orgId = orgCell.id; ch = true
         }
         if (setImage(w, "team:${tm.id}", cell("image url"))) ch = true

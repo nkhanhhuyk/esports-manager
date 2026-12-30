@@ -66,6 +66,13 @@ object Supporters {
     }
 
     /** The fan base set to [total] (database editor), keeping its mix of segments. */
+    /** Two organisations become one: so do their supporters. */
+    fun join(into: Org, from: Org) {
+        ensure(into); ensure(from)
+        for (i in into.fanSeg.indices) { into.fanSeg[i] += from.fanSeg[i]; from.fanSeg[i] = 0.0 }
+        sync(into); sync(from)
+    }
+
     fun setTotal(org: Org, total: Double) {
         ensure(org)
         val s = org.fanSeg.sum()

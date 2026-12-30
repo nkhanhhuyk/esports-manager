@@ -36,15 +36,18 @@ object Leagues {
     /** Teams of the history database (or clubs that folded) that could return in an expansion: no players, no league. */
     fun dormant(w: World, l: League): List<Team> {
         val active = w.teams.filter { it.titleId == l.titleId && it.active && it.nationalOf.isEmpty() }
-        val live = active.flatMap { listOf(it.name.lowercase(), w.orgs[it.orgId].name.lowercase()) }.filter { it.length >= 3 }.toSet()
+        val names = active.map { it.name.lowercase() }.filter { it.length >= 3 }.toSet()
+        val live = names + active.map { w.orgs[it.orgId].name.lowercase() }.filter { it.length >= 3 }
+        // A team of the past is a team of its own, also beside another squad of its organisation ([dev.uem.em.gen.Brands]: SK Telecom T1 K and S).
+        fun own(t: Team) = dev.uem.em.gen.PastTeams.find(t) != null
         // The same club under another spelling plays already ("KaBuM!" is "KaBuM! Esports").
         val liveKeys = active.mapTo(HashSet()) { dev.uem.em.gen.WorldGen.orgKey(it.name) }
         return w.teams.filter {
             it.titleId == l.titleId && !it.active && it.leagueId < 0 && it.nationalOf.isEmpty() && it.kind.isEmpty() && it.parentId < 0 && it.squadFor < 0 &&
                 it.roster.isEmpty() && !w.isUserTeam(it.id) && Ecosystem.inRegion(w, it, l) && !SECOND.containsMatchIn(baseName(it.name)) &&
-                !it.name.contains("(archived)", true) && baseName(it.name).lowercase().let { b -> b !in live && live.none { n -> b.startsWith("$n ") } } &&
+                !it.name.contains("(archived)", true) && baseName(it.name).lowercase().let { b -> (if (own(it)) names else live).let { taken -> b !in taken && taken.none { n -> b.startsWith("$n ") } } } &&
                 dev.uem.em.gen.WorldGen.orgKey(baseName(it.name)) !in liveKeys &&
-                w.orgs[it.orgId].teams.none { o -> o != it.id && w.teams[o].titleId == l.titleId && w.teams[o].active }
+                (own(it) || w.orgs[it.orgId].teams.none { o -> o != it.id && w.teams[o].titleId == l.titleId && w.teams[o].active })
         }.map { it to it.trophies.size * 5 + it.history.size * 2 + (if (it.real) 3 else 0) + (dev.uem.em.gen.PastTeams.find(it)?.fame ?: 0) / 20.0 }
             .sortedWith(compareByDescending<Pair<Team, Double>> { it.second }.thenBy { it.first.id }).map { it.first }.distinctBy { baseName(it.name).lowercase() }
     }

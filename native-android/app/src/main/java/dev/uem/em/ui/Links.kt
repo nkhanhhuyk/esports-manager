@@ -169,7 +169,7 @@ object Links {
         fun grow(w: World) {
             while (players < w.players.size) list(put(w.players[players++]))
             while (teams < w.teams.size) w.teams[teams++].let { nation(it); list(put(it)) }
-            while (orgs < w.orgs.size) list(w.orgs[orgs++].let { o -> if (o.name.isBlank() || Words.spoken(o.name)) null else put(w, o) })
+            while (orgs < w.orgs.size) list(w.orgs[orgs++].let { o -> if (o.joined >= 0 || o.name.isBlank() || Words.spoken(o.name)) null else put(w, o) })
         }
     }
     @Volatile private var index: Index? = null
@@ -210,7 +210,7 @@ object Links {
             if (s.cups.isNotEmpty()) put(dev.uem.em.mgmt.OpenCups.name(w, s), N(s.titleId, s.country), 700.0)
         }
         // An organisation whose name is an ordinary word ("TOP") reads as the word ("BLG · TOP" is a position).
-        for (o in w.orgs) if (o.name.isNotBlank() && !Words.spoken(o.name)) {
+        for (o in w.orgs) if (o.joined < 0 && o.name.isNotBlank() && !Words.spoken(o.name)) {
             val active = o.teams.filter { w.teams[it].active }
             if (active.isEmpty() && o.teams.isNotEmpty() && o.teams.all { w.teams[it].trophies.isEmpty() }) { idx.put(w, o); continue }
             put(o.name, if (active.size == 1 && w.teams[active[0]].name == o.name) T(active[0]) else O(o.id), 2500.0)

@@ -61,8 +61,8 @@ class PastPlacesTest {
             assertEquals("$id: a team twice: ${names.groupBy { it }.filter { it.value.size > 1 }.keys}", names.size, names.toSet().size)
             assertEquals("$id: past teams without a place", emptyList<String>(), idle(w, id).map { it.second.name }.take(5))
         }
-        // (An organisation's teams in several games belong together.)
-        for (o in w.orgs) for (id in titles) assertTrue(o.name, o.teams.count { w.teams[it].let { t -> t.titleId == id && t.active && t.parentId < 0 && t.nationalOf.isEmpty() } } <= 1)
+        // (An organisation's teams in several games belong together; several in one game only under a common name, see gen.Brands.)
+        for (o in w.orgs) if (dev.uem.em.gen.Brands.home(o.name) == null) for (id in titles) assertTrue(o.name, o.teams.count { w.teams[it].let { t -> t.titleId == id && t.active && t.parentId < 0 && t.nationalOf.isEmpty() } } <= 1)
         // …with its teams of today in front: pages open with the first one (T1's Wild Rift team of 2022 came before its League team).
         val mixed = w.orgs.map { o -> o to o.teams.map { PastTeams.find(w.teams[it]) != null } }.filter { (_, past) -> true in past && false in past }
         println("PAST ${mixed.size} organisations of today have a past team again: ${mixed.take(5).map { it.first.name }}")
@@ -118,7 +118,7 @@ class PastPlacesTest {
         println("PAST sale: ${sold.size} of ${before.size} made-up clubs sold")
         assertTrue("sold: ${sold.size}", sold.size > 40)
         for (from in sold) {
-            val to = w.teams.first { x -> x.active && x.dataNote.contains("It took over ${name[from.id]}'s place") && x.titleId == from.titleId }
+            val to = w.teams.first { x -> x.active && x.dataNote.contains("It took over ${dev.uem.em.core.whose(name.getValue(from.id))} place") && x.titleId == from.titleId }
             assertNotNull(to.name, PastTeams.find(to))
             assertEquals(seats[from.id], to.leagueId); assertEquals(-1, from.leagueId)
             assertTrue(to.id in w.leagues[to.leagueId].teamIds && from.id !in w.leagues[to.leagueId].teamIds)
@@ -134,7 +134,7 @@ class PastPlacesTest {
         }
         assertTrue("clubs followed with all the others sell, too", sold.count { it.titleId == "valorant" } > 5)
         w.followed.clear(); w.followed.add(followed.id)
-        assertEquals("on loan from the new club now", w.teams.first { it.dataNote.contains("It took over ${name[lender.id]}'s place") }.id, away.loanFrom)
+        assertEquals("on loan from the new club now", w.teams.first { it.dataNote.contains("It took over ${dev.uem.em.core.whose(name.getValue(lender.id))} place") }.id, away.loanFrom)
         // Nobody made up is left where a past team could play (apart from yours and the one you follow).
         for (id in titles) for (l in leagues(w, id)) {
             val made = clubs(w, l).filter { !it.real && it.id != mine.id && it.id != followed.id }
