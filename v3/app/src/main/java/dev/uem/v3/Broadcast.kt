@@ -25,6 +25,29 @@ import androidx.lifecycle.repeatOnLifecycle
 import java.util.Locale
 import kotlin.math.*
 
+// Jump to the contact pose, on the same chapter clock as the viewer.
+// Prefer a named action to a simultaneous lane attack. No scene writes.
+internal fun Scene.nextModelAction(id:Int,time:Float):Float? {
+    val events=casts.asSequence().filter { it.from==id && it.type!=Effect.BOMB &&
+        !(it.type==Effect.ARC && it.from==it.to && it.absorbed>0) }.associateBy { it.tick }
+    for(step in 1..frames.size) {
+        val tick=(time.toInt()+step)%frames.size
+        val frame=frames[tick]
+        if((frame.units.getOrNull(id)?.hp ?: 0)<=0) continue
+        val kind=events[tick]?.type ?: frame.field?.attacks?.lastOrNull { it.attacker==id }?.let {
+            if(it.melee) Effect.SLASH else Effect.ARROW
+        } ?: continue
+        val contact=when(kind) {
+            Effect.FIRE -> .12f
+            Effect.SLASH -> .86f
+            Effect.ARROW -> .84f
+            else -> .94f
+        }
+        return (tick+contact).coerceAtMost(frames.lastIndex.toFloat())
+    }
+    return null
+}
+
 private val slate = Color(0xff132239)
 private val muted = Color(0xffb0c2d8)
 private fun side(id: Int) = if (id < 6) Mint else Coral
@@ -275,7 +298,8 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     var studioError by remember { mutableStateOf<String?>(null) }
     val scene = m.scenes[part]
     val dimensional=studio && pov<0
-    val modelling=dimensional && focus<0 && !autoCam && lens=="model"
+    val modelling=dimensional && focus<0 && !autoCam && (lens=="model" || lens=="pose")
+    val modelId=if(vision<0) subject else vision*6+subject%6
     val immersive=dimensional && !tide && focus<0 && !autoCam && (lens=="first" || lens=="third")
     var loading by remember(part,dimensional) { mutableStateOf(dimensional) }
     val director=if (spatial && autoCam) remember(part) { Director(scene) } else null
@@ -324,7 +348,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             if (frame.units[other].hp>0) { pov=other; return }
         }
     }
-    BackHandler { if (immersive || pov>=0 || spatial && zoom>1f) whole() else if(full) full=false else vm.closeShow() }
+    BackHandler { if (modelling || immersive || pov>=0 || spatial && zoom>1f) whole() else if(full) full=false else vm.closeShow() }
     fun jump(index: Int, at: Float = 0f) { playing=false;part=index;t=at }
     val label = if (m.score.fixture.practice.isNotEmpty()) "Practice" else if (spatial) (if (tide) "WAVE" else art.district?.title ?: "ROUND") else if(tide) listOf("TOP","MID","BOT","RIVER")[scene.zone] else if(scene.zone==0) "SITE A" else "SITE B"
     val action = scene.casts.lastOrNull { it.tick<=t && it.type!=Effect.FIRE && t-it.tick<3 }
@@ -373,7 +397,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         autoCam -> "auto"
                         else -> lens
                     }
-                    StudioSurface(scene,players,t,mode,if(immersive || modelling) subject else if(focus>=0) focus else objective,
+                    StudioSurface(scene,players,t,mode,if(modelling) modelId else if(immersive) subject else if(focus>=0) focus else objective,
                         vision,zoom,studioPan,rotation,quality,fps,scale,lettering,effects,names,characters,
                         sight,outlines,contrast,detailed) { problem ->
                         loading=false
@@ -488,7 +512,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             Row(Modifier.fillMaxWidth().height(32.dp).background(slate).padding(horizontal=6.dp),
                 verticalAlignment=Alignment.CenterVertically) {
                 Label("$label  ${part+1}/${m.scenes.size}",col=Mint,size=12)
-                Slider(t.coerceAtMost(end.toFloat()),{ jump(part,it) },Modifier.weight(1f).padding(horizontal=6.dp)
+                Slider(t.coerceAtMost(end.toFloat()),{ if(modelling) lens="pose"; jump(part,it) },Modifier.weight(1f).padding(horizontal=6.dp)
                     .testTag("timeline"),valueRange=0f..end.toFloat(),
                     colors=SliderDefaults.colors(thumbColor=Mint,activeTrackColor=Mint,inactiveTrackColor=Navy))
                 Label(detail,Modifier.weight(1.3f).clickable(enabled=action!=null) {
@@ -499,7 +523,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                 verticalAlignment=Alignment.CenterVertically) {
                 ButtonLabel("Prev","prev") { jump(max(0,part-1)) }
                 Box(Modifier.padding(horizontal=2.dp).background(Mint,cut).testTag("play").clickable {
-                    if(modelling) whole()
+                    if(modelling) lens="pose"
                     if(atEnd) jump(0)
                     playing=!playing
                 }.padding(12.dp,7.dp)) { Label(if(playing) "Pause" else "Play",col=Navy,size=14) }
@@ -532,6 +556,17 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                         }
                     }
                     if(modelling) {
+                        ButtonLabel(if(lens=="model") "Match pose" else "Stand","model-pose") {
+                            if(lens=="model") lens="pose" else { playing=false; lens="model" }
+                        }
+                        if(remember(part,modelId) { scene.nextModelAction(modelId,0f)!=null }) {
+                            ButtonLabel("Next action","next-model-action") {
+                                scene.nextModelAction(modelId,t.coerceAtMost(end.toFloat()))?.let {
+                                    lens="pose"
+                                    jump(part,it)
+                                }
+                            }
+                        } else Label("No actions in this chapter",col=muted,size=12)
                         ButtonLabel("Next model","next-model") {
                             subject=if(vision<0) (subject+1)%12 else vision*6+(subject+1)%6
                         }

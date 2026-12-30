@@ -468,7 +468,7 @@ function draw(time){
  if(groundView()){
   camIndex='';current=t;perspective(f,b,k,t);return;
  }
- if(opts.mode==='model'){camIndex='';current=t;fitting(f,t);return}
+ if(opts.mode==='model'||opts.mode==='pose'){camIndex='';current=t;fitting(f,t);return}
  if(opts.mode==='lineup'){
   camIndex='';current=t;lineup(f,t);return;
  }
@@ -562,7 +562,7 @@ function motionTracks(){
     act=[k,i,-1,v[3]?'SLASH':'ARROW'];
     if(v[7]>=0)lane=[k,v[1]];
    }
-   for(const e of D.events)if(e[0]===k&&e[1]===i&&!(e[3]==='ARC'&&e[1]===e[2]&&e[5]))act=e;
+   for(const e of D.events)if(e[0]===k&&e[1]===i&&e[3]!=='BOMB'&&!(e[3]==='ARC'&&e[1]===e[2]&&e[5]))act=e;
    return {dist,born,death,hit,act,lane,reload};
   });
  });

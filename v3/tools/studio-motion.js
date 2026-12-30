@@ -23,12 +23,22 @@
   D=d;W=d.width;H=d.height;tide=d.tide;rigs=d.cast.map(design);
   tracks=motionTracks();px=65;quality=2;
   opts={mode:'follow',vision:-1,fx:1,size:1};
+  for(let i=0;i<12;i++){
+   if(inspectedSlot(i,0)>=6||inspectedSlot(i,1)<6||inspectedSlot(i,-1)!==i)throw Error('Vision');
+   const acts=tracks[i].flatMap(({act},k)=>act&&act[0]===k&&d.frames[k].u[i][2]?[k]:[]);
+   for(const t of [0,d.frames.length-1,...acts]){
+    const beat=nextBeat(i,t);
+    ensure(acts.length?Math.floor(beat)===(acts.find(v=>v>t)??acts[0]):beat===null,'Jumping action');
+   }
+  }
   for(const [k,f] of d.frames.entries()){
    const b=d.frames[min(k+1,d.frames.length-1)];
    for(const [i,u] of f.u.entries()){
     const v=b.u[i],start=movement(f,b,k,k,i);
     ensure(start.x===u[0]/32&&start.z===u[1]/32,'recorded tile');
     if(start.reload>0)reloads++;
+    ensure(start.act?.type!=='BOMB','bomb treated as a throw');
+    if(start.channel&&!start.fallen&&u[2])ensure(['Planting','Defusing'].includes(describePose(i,k,start,u)),'interaction label');
     if(!u[2]||!v[2])continue;
     let dist=start.stride;
     for(const blend of [.1,.5,.97]){

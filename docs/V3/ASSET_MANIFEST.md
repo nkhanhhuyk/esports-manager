@@ -2,6 +2,7 @@
 
 | Input | Use |
 | --- | --- |
+| studio/pigment.js · visageURL | Original AI-generated face texture sheet, 30 December 2026, made for V3 with OpenAI image generation. 1254 × 1254 sRGB, 16 original adult character designs in 4 × 4 cells. Encoded as WebP at quality 93. Rows 1–2 serve Sundertide and 3–4 serve Breachwire. atelier.js registers eyes and mouth positions, feathers the edges into the skin, and bakes the current twelve faces into a single shared texture. The earlier canvas painting remains available while decoding. No external network request or third-party likeness. |
 | studio/atelier.js and figures.js | Original parameterised head meshes, facial painting, hairstyles, armour, clothing, hands, footwear, props and an inspection backdrop. A 1024 × 768 sRGB face atlas for 12 slots is generated locally on demand. Original meshes use the existing Three.js renderer and animation data. No commercial models, logos or textures were imported. |
 | v3/app/src/main/assets/places.tsv | Country code, geography and language tags extracted from native-android/app/src/main/assets/gamedata.json. Do not reorder rows. |
 | v3/app/src/main/assets/names.json | Copy of the repository's scripts/names/build_names.py output. Includes curated and Faker name components and the upstream MIT notice in the license field. No imported player rosters. |

@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Face paint and match poses · 30 December 2026
+
+V3 only. Original face texture sheet registered on the head meshes and new Match pose and Next action controls on the existing replay clock. Updated atelier.js, pigment.js, figures.js, show.js, Broadcast.kt, the review page and audits. Excluded detonations from actor actions. Ten WebGL paint samples rendered and JS syntax checked. Kotlin and pose checks running. Next check grips and silhouette details. No phone or APK.
+
 ## Cast inspection review · 30 December 2026
 
 V3 only. Character models and Model inspection camera at 89b684f0, with a gallery in docs/V3/PREVIEW.md. New sculpted heads, painted facial features, fitted fantasy and tactical outfits, hand grips, clothing and posed equipment. Android 15/15 during development, both host tests passed again on final assets. All eight recording files matched. Offline Chromium passed replay controls, four phone layouts, 2,544 model cases and 16,470 motion samples. See docs/V3/TESTING.md. Shared rigs and outfit families remain. Next check grips, clipping and sustained performance on hardware. No full suite, phone run, APK or handoff. No gameplay, save, Original or Arena changes.

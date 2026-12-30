@@ -27,17 +27,45 @@ function cyclorama(){
  }
  backdrop=new T.CanvasTexture(board);backdrop.colorSpace=T.SRGBColorSpace;return backdrop;
 }
+// Model and Match pose share a pedestal. Match pose replays the exact
+// skeleton at a fixed origin and view heading, including recoil and death.
+function inspectedSlot(id,side){
+ return side>=0?side*6+id%6:id;
+}
+function nextBeat(id,t){
+ const frames=tracks[id];
+ for(let n=1;n<=frames.length;n++){
+  const k=(Math.floor(t)+n)%frames.length,e=frames[k].act;
+  if(!e||e[0]!==k||!D.frames[k].u[id][2])continue;
+  const hold={FIRE:.12,SLASH:.86,ARROW:.84}[e[3]]??.94;
+  return min(D.frames.length-1,k+hold);
+ }
+ return null;
+}
+function describePose(id,k,m,u){
+ if(!u[2])return 'Out';
+ if(m.channel)return D.frames[k].bomb==='PLANTING'?'Planting':'Defusing';
+ if(m.reload>0||u[6])return 'Reloading';
+ if(u[5])return 'Stunned';
+ if(m.act){
+  const e=tracks[id][k].act;
+  return e[9]||({SLASH:'Melee attack',ARROW:'Ranged attack'}[m.act.type]||m.act.type);
+ }
+ if(m.pain>.1)return 'Hit';
+ return m.run>.12?'Moving':'Ready';
+}
 function fitting(f,t){
- const side=opts.vision;
- const id=side>=0?side*6+opts.id%6:opts.id,person=D.cast[id],u=f.u[id].slice();
- u[6]=u[5]=0;u[9]=-1;
+ const id=inspectedSlot(opts.id,opts.vision),person=D.cast[id],u=f.u[id];
+ const live=opts.mode==='pose',k=Math.floor(t);
+ const m=live?movement(f,D.frames[min(D.frames.length-1,k+1)],k,t,id):null;
  const close=opts.zoom>1.2;
- const k=min(sw/2.58,(sh-45)/2.56);
- px=max(8,close?min(sw/1.29,(sh-45)/1.16):k);
+ const fitSize=min(sw/2.58,(sh-45)/2.56);
+ px=max(8,close?min(sw/1.29,(sh-45)/1.16):fitSize);
  const subject=rigs[id];
  const floating=['medusa','manta'].includes(subject.form);
- const aim=close?1.39*lerp(1,subject.h,.773)*1.036+(floating?.112:0):.945;
- const yaw=.24+PI*.25*opts.rotation;
+ const height=close?1.39*lerp(1,subject.h,.773)*1.036+(floating?.112:0):.945;
+ const aim=height-(live?(close?.91:.24)*m.fallen+(close?.37:.08)*m.channel:0);
+ const yaw=(live?.91:.24)+PI*.25*opts.rotation;
  cam.left=-sw/px/2;cam.right=-cam.left;cam.top=sh/px/2;cam.bottom=-cam.top;
  cam.position.set(0,aim+(close?5:12),100);cam.lookAt(0,aim,0);
  cam.updateProjectionMatrix();cam.updateMatrixWorld();
@@ -49,14 +77,26 @@ function fitting(f,t){
   piece('rod',0x394762,0,-.011,0,2.18,.032,1.927);
   piece('halo',team[id<6?0:1],0,.008,0,2.137,1,1.847,0,0,0,sun);
  }
- figure(rigs[id],id,u,0,0,PI/2-yaw,t,0,0,null,0,0,1,0,1);
+ if(live){
+  perform(subject,id,u,{...m,x:0,z:0,yaw:PI/2-yaw},1,t);
+ }else{
+  const standing=u.slice();standing[6]=standing[5]=0;standing[9]=-1;
+  figure(subject,id,standing,0,0,PI/2-yaw,t,0,0,null,0,0,1,0,1);
+ }
  people.flush();
  stage.background=cyclorama();gfx.render(stage,cam);stage.background=null;
  ctx.save();ctx.textAlign='center';
  ctx.fillStyle='#0b1523ef';ctx.fillRect(0,sh-45,sw,45);
  ctx.font='bold 17px system-ui';ctx.fillStyle='#fff9ec';ctx.fillText(person[1],sw/2,sh-24,sw-20);
  ctx.font='bold 10px system-ui';ctx.fillStyle=css(team[id<6?0:1]);
- ctx.fillText(person[2]+'   /   '+String(id+1).padStart(2,'0')+' OF 12',sw/2,sh-8);
+ const caption=live?describePose(id,k,m,u):person[2]+'   /   '+String(id+1).padStart(2,'0')+' OF 12';
+ ctx.fillText(caption,sw/2,sh-8,sw-12);
+ if(live){
+  const w=min(206,sw*.6);
+  ctx.fillStyle='#314058';ctx.fillRect((sw-w)/2,sh-46,w,3);
+  ctx.fillStyle=css(team[id<6?0:1]);ctx.fillRect((sw-w)/2,sh-46,w*clip(u[2]/max(1,u[3])),3);
+  if(m.channel)objectiveStrip(f,t);
+ }
  ctx.restore();
 }
 
@@ -209,22 +249,99 @@ function paintFace(g,p){
  line('M-39 77Q-13 79 0 78L12 79 41 76 16 82 -12 83Z','#532433');
  light(-4,87,20,3,'#ffbf998e');light(-4,104,30,8,dark+'74');light(-5,119,28,12,'#ffd2a181');
 }
-function createFaces(){
- faces=document.createElement('canvas');faces.width=1024;faces.height=768;
+// The source sheet is four columns of original 3D face paint. Eyes and
+// lips are registered separately by row. Extend the skin past the temples
+// on a scratch canvas before projecting onto the curved head.
+const portraitBases=[
+ 0xa65b38,0xd99367,0xca967d,0x7d432c,0xb7714e,0x9a5739,0xbf8460,0x81452f,
+ 0xd68d64,0x955438,0xb87b58,0x79402c,0xc07b53,0xde9c76,0xc78262,0x995432
+];
+function likeness(form,id){
+ const choices=tide?{
+  medusa:[0,1],manta:[2,3],fan:[1,2],falcon:[3,0],keep:[4,7],lynx:[2,1],
+  wolf:[5,4],bear:[5,7],raider:[7,4],crab:[6,5],ranger:[4,6],stag:[6,7]
+ }:{
+  marshal:[8,10],courier:[12,14],scout:[13,8],wraith:[14,13],ghillie:[11,9],
+  sapper:[10,9],bulwark:[11,10],diver:[9,8],welder:[9,11],climber:[13,14],
+  rigger:[15,12],warden:[10,9]
+ };
+ const row=choices[form];
+ return row[id>=12&&id%7===0?1:0];
+}
+let portraitReady=false;
+const portraitSource=typeof Image==='undefined'?null:new Image();
+function receivePortraits(){
+ if(!portraitSource||portraitSource.src)return;
+ portraitSource.onload=()=>{
+  portraitReady=true;
+  if(faces){
+   paintCast();faceInk.map.needsUpdate=true;sheetKey=null;
+   if(gfx)draw(current);
+  }
+ };
+ portraitSource.src=visageURL;
+}
+function transfer(g,patch,p){
+ const k=p.face,row=k>>2,s=portraitSource.width/4;
+ const ly=[.243,.194,.203,.243][row],lip=[.778,.729,.718,.792][row];
+ const width=[196,189,196,201,201,202,198,206,199,205,201,204,194,194,193,197][k];
+ const h=73/(lip-ly),y=8-h*ly;
+ const x=(k%4)*s+2,top=row*s+2;
+ patch.save();
+ patch.clearRect(0,0,300,340);
+ patch.translate(150,170);
+ patch.drawImage(portraitSource,x,top,s-4,s-4,-width/2,y,width,h);
+ patch.drawImage(portraitSource,x,top,s-4,5,-width/2,y-72,width,73);
+ patch.drawImage(portraitSource,x,top+s-10,s-4,5,-width/2,y+h-1,width,42);
+ patch.globalCompositeOperation='destination-in';
+ const feather=(a,b,c,d,edge)=>{
+  const blend=patch.createLinearGradient(a,b,c,d);
+  for(const [at,alpha] of [[0,0],[edge,1],[1-edge,1],[1,0]])blend.addColorStop(at,'rgba(0,0,0,'+alpha+')');
+  patch.fillStyle=blend;patch.fillRect(-150,-170,300,340);
+ };
+ feather(-width/2,0,width/2,0,.111);
+ feather(0,-71,0,151,.154);
+ patch.restore();
+ g.fillStyle=css(p.skin);g.fillRect(-150,-170,300,340);
+ g.drawImage(patch.canvas,-150,-170);
+}
+function paintCast(){
  const g=faces.getContext('2d');
+ let patch;
+ if(portraitReady){
+  const board=document.createElement('canvas');
+  board.width=300;board.height=340;
+  patch=board.getContext('2d');
+ }
  for(const p of rigs){
   g.save();g.translate(256*(p.slot%4)+128,256*Math.floor(p.slot/4)+128);
-  g.scale(256/300,256/340);paintFace(g,p);g.restore();
+  g.scale(256/300,256/340);
+  if(patch)transfer(g,patch,p);else paintFace(g,p);
+  g.restore();
  }
+}
+function createFaces(){
+ receivePortraits();
+ faces=document.createElement('canvas');faces.width=1024;faces.height=768;
+ paintCast();
  const map=new T.CanvasTexture(faces);map.colorSpace=T.SRGBColorSpace;
- faceInk=new T.MeshPhongMaterial({map,vertexColors:true,shininess:12,specular:0x1d120e});
+ faceInk=new T.MeshPhongMaterial({map,vertexColors:true,shininess:18,specular:0x110c0a});
+ // The atlas already has soft shadows. Use restrained moving light on
+ // the sculpted surface so eyes stay legible from the high match camera.
+ faceInk.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+    float edge=1.0-max(dot(normal,normalize(vViewPosition)),0.);
+    outgoingLight=mix(outgoingLight,diffuseColor.rgb*vec3(1.04,.99,1.02),.58);
+    outgoingLight+=vec3(.085,.108,.155)*edge*edge;
+    #include <opaque_fragment>`);
+ };
 }
 function skull(p,near){
  const pos=[],uv=[],indices=[],paint=[],n=near?40:16;
- const narrow=['climber','medusa','lynx','fan','manta','falcon','rigger'].includes(p.form);
- const jaw=narrow?.83:1+(p.id%4)*.036;
- const profile=[[-144,21*jaw,75,33],[-134,44*jaw,88,26],[-108,73*jaw,103,15],
- [-85,89*jaw,109,12],[-63,100,121,4],[-48,106,127,2],[-33,111,131,1],
+ const narrow=p.face<4||p.face>=12;
+ const jaw=narrow?.84+(p.id%5)*.018:1.042+(p.id%4)*.043;
+ const profile=[[-145,19*jaw,71,37],[-134,44*jaw,88,26],[-108,73*jaw,103,15],
+ [-85,86*jaw,109,12],[-63,narrow?95:106,121,4],[-48,106,127,2],[-33,111,131,1],
  [-15,112,131,0],[6,107,132,0],[26,109,137,-1],[62,112,135,-6],
  [99,100,112,-8],[131,71,79,-9],[151,18,20,-8]];
  const count=near?37:15;
@@ -238,7 +355,7 @@ function skull(p,near){
    const arch=fall(side-48,32),bridge=fall(x,16+(p.id%5));
    const brow=arch*(5*fall(y-12,14)-6*fall(y+8,15));
    const z=cz+d*cos(a)+front*(brow+8*fall(side-62,28)*fall(y+36,23)+
-    bridge*(19*fall(y+24,38)+17*fall(y+43,10))+6*fall(x,36)*fall(y+83,11)+9*fall(x,34)*fall(y+119,18));
+    bridge*(15*fall(y+24,34)+16*fall(y+44,13))+6*fall(x,36)*fall(y+83,11)+9*fall(x,34)*fall(y+119,18));
    pos.push(.001*x,.001*y,.001*z);
    const tx=front>0?x:(sin(a)>0?121:-121);
    uv.push((p.slot%4+.5+tx/300)/4,1-(Math.floor(p.slot/4)+.5-y/340)/3);

@@ -37,7 +37,11 @@
      models++;
     }
     const train=scene&&['medusa','manta','stag','fan'].includes(p.form);
-    if(castMeshes.size!==(train?14:12))throw Error('Incomplete cast for '+p.form);
+    if(!Number.isInteger(p.face)||p.face<0||p.face>15||((p.face<8)!==scene)||
+      design([id,'Other side',role],10).face!==p.face) throw Error('Portrait mismatch '+id);
+    const expected=['visage0','cast0hair','cast0torso','cast0left','cast0right','cast0foot'];
+    if(train)expected.push('cast0train');
+    for(const k of expected)for(const lod of [0,1])if(!castMeshes.has(k+lod))throw Error('Missing '+k+lod);
     for(const k of castMeshes)validate(geos[k]);
    }
   }

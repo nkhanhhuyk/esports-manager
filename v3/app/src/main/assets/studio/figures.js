@@ -25,7 +25,7 @@ const agents={
 const styles=['phones','wrap','beret','visor','helmet','quiff','brim','hood','hawk','mask','braid','knot'];
 const types=['tower','hammer','cleaver','orb','knives','bow','lotus'];
 function design(c,i){
- const [id,name,role]=c,skin=[0xb56c48,0xcc845a,0x864532,0xe3a275,0xac6037,0xf1b789][id%6];
+ const [id,name,role]=c;
  const hair=[0x302534,0x5e3122,0xe7bd83,0x9f4225,0x242237,0xc5b6a9][(id*5+Math.floor(id/6))%6];
  const n=['TANK','BRUISER','FIGHTER','MAGE','ASSASSIN','MARKSMAN','ENCHANTER'].indexOf(role);
  const spec=tide?heraldry[id]||profiles[id]||[n<2?1.23:.95,.95+.04*(id%5),coats[id%6],gold,styles[id%12],types[n]]:
@@ -33,7 +33,8 @@ function design(c,i){
  [0xe3b87a,0xaaceaf,0xd29061,0x95c0ca,0xeab557,0xb3accb][id%6],styles[(id+Math.floor(id/6))%12],'gun'];
  if(!tide && agents[id]) [spec[4],spec[0],spec[1]]=agents[id];
  if(!tide && duty[id]) [spec[6],spec[0],spec[1],spec[2]]=duty[id];
- return {slot:i,id,skin,hair,role,form:spec[6]||formFor(role,id),w:spec[0],h:spec[1],coat:spec[2],trim:spec[3],style:spec[4],weapon:spec[5]};
+ const form=spec[6]||formFor(role,id),face=likeness(form,id);
+ return {slot:i,id,face,skin:portraitBases[face],hair,role,form,w:spec[0],h:spec[1],coat:spec[2],trim:spec[3],style:spec[4],weapon:spec[5]};
 }
 const heraldry={
  // Winter Shoals. Give the current draft twelve different assemblies even
@@ -403,7 +404,7 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
  const near=detail&&(opts.mode==='model'||opts.mode==='lineup'||groundView()||px*scale>=60);
  const kind=action?.type,t=action?.phase??action?.release??0;
  const slash=kind==='SLASH',arrow=kind==='ARROW',dash=kind==='DASH';
- const cast=tide&&action&&!slash&&!arrow&&!dash,throwing=!tide&&action&&kind!=='FIRE'&&kind!=='RELOAD';
+ const cast=tide&&action&&!slash&&!arrow&&!dash,throwing=!tide&&action&&!['FIRE','RELOAD','PLANT','DISARM','BOMB'].includes(kind);
  const [push,twist,arc]=sampleClip('cut',slash?t:0);
  const [lift,reach,spellRoll]=sampleClip('spell',cast?t:0);
  const [raise,draw,arch]=sampleClip('loose',arrow?t:0);

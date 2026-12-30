@@ -88,9 +88,9 @@ input[type=range]{margin:0;min-width:0;flex:1;accent-color:var(--gold);height:18
 <div class="scrub"><input type="range" id="seek" aria-label="Replay time" min="0" max="64" step=".001"><span id="time"></span></div>
 <div class="row">
 <button id="restart" title="From the beginning" aria-label="From the beginning">↺</button><button id="play">Play</button>
-<button id="fit" title="Frame the entire battlefield">Fit map</button><button id="cast">Lineup</button><button id="model">Model</button>
+<button id="fit" title="Frame the entire battlefield">Fit map</button><button id="cast">Lineup</button><button id="model">Model</button><button hidden id="beat">Next action</button>
 <select id="speed" aria-label="Speed"><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option><option value="2">2×</option></select>
-<select id="lens" aria-label="Camera"><option value="auto">Action</option><option value="map">Whole map</option><option value="fight">Teamfight</option><option value="follow">Follow</option><option value="first">First person</option><option value="third">Third person</option><option value="objective">Objective</option><option value="free">Free · drag</option><option value="lineup">Lineup</option><option value="model">Model</option></select>
+<select id="lens" aria-label="Camera"><option value="auto">Action</option><option value="map">Whole map</option><option value="fight">Teamfight</option><option value="follow">Follow</option><option value="first">First person</option><option value="third">Third person</option><option value="objective">Objective</option><option value="free">Free · drag</option><option value="lineup">Lineup</option><option value="model">Stand</option><option value="pose">Match pose</option></select>
 <select id="focus" aria-label="Follow player" hidden></select><button hidden id="site">Next site</button>
 <button id="rotate" title="Rotate">Rotate</button><button id="less" aria-label="Zoom out">−</button><button id="more" aria-label="Zoom in">＋</button>
 <select id="basin" aria-label="Sundertide replay"><option value="6">Laning</option><option value="4">First contest</option><option value="5">Regroup</option><option value="0">6v6 · v27</option></select>
@@ -106,7 +106,7 @@ let running=false,stamp=0,lastFrame=0,which=0,rotation=1,magnify=1,site=0;
 function update(){
  const mode=lens.value,t=Number(slider.value),f=D.frames[Math.floor(t)];
  const immersive=mode==='first'||mode==='third';
- const modelling=mode==='model';
+ const modelling=mode==='model'||mode==='pose';
  by('focus').hidden=mode!=='follow'&&!immersive&&!modelling;
  by('model').textContent=modelling?'Next model':'Model';
  by('rotate').hidden=by('more').hidden=by('less').hidden=immersive;
@@ -115,6 +115,11 @@ function update(){
  const list=by('focus');
  for(const item of list.options)item.disabled=(immersive||modelling)&&vision>=0&&Math.floor(item.index/6)!==vision;
  if((immersive||modelling)&&list.options[list.selectedIndex].disabled)list.selectedIndex=vision*6;
+ by('beat').hidden=!modelling;
+ if(modelling){
+  by('beat').disabled=nextBeat(list.selectedIndex,t)===null;
+  by('beat').textContent=by('beat').disabled?'No actions':'Next action';
+ }
  by('site').hidden=mode!=='objective';
  const alt=by('contrast').selectedIndex===1;
  seek(t,{mode,id:mode==='objective'?site:by('focus').selectedIndex,rotation,zoom:magnify,
@@ -174,8 +179,14 @@ function launch(n,plant=false){
  by('site').textContent=D.tide?'Next pit':'Next site';
  fitMap();
 }
-by('restart').onclick=()=>{slider.value=0;toggle(true);update()};
-by('play').onclick=()=>{if(lens.value==='lineup')by('cast').click();else if(lens.value==='model')fitMap();toggle(!running)};
+function movingPose(){if(lens.value==='model')lens.value='pose'}
+by('beat').onclick=()=>{
+ const t=nextBeat(by('focus').selectedIndex,slider.valueAsNumber);
+ if(t===null)return;
+ toggle(false);movingPose();slider.value=t;update();
+};
+by('restart').onclick=()=>{movingPose();slider.value=0;toggle(true);update()};
+by('play').onclick=()=>{if(lens.value==='lineup')by('cast').click();else movingPose();toggle(!running)};
 const wireClip=()=>launch([1,2,3,7][by('district').selectedIndex]);
 by('wire').onclick=wireClip;by('river').onclick=()=>launch(Number(by('basin').value));
 by('opts').onclick=()=>{by('settings').hidden=!by('settings').hidden};
@@ -184,7 +195,7 @@ function fitMap(){
  lens.value='map';magnify=1;rotation=0;anchor=null;update();
 }
 function zoomBy(factor,x=sw/2,y=sh/2){
- if(lens.value==='model'){magnify=factor>1?2:1;update();return}
+ if(lens.value==='model'||lens.value==='pose'){magnify=factor>1?2:1;update();return}
  if(['lineup','first','third'].includes(lens.value))return;
  if(['map','free'].includes(lens.value)){
   const next=clip(magnify*factor,1,11);
@@ -244,7 +255,7 @@ by('cast').onclick=()=>{
 };
 by('model').onclick=()=>{
  toggle(false);
- if(lens.value==='model'){
+ if(lens.value==='model'||lens.value==='pose'){
   const list=by('focus');
   do {list.selectedIndex=(list.selectedIndex+1)%list.options.length}while(list.options[list.selectedIndex].disabled);
  }else{
@@ -254,11 +265,11 @@ by('model').onclick=()=>{
 };
 by('rotate').onclick=()=>{rotation=(rotation+1)%8;update()};
 by('site').onclick=()=>{site++;update()};
-slider.oninput=()=>{toggle(false);update()};
+slider.oninput=()=>{movingPose();toggle(false);update()};
 lens.onchange=()=>{
  magnify=lens.value==='free'?2:1;
  if(['lineup','model'].includes(lens.value))toggle(false);
- rotation=['map','lineup','model','free'].includes(lens.value)?0:1;
+ rotation=['map','lineup','model','pose','free'].includes(lens.value)?0:1;
  update();
 };
 by('focus').onchange=update;
