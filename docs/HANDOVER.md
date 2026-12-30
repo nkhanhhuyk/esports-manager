@@ -6,7 +6,7 @@ The owner's request of 30 Dec is in work: `TASK_BOARD.md` → RQ1 to RQ21, [sess
 opening of a career, the picture links, the rule for who switches games, the ranked matches behind the solo queue ladder, organisations that start teams in
 other games, matches in MOBAs that play more like professional ones, smaller saves that open faster, players who move on when no club wants them, one organisation
 behind every club of a brand, a second world event, the market for coaches, written commentary, fewer absurd stat lines, a notification when simulating is done, shorter
-pages, the What's new page, the home screen widget and a club of one's own. In no APK yet. The owner's second message of 30 Dec is RQ22 to RQ28, the third RQ29 to RQ33.
+pages, the What's new page, the home screen widget, a club of one's own, expansion drafts and a cup of one's own. In no APK yet. The owner's second message of 30 Dec is RQ22 to RQ28, the third RQ29 to RQ33, the fourth RQ34 and RQ35.
 
 **What to know about the new code:**
 
@@ -27,6 +27,8 @@ pages, the What's new page, the home screen widget and a club of one's own. In n
   `Circuits.ownerLeague(w, title, region, country)` with the country, or `Circuits.circuitOf(w, team)`.
 - **Expansion drafts** (`mgmt/ExpansionDraft.kt`, `World.drafts`): the new clubs of a league that grows get their players there, not from the market. While one is open, `Market.dailyParts` and
   `coverUserRosters` leave the new clubs alone (`ExpansionDraft.picking`). A move of that kind is `ExpansionDraft.TAKEN` in careers, contracts and the list of transfers.
+- **Cups of an organisation** (`mgmt/OwnCups.kt`, `World.ownCups`): an edition is a competition with `customId >= 1,000,000`; `OwnCups.cupOf(w, comp)` finds its cup. `daily` runs before the matches (answers,
+  the field), `evening` after them (visitors, tickets), `onFinished` after the final.
 - **Where a club is from** is `Amateur.home(w, team)` for every team; pages of competitions show it with `TeamChip(…, from = true)` or `HomeFlag`. `standing(w, team)` is "Professional", "Amateur" or
   nothing.
 - **The International Wildcard Championship** (`comp/Wildcard.kt`, event key `iwc`): the leagues without a place at the world championship. `RegionReport.EVENTS` has it as the

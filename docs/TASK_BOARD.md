@@ -25,7 +25,7 @@ preset. For the Original and Arena editions; version 3 stays with Codex.
 | RQ14 A rival manager (8) | P2 | Claude Code | planned | |
 | RQ15 The clubs' meeting (9) | P2 | Claude Code | planned | |
 | RQ16 Expansion draft (10) | P2 | Claude Code | done | `mgmt/ExpansionDraft.kt`, `ui/ExpansionDraftUi.kt`, `Leagues.grow`; `ExpansionDraftTest`, `ExpansionDraftPageTest` |
-| RQ17 A cup of your own (11) | P2 | Claude Code | planned | |
+| RQ17 A cup of your own (11) | P2 | Claude Code | done | `mgmt/OwnCups.kt`, `ui/OwnCupUi.kt`; `OwnCupsTest`, `OwnCupPageTest` |
 | RQ18 Farewell match (12) | P2 | Claude Code | planned | |
 | RQ19 This season's shirt (13) | P2 | Claude Code | planned | |
 | RQ20 Widget for the home screen (15) | P2 | Claude Code | done | `widget/CareerWidget.kt`, `widget/WidgetFacts.kt`; `WidgetTest` |
@@ -52,6 +52,13 @@ The owner's third message of 30 Dec 2026 (four screenshots of their career in De
 | RQ31 Seasons at a club with a break: "2027, 2030", not "2027–2030" | P1 | Claude Code | done | `CareerPositions.seasonsAt`, `seasonSpans`; `CareerPositionsTest`, `PlayerCareerHistoryTest` |
 | RQ32 One organisation with several teams in one game, each in another country ("ONIC PH") | P1 | Claude Code | done | `mgmt/Abroad.kt`, `ui/DivisionUi.kt`; `AbroadTest`, `BrandsTest`, `NewTeamPageTest` |
 | RQ33 A country's clubs leave a league of several countries for one of their own; weak leagues join into one and part again | P1 | Claude Code | done | `comp/Unions.kt`, `ui/UnionsUi.kt`; `UnionsTest` |
+
+The owner's fourth message of 30 Dec 2026 (three screenshots: a support won the MSI as its MVP and was back in the academy two weeks later):
+
+| Task | Priority | Agent | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| RQ34 Somebody from the academy who plays well stays with the first team | P1 | Claude Code | done | `Lineups.merit`, `Academies.keepsCallUp`; `CallUpStarsTest` |
+| RQ35 Organisations run by the computer also leave games, each for its own reason, and keep the others | P1 | Claude Code | in progress | |
 
 Not chosen from that list: fantasy league (3), try it out (5), two managers on one phone (6), share it (14).
 

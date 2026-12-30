@@ -31,6 +31,9 @@ object Commerce {
     /** Every sponsor name the game can make (sentences read them as names of companies, see data/Words). */
     fun companies(): List<String> = (INDUSTRIES + OLD_INDUSTRIES).let { all -> A.flatMap { a -> (all.map { it.substringBefore(' ').replaceFirstChar { c -> c.uppercase() } } + all + Economy.COMPANY_B).distinct().map { "$a $it" } } }
 
+    /** A made-up company: its name and what it sells. */
+    fun company(rng: Rng): Pair<String, String> = rng.pick(INDUSTRIES).let { ind -> "${rng.pick(A)} ${ind.substringBefore(' ')}" to ind }
+
     /** A sponsor's monthly value for this organisation (reputation, divisions, fans). */
     fun value(w: World, org: Org): Double = org.teams.sumOf { Economy.divisionValue(w, w.teams[it]) } * 0.065 * (0.5 + org.rep / 100) / 3 * Staffing.sponsorFactor(w, org.id)
 

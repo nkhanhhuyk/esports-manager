@@ -532,10 +532,10 @@ object Academies {
 
     /**
      * Each day, before the matches, for called-up players whose regular is available again: an AI club keeps
-     * the player in the main team when they played well and are close to the regular (or better), else sends
-     * them back; your club decides (an inbox note). Without a decision the player goes back after [DECIDE] days,
-     * unless the coach has them in the lineup. A call-up whose team or academy changed ends (the player stays
-     * where they are).
+     * the player in the main team when they are about as good as the regular or played so well that it makes up for
+     * the difference, else sends them back; your club decides (an inbox note). Without a decision the player goes
+     * back after [DECIDE] days, unless the coach has them in the lineup or would keep them by the same measure. A
+     * call-up whose team or academy changed ends (the player stays where they are).
      */
     fun callUpsDaily(w: World) {
         for (p in w.players) {
@@ -546,6 +546,8 @@ object Academies {
             // Your club was asked and has not decided ([callUpFor] is then minus the day it ends).
             if (p.callUpFor < -1 && w.day >= -p.callUpFor) {
                 if (p.id in team.lineup) p.callUpFor = -1
+                else if (earned(w, p, team) >= STAR && keep(w, p).ok)
+                    w.inbox.add(dev.uem.em.model.Message(w.day, "Head coach", "${p.handle} stays with the main team", "${p.handle} has earned it: ${played(w, p, team)}. The academy has nothing left to teach them. You can still move them down from their page."))
                 else {
                     w.inbox.add(dev.uem.em.model.Message(w.day, "Head coach", "${p.handle} is back in the academy", "Nobody is missing at ${whose(p.handle)} position any more, so they play for ${academy.name} again. You can call them up or promote them from their page."))
                     sendBack(w, p)
@@ -561,13 +563,12 @@ object Academies {
                 }
                 Lineups.available(w, cover) -> if (w.isUserTeam(team.id)) {
                     p.callUpFor = -(w.day + DECIDE)
-                    val line = p.stats.ofSeason(w.season).lastOrNull { it.teamId == team.id }
+                    val star = earned(w, p, team) >= STAR
                     w.inbox.add(dev.uem.em.model.Message(w.day, "Head coach", "${cover.handle} is back: keep ${p.handle}?",
-                        "${cover.handle} is available again. ${p.handle} played ${line?.gp ?: 0} game${if (line?.gp == 1) "" else "s"} for ${team.name}" +
-                            (if (line != null && line.gp > 0) " (average rating %.2f)".format(line.ratingSum / line.gp) else "") +
-                            ". Keep them in the main team or send them back to ${academy.name} from their page; without a decision they go back on ${dev.uem.em.core.Dates.format(w.day + DECIDE)}."))
+                        "${cover.handle} is available again. ${p.handle} played for ${team.name}: ${played(w, p, team)}. Keep them in the main team or send them back to ${academy.name} from their page; without a decision " +
+                            (if (star) "they stay, they have earned it." else "they go back on ${dev.uem.em.core.Dates.format(w.day + DECIDE)}.")))
                 } else if (keepsCallUp(w, p, cover, team) && keep(w, p).ok) {
-                    w.news.add(dev.uem.em.model.News(w.day, "${team.name} keep ${p.handle}", "${p.handle} stays with ${team.name} after covering for ${cover.handle}.", listOf(team.id)))
+                    w.news.add(dev.uem.em.model.News(w.day, "${team.name} keep ${p.handle}", "${p.handle} covered for ${cover.handle} and stays with ${team.name}: ${played(w, p, team)}.", listOf(team.id), p.id))
                 } else sendBack(w, p)
             }
         }
@@ -576,14 +577,32 @@ object Academies {
     /** Days your club has to decide about a called-up player whose regular is back. */
     private const val DECIDE = 14
 
-    /** An AI club keeps a called-up player who played well and is close to the regular, or better. */
+    /**
+     * An AI club keeps a called-up player who is better than the regular, or who played well and is close to them: the better they played, the further from
+     * the regular's ability they may be (the owner, 30 Dec 2026: the MVP of an MSI went back to the academy two weeks after it).
+     */
     private fun keepsCallUp(w: World, p: Player, regular: Player, team: Team): Boolean {
         val t = Catalogue.get(team.titleId)
         val role = t.role(regular.mainRole)
         val gap = dev.uem.em.sim.Ratings.effectiveness(regular, t, role) - dev.uem.em.sim.Ratings.effectiveness(p, t, role)
         val line = p.stats.ofSeason(w.season).lastOrNull { it.teamId == team.id }
         val form = if (line != null && line.gp >= 3) line.ratingSum / line.gp else 0.0
-        return gap < -1 || (gap < 3 && form >= 1.05 && team.roster.size <= t.teamSize + 3)
+        val earned = earned(w, p, team)
+        return gap < -1 || (gap < 3 + earned && form >= 1.05 && team.roster.size <= t.teamSize + (if (earned >= STAR) 4 else 3))
+    }
+
+    /** What a call-up has shown so far, in points of ability: how they played ([Lineups.merit]) and the awards they won with the team this season. */
+    private fun earned(w: World, p: Player, team: Team): Double = maxOf(0.0, Lineups.merit(w, team, p) ?: 0.0) + 6 * mvps(w, p, team).size.coerceAtMost(2)
+    /** From here on nobody sends them down again. */
+    private const val STAR = 8.0
+    /** The events of this season they were the MVP of with the team. */
+    private fun mvps(w: World, p: Player, team: Team): List<String> =
+        w.comps.filter { it.season == w.season && it.titleId == team.titleId && it.done && it.mvp == p.id && it.pstats[p.id]?.teamId == team.id }.map { "${it.name} MVP" }
+    /** "28 games, average rating 1.29, MSI 2031 MVP". */
+    private fun played(w: World, p: Player, team: Team): String {
+        val line = p.stats.ofSeason(w.season).lastOrNull { it.teamId == team.id }
+        if (line == null || line.gp == 0) return "no games yet"
+        return dev.uem.em.core.counted(line.gp, "game") + ", average rating %.2f".format(line.ratingSum / line.gp) + mvps(w, p, team).take(2).joinToString("") { ", $it" }
     }
 
     /** Move a player between a main team and its academy (no fee, same contract). */

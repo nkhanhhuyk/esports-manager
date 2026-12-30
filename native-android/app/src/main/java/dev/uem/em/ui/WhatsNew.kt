@@ -53,6 +53,8 @@ internal object WhatsNew {
 
     val RELEASES: List<Release> = listOf(
         Release("Newest", listOf(
+            Thing("A cup of your own", "Invite clubs to a tournament on a free weekend. You choose the hall, the price of a ticket and the prize money, companies pay for their name on it, and a good cup is better known the next year.",
+                Icons.Rounded.Star, "Plan a cup", "When you run a club that plays.") { vm, w -> dev.uem.em.mgmt.OwnCups.let { x -> if (x.mine(w).isEmpty() && x.blocked(w) != null) false else { vm.openAt(Screen.Business, "Venue and events"); true } } },
             Thing("Expansion drafts", "When a top league takes in two clubs, the others name whom they keep and the new ones pick from the rest on New Year's Day. Name your own list, or offer for a place and build a team from the picks.",
                 Icons.Rounded.Person, "Open the draft", "Leagues announce their growth on 22 November. Your inbox says so when your league is one of them.") { vm, w ->
                 w.drafts.lastOrNull { it.status != dev.uem.em.mgmt.ExpansionDraft.OFF }?.let { vm.go(Screen.ExpansionDraft(it.leagueId, it.season)); true } ?: false },

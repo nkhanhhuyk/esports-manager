@@ -104,6 +104,8 @@ class LinkAuditTest {
         val old = scene?.clubs?.firstOrNull { it.past >= 0 }?.let { w.teams[it.past] }
         // A draft of your league, as announced for next season.
         val draft = w.leagues[t1.leagueId].let { l -> dev.uem.em.mgmt.ExpansionDraft.near(w, l) ?: dev.uem.em.mgmt.ExpansionDraft.announce(w, l, w.season + 1).let { dev.uem.em.mgmt.ExpansionDraft.near(w, l)!! } }
+        // A cup of your own whose clubs have been asked.
+        val cup = dev.uem.em.mgmt.OwnCups.let { x -> x.mine(w).firstOrNull() ?: x.plan(w)?.also { c -> x.leaveToStaff(w, c) } }
         val awards = dev.uem.em.model.NewsArchive.let { a -> (a.count(w) - 1 downTo 0).firstOrNull { a.at(w, it)?.title?.endsWith(" awards") == true } } ?: 0
         val screens = listOf(
             "home" to Screen.Home, "regions" to Screen.Regions, "planner" to Screen.Planner,
@@ -116,7 +118,7 @@ class LinkAuditTest {
             "circuits" to Screen.Circuits, "national" to Screen.Team(nat.id), "academy" to Screen.Team(academy.id),
             "road" to Screen.Road(t1.id), "business" to Screen.Business, "transfers" to Screen.Transfers,
             "compare-hub" to Screen.CompareHub, "amateur" to Screen.Amateur(title, nat.nationalOf),
-            "patches" to Screen.Patches, "centre" to Screen.Centre, "watch" to Screen.Watch, "more" to Screen.More, "whats-new" to Screen.New, "found-club" to Screen.Found, "expansion-draft" to Screen.ExpansionDraft(draft.leagueId, draft.season), "settings" to Screen.Settings,
+            "patches" to Screen.Patches, "centre" to Screen.Centre, "watch" to Screen.Watch, "more" to Screen.More, "whats-new" to Screen.New, "found-club" to Screen.Found, "expansion-draft" to Screen.ExpansionDraft(draft.leagueId, draft.season), "own-cup" to Screen.OwnCup(cup?.id ?: -1), "settings" to Screen.Settings,
             "compare" to Screen.Compare(faker.id, t1.roster.first { it != faker.id }), "news" to Screen.NewsArticle(0), "awards-news" to Screen.NewsArticle(awards), "maps" to Screen.MapBook(),
             "national-job" to Screen.National, "pickem" to Screen.Pickem(), "practice" to Screen.Practice(), "loans" to Screen.Loans(), "loan-club" to Screen.Loans(t1.roster.minBy { w.players[it].ca }),
             "open-trials" to Screen.OpenTrials(t1.id), "first-season" to Screen.FirstPro(t1.id), "final-day" to Screen.FinalDay(comp.id, 0), "cup-scout" to Screen.CupScout(title, nat.nationalOf, w.season, 0), "team-history" to Screen.Team(t1.id, TEAM_HISTORY),

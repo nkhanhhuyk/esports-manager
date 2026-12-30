@@ -98,6 +98,7 @@ fun BusinessScreen(vm: GameVm, w: World) {
                 }
             }
         }
+        if (part == 3) item { OwnCupsCard(vm, w) }
         // Fan events.
         if (part == 3) item {
             Card("Fan events") {

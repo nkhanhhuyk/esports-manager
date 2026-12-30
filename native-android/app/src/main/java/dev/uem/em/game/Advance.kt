@@ -237,6 +237,8 @@ object Advance {
             yield(Step({ timed(0) { startSub(3) { dev.uem.em.mgmt.NationalJobs.daily(w) } } }, name = "national team job"))
             if (w.openTrials.isNotEmpty()) yield(Step({ timed(0) { dev.uem.em.mgmt.OpenTrials.daily(w) } }, name = "open trial"))
             if (Dates.date(w.day).dayOfMonth == 1) yield(Step({ timed(0) { dev.uem.em.mgmt.LoanCheck.daily(w); if (Dates.month(w.day) == 1) w.covered.clear() } }, name = "loans"))
+            // Your own cup: answers to the invitations, and the field.
+            if (w.ownCups.isNotEmpty()) yield(Step({ timed(0) { dev.uem.em.mgmt.OwnCups.daily(w) } }, name = "own cup"))
             // Nobody is due twice today (settled the evening before; again here for a save made by an older version).
             yield(Step.inParts("events starting") { counted(Progress.startParts(w, d)) { timing[0] += it; startTiming[4] += it } })
             yield(Step({ timed(0) { startSub(4) { dev.uem.em.comp.Clashes.settle(w, d) } } }, name = "fixture clashes"))
@@ -357,6 +359,7 @@ object Advance {
             val out = ArrayList<Step>()
             fun step(name: String, f: () -> Unit) = out.add(Step(f, name = name))
             step("daily") { timed(2) { daily(w) } }
+            if (w.ownCups.isNotEmpty()) step("own cup") { timed(2) { dev.uem.em.mgmt.OwnCups.evening(w) } }
             for (job in w.missions.asReversed()) {
                 if (job.complete || job.due>d) continue
                 var ids = emptyList<Int>()

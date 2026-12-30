@@ -4,6 +4,7 @@ import dev.uem.em.core.Dates
 import dev.uem.em.model.Player
 import dev.uem.em.model.Team
 import dev.uem.em.model.World
+import dev.uem.em.model.openLine
 import dev.uem.em.titles.Catalogue
 
 /** Lineup selection: greedy maximum-effectiveness assignment of available players to positions. */
@@ -28,19 +29,50 @@ object Lineups {
         return choose(w, team, players)
     }
 
+    /** From so many games for the team in a season a coach reads how somebody plays. */
+    private const val SEEN = 5
+
+    /**
+     * What somebody's games for the team this season say beyond their ability, in points of it: the better they played, the oftener they were a series' MVP and the
+     * more games it was, the more. Null before [SEEN] games.
+     */
+    fun merit(w: World, team: Team, p: Player): Double? {
+        val l = p.stats.openLine(w.season, team.titleId, team.id)?.takeIf { it.gp >= SEEN } ?: return null
+        return (l.gp / (l.gp + 12.0) * ((l.ratingSum / l.gp - 1) * 60 + 25.0 * l.mvps / l.gp)).coerceIn(-10.0, 20.0)
+    }
+
+    /**
+     * Two who have both played a position for the team this season are compared by how they played too (30 Dec 2026, the owner: an academy player came up, won the
+     * MSI as its MVP and lost the place again to somebody with the bigger number). Somebody who has not played yet counts like the average of those who have.
+     */
+    private fun merits(w: World, team: Team, players: List<Player>): Map<Int, Double> {
+        if (players.size < 2) return emptyMap()
+        var out: HashMap<Int, Double>? = null
+        for ((_, rivals) in players.groupBy { it.roles[0] }) {
+            if (rivals.size < 2) continue
+            val seen = rivals.map { merit(w, team, it) }
+            if (seen.count { it != null } < 2) continue
+            val mean = seen.filterNotNull().average()
+            val all = out ?: HashMap<Int, Double>().also { out = it }
+            for ((i, p) in rivals.withIndex()) all[p.id] = (seen[i] ?: mean) - mean
+        }
+        return out ?: emptyMap()
+    }
+
     /** The lineup a coach would make of these players for the team (theirs today, or the ones it will have: see mgmt.NewYear). */
     fun choose(w: World, team: Team, players: List<Player>): MutableList<Int> {
         val t = Catalogue.get(team.titleId)
         val roles = t.lineupRoles
         class Pair(val p: Player, val ri: Int, val e: Double, val tier: Int)
         val pairs = ArrayList<Pair>(players.size * roles.size)
+        val merits = merits(w, team, players)
         for (p in players) {
             val pp = if (t.characters.isNotEmpty()) Ratings.charProf(p, t, roles[0]) else null
             for (i in roles.indices) {
                 val role = roles[i]
                 // 0: main position, 1: second position, 2: out of position.
                 val tier = if (p.roles[0] == role.id) 0 else if (p.roles.getOrNull(1) == role.id) 1 else 2
-                pairs.add(Pair(p, i, Ratings.effectiveness(p, t, role, null, pp) - p.fatigue * 0.03, tier))
+                pairs.add(Pair(p, i, Ratings.effectiveness(p, t, role, null, pp) - p.fatigue * 0.03 + (merits[p.id] ?: 0.0), tier))
             }
         }
         val slots = IntArray(roles.size) { -1 }
@@ -97,7 +129,7 @@ object Lineups {
             for (p in bench.sortedByDescending { it.ca }) {
                 val c = fit?.change(p) ?: continue
                 val out = w.players[c.replaces]
-                if (c.strength - (p.fatigue - out.fatigue) * 0.03 / slots.size < BENCH_GAIN) continue
+                if (c.strength + ((merits[p.id] ?: 0.0) - (merits[out.id] ?: 0.0) - (p.fatigue - out.fatigue) * 0.03) / slots.size < BENCH_GAIN) continue
                 if (cap >= 0 && dev.uem.em.mgmt.Imports.isImport(w, p, team) && !dev.uem.em.mgmt.Imports.isImport(w, out, team)) {
                     if (imports >= cap) continue
                     imports++

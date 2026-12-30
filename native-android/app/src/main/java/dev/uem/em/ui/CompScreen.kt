@@ -324,8 +324,9 @@ internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
                 Muted(listOfNotNull(c.host.takeIf { it.isNotEmpty() }?.let { "Host: $it" }, "Prestige ${c.prestige}" + (prev?.let { p0 -> if (p0.prestige != c.prestige) " (${if (c.prestige > p0.prestige) "▲" else "▼"} from ${p0.prestige} in ${p0.season})" else "" } ?: "")).joinToString(" · "), 11)
                 if (c.attendance>0) {
                     KV("Opening attendance","%,d".format(c.attendance))
-                    Note("Home support lifts morale. Visiting squads gain one fatigue point within their continent, three from abroad.")
+                    if (c.customId < 0) Note("Home support lifts morale. Visiting squads gain one fatigue point within their continent, three from abroad.")
                 }
+                if (c.customId >= 0) OwnCupLink(vm, w, c)
                 if (w.role == "commissioner" && !c.done) Row {
                     if (t.isMoba) { Pill("Comms: rule") { c.coachComms = -1; vm.edit() }; Pill("allow") { c.coachComms = 1; vm.edit() }; Pill("ban") { c.coachComms = 0; vm.edit() } }
                     else for (k in listOf(1, 2, 3, 4)) Pill(count(k, "timeout")) { c.timeouts = k; vm.edit() }
@@ -535,7 +536,12 @@ private fun CircuitPointsTab(vm: GameVm, w: World, c: Competition) {
 private fun StageCard(vm: GameVm, w: World, c: Competition, st: Stage) {
     Card(st.name, right = { Muted("${stageType(st)} · ${lengths(st)} · ${statusLabel(w, st.status, st.startDay)}", 11) }) {
         if (st.status == 0 && st.standings.isEmpty() && st.bracket.all { it.teamA < 0 && it.teamB < 0 }) {
-            if (c.neverPlayed) Muted("Not played.") else Muted("Starts ${Dates.format(st.startDay)}. Entrants: ${entrantSummary(c)}.")
+            val field = invitedTeams(w, c)
+            if (c.neverPlayed) Muted("Not played.")
+            else if (field.isNotEmpty() && st === c.stages.firstOrNull()) {
+                Muted("Starts ${Dates.format(st.startDay)} with:")
+                for (id in field) Row(Modifier.padding(vertical = 4.dp)) { TeamChip(w, id, vm, 20.dp, from = true) }
+            } else Muted("Starts ${Dates.format(st.startDay)}. Entrants: ${entrantSummary(c)}.")
             return@Card
         }
         when (st.type) {
@@ -792,9 +798,15 @@ internal fun teamsExpected(w: World, c: dev.uem.em.model.Competition): Pair<Int?
     val rule = c.entrants.singleOrNull().orEmpty()
     if (rule.startsWith("amworld:")) return dev.uem.em.mgmt.Amateur.CONTINENTS.size * 2 to false
     if (rule.startsWith("league:")) w.leagues.getOrNull(rule.split(':')[1].toIntOrNull() ?: -1)?.let { l -> return l.teamIds.count { w.teams[it].active } to false }
+    invitedTeams(w, c).let { if (it.isNotEmpty()) return it.size to false }
     val last = if (c.defKey.isEmpty()) null else w.comps.filter { it.defKey == c.defKey && it.season < c.season && it.teamIds.isNotEmpty() }.maxByOrNull { it.season }
     return last?.teamIds?.size to (last != null)
 }
+
+/** The teams of an event to which every team was invited by name, or none. */
+internal fun invitedTeams(w: World, c: dev.uem.em.model.Competition): List<Int> =
+    if (c.entrants.isEmpty() || c.entrants.any { !it.startsWith("ids:") }) emptyList()
+    else c.entrants.flatMap { r -> r.removePrefix("ids:").split(',').mapNotNull { it.toIntOrNull() } }.filter { it in w.teams.indices }.distinct()
 
 internal fun entrantSummary(c: dev.uem.em.model.Competition): String = c.entrants.map { if (it.startsWith("kind:")) "kind:" + it.substringAfterLast(':') else it.substringBefore(':') }.distinct().joinToString {
     when (it) {

@@ -125,6 +125,25 @@ gift; the test found it. Another fault it found was in the test itself: the club
 `ClubOriginTest` opens the pages of a first team, a second team, an amateur club, two organisations and two leagues of several countries. `CareerPositionsTest` and `PlayerCareerHistoryTest` have the owner's case:
 one club in 2027 and 2030, another in between.
 
+## The MSI's MVP in the academy (RQ34)
+
+The owner's screenshots: MrLance came up from Beijing JDG's academy on 4 July 2031, played 28 games (19 won, rating 1.29), won the MSI as its MVP and was sent back on 18 July. `Academies.keepsCallUp`
+kept somebody only within three points of the regular's ability. `CallUpStarsTest` (four tests) has this case: Jaehyuk covers for Siwoo at Dplus KIA, 9.2 points behind, with the same numbers; they stay
+and start. Somebody with an average rating goes back, two good games are not enough, and at your own club a star stays when you say nothing.
+
+## A cup of one's own (RQ17)
+
+`OwnCupsTest` (three tests) and `OwnCupPageTest` (one, from the plan to the accounts, with pictures) pass. Four cups were then held for four years by the staff alone:
+
+| Cup | Clubs, hall | Visitors 2027 → 2030 | Result a year | How well known (of 100) |
+| --- | --- | --- | --- | --- |
+| Gen.G, January | 8 clubs, 12,000 seats, $100K prize money | 9,360 → 12,000 | -$6K, +$97K, +$145K, +$324K | 33 → 63 |
+| FURIA, March | 4 clubs, 1,200 seats, ticket $10 | 1,200 each year | -$11K, -$14K, -$14K, +$3K | 21 → 46 |
+| Dire Wolves, July | 4 clubs, 1,200 seats | 609 → 1,200 | -$44K, -$15K, -$1K, $0 | 12 → 32 |
+| KaBuM!, November | 4 clubs, 1,200 seats, ticket $10 | 1,200 each year | $0, -$5K, $0, -$16K | 14 → 30 |
+
+(Without the prize money that came back with the own team: up to $20K.) A big club earns with it from the second year on, a small one pays a little for supporters and a name.
+
 ## The expansion draft (RQ16)
 
 `ExpansionDraftTest` (four tests) and `ExpansionDraftPageTest` (two) pass. In a test world the LCK took in ROX Tigers and Azubu Frost: eight of its ten clubs lost a player (Delight, Doran, Career, Diable, Willer,

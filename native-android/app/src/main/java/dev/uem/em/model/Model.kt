@@ -241,6 +241,8 @@ class World(
     val ownClubs: MutableList<dev.uem.em.mgmt.FoundedClub> = ArrayList(),
     /** The expansion drafts, the oldest first (see [dev.uem.em.mgmt.ExpansionDraft]). */
     val drafts: MutableList<dev.uem.em.mgmt.LeagueDraft> = ArrayList(),
+    /** Cups organisations hold themselves, yours above all (see [dev.uem.em.mgmt.OwnCups]). */
+    val ownCups: MutableList<dev.uem.em.mgmt.OwnCup> = ArrayList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }

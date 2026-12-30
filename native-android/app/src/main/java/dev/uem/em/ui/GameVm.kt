@@ -55,6 +55,8 @@ sealed class Screen {
     data class Draw(val compId: Int) : Screen()
     /** The open trials of an amateur club you run (see mgmt.OpenTrials). */
     data class OpenTrials(val teamId: Int) : Screen()
+    /** A cup your organisation holds itself (see mgmt.OwnCups); without a number: the ones you have. */
+    data class OwnCup(val id: Int = -1) : Screen()
     /** A league's expansion draft (see mgmt.ExpansionDraft). */
     data class ExpansionDraft(val league: Int, val season: Int) : Screen()
     /** Pick'em: the call of a world championship (-1: the one that is open) and your years (see mgmt.Pickem). */

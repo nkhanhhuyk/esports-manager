@@ -1963,6 +1963,7 @@ object Progress {
         dev.uem.em.mgmt.Supporters.onCompetitionFinished(w, c)
         dev.uem.em.mgmt.ChampionshipSkins.launch(w, c)
         if (c.circuit.isNotEmpty()) { dev.uem.em.mgmt.Amateur.onFinished(w, c); dev.uem.em.mgmt.OpenCups.onFinished(w, c) }
+        if (c.customId >= 0) dev.uem.em.mgmt.OwnCups.onFinished(w, c)
         Season.afterFinish(w, c)
         // The event's player stats are final: packed into arrays (a long career keeps thousands of them in memory).
         c.packStats()

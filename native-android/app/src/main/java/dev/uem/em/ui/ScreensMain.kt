@@ -803,7 +803,7 @@ fun MoreScreen(vm: GameVm, w: World) {
         "Your club" to listOf(
             MoreEntry("Inbox", if (unread > 0) "$unread unread" else "Messages, offers, reports", Icons.Rounded.Email, Screen.Inbox, Ui.accent2, unread),
             MoreEntry("Finances", "Balance, income and expenses, sponsors, facilities", Icons.Rounded.Build, Screen.Finances, Ui.win),
-            MoreEntry("Business", "Sponsor deals, content creators, your venue and fan events", Icons.Rounded.ShoppingCart, Screen.Business, Ui.gold),
+            MoreEntry("Business", "Sponsor deals, content creators, your venue, fan events and a cup of your own", Icons.Rounded.ShoppingCart, Screen.Business, Ui.gold),
             MoreEntry("Board", "Objectives and confidence", Icons.Rounded.Warning, Screen.Board, Ui.gold),
             MoreEntry("Transfer planner", "Who is left on 1 January, your lineup then, and what a signing would change", Icons.Rounded.DateRange, Screen.Planner, Ui.accent),
             MoreEntry("Out on loan", "How much your loaned players play, month by month, and where else they could go", Icons.Rounded.Refresh, Screen.Loans(), Ui.win),

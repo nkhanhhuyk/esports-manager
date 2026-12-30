@@ -81,7 +81,13 @@ rules) and `native-android/docs/UPGRADE_REPORT.md` (each follow-up explains its 
 
 * **The coach's lineup** (`sim/Lineups.kt`): everybody at a main position first, then second positions, the best fit with the lineup among
   equals. It is chosen again before every match and at the end of a day on which the roster changed or somebody is fit again
-  (`Extras.lineupParts`). A lineup you set yourself stays while everybody in it can play.
+  (`Extras.lineupParts`). A lineup you set yourself stays while everybody in it can play. Between two of a position who have both
+  played at least five games for the team this season, how they played counts beside what they can do: rating above 1.00 times 60 plus
+  25 times the share of games that were a series' MVP, weighed with games / (games + 12), from -10 to +20 points (`Lineups.merit`).
+* **Call-ups** (`mgmt/Academies.kt`): somebody from the academy covers for a player who is out. When the regular is back, the club keeps
+  the academy player if they are better, or if they played well (rating 1.05 and more) and are not further behind than three points
+  plus their merit plus 6 for each event they were the MVP of. Everybody else goes back. Your own club decides within 14 days; without a
+  decision somebody with at least 8 points of merit and awards stays, others go back.
 * **Lineup synergy** (`sim/Composites.kt`): attributes are combined into phase skills (laning, teamfighting, objective control,
   late-game macro…; entry, utility, clutch… in shooters). A skill is covered when one player stands out in it against the
   lineup's level. Covered skills lift a team and gaps hold it back by up to 3 % in every match. `sim/LineupFit.kt` says what a
@@ -440,6 +446,25 @@ diamond and one old hand at most.
   4 January and 4 June: somebody who sits on the bench of one and would clearly play for the other goes there, and the team in the stronger league takes a star of the other for its own
   weaker starter. The import limit counts as for any other move, and the contract stays the same.
 * With two first teams in a game you say on a free agent's page which of them makes the offer.
+
+### A cup of your own (30 Dec 2026)
+
+`mgmt/OwnCups.kt`; one cup for each game in which your organisation has a first team, once a year. The edition is a competition like the ones of the Event studio (`Competition.customId` from 1,000,000
+on), so it counts for nothing but itself: no points, no coefficient, no place anywhere.
+
+* **When.** Four weekends on which most clubs are free: 5 and 6 January (4 to 6 with eight clubs), the Sunday on or before 21 March, 18 July and 20 November. The first club is asked at least 14 days before; the field closes five days
+  before the start (1 January for the one in January, when the new line-ups are there).
+* **What a club asks for.** Its size is 60 % the organisation's reputation and 40 % this team's strength. The price rises steeply with it, from about $1K for a small club to more than $50K for the biggest,
+  and falls with what your cup draws: 45 % of your reputation, 35 % of the cup's renown and up to 20 points for the prize money. The journey comes on top ($1.5K in the country, $17K from another continent).
+* **Whether it comes.** Likely when the cup draws as much as the club is big; better for neighbours and clubs that have been there, worse from another continent. Half of the price costs 30 points of a hundred,
+  half as much again brings 16. A club that plays elsewhere on these days (or the day before or after) cannot come, and universities' teams are not asked.
+* **On the closing day** the staff look for clubs for the open places (whoever would come with at least 35 %). With fewer than eight but at least four, a cup of eight becomes one of four; with fewer than four,
+  or without the money for it, it is not held and nobody is paid.
+* **Money.** Start money, hall and prize money are paid on the closing day. Tickets, food and shirts and the broadcast come in each evening. How many people come depends on your supporters, the guests' (many
+  more from the same country), the round, the ticket (a price about 10 % higher costs 12 % of the visitors), the cup's renown and how popular the game is in the country; the hall sets the limit.
+* **Sponsors.** Three offers when the first club is asked: a sum, a smaller one that doubles when 80 % of the seats are sold, and a bigger one for the company's name in front.
+* **Afterwards.** The renown moves 40 % of the way to what the edition was worth: the clubs' size, the visitors, the prize money, and how often it has been held. A third of the visitors become supporters, and a
+  cup that is better known than its club lifts the club's reputation. A cup held every year by the staff goes on when you leave the organisation.
 
 ### Expansion draft (30 Dec 2026)
 

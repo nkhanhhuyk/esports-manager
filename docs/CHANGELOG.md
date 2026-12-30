@@ -14,6 +14,13 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 Since the APKs of 29 Dec 2026 (`7fdd7f4`); in no APK yet.
 
+* **Whoever comes up from the academy and plays well stays up** (`Lineups.merit`, `Academies.keepsCallUp`). A club looked only at the ability of the two when the regular was back, so the MVP of an
+  MSI went back to the academy. Now games, rating and MVP awards with the first team count as well, and the better somebody played, the further they may be behind the regular. The same comparison
+  decides who starts when two players of a position have both played this season. Your own club asks you as before; when you say nothing, a player who has earned it stays.
+* **A cup of your own** (`mgmt/OwnCups.kt`, `ui/OwnCupUi.kt`; Business, Venue and events). Your organisation invites clubs to a tournament on a free weekend: before the season, before the second or the
+  last split, or in November. You choose the game, four or eight clubs, the hall (your own venue or a rented one), the price of a ticket and the prize money. Every club has its price and its own
+  opinion of your cup, and answers within a few days; your staff can ask them for you, this year or every year. Three companies offer money, one of them for its name in front of the cup's.
+  The matches are real ones that you can play or watch. Afterwards the page has the visitors and the accounts of every edition. A good cup is better known the next year, so bigger clubs come.
 * **Expansion draft** (`mgmt/ExpansionDraft.kt`, `ui/ExpansionDraftUi.kt`). When a top league takes in two new clubs, they pick players from the clubs that are in it. Every club keeps four; of the
   others one at most can go, and the league pays 120 % of the market value for them. You name your four until 31 December. If your organisation has no team in that game, you can offer for one
   of the two places, and then you pick its first players yourself on 1 January. The page shows who could be picked, the picks in their order and, later, how the picked players did. A league with a
