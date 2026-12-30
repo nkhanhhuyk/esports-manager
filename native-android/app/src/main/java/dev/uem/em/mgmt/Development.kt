@@ -116,9 +116,14 @@ object Development {
         // Last week's results per team, in one pass over the fixtures.
         val wins = IntArray(w.teams.size)
         val losses = IntArray(w.teams.size)
+        // What the results do to the mood: a win everybody expected less than one nobody did (LeagueBalance.mood).
+        val results = DoubleArray(w.teams.size)
         for (f in w.fixtures) {
             if (!f.done || f.day <= w.day - 7) continue
-            if (f.winner == f.a) { wins[f.a]++; losses[f.b]++ } else { wins[f.b]++; losses[f.a]++ }
+            val aWon = f.winner == f.a
+            if (aWon) { wins[f.a]++; losses[f.b]++ } else { wins[f.b]++; losses[f.a]++ }
+            val chance = 1 / (1 + Math.pow(10.0, (w.teams[f.b].elo - w.teams[f.a].elo) / 400))
+            results[f.a] += LeagueBalance.mood(aWon, chance); results[f.b] += LeagueBalance.mood(!aWon, 1 - chance)
         }
         for (team in w.teams) {
             if (!team.active || team.nationalOf.isNotEmpty()) continue
@@ -133,7 +138,7 @@ object Development {
                 val p = w.players[pid]
                 if (p.path != null) CareerChoices.practice(w,team,p)
                 val starter = pid in team.lineup
-                var d = (wn - ls) * 1.5 + (if (starter) 0.8 else -1.2 + (if (p.ca < 60) 0.8 else 0.0))
+                var d = results[team.id] * 1.5 + (if (starter) 0.8 else -1.2 + (if (p.ca < 60) 0.8 else 0.0))
                 d += (65 - p.morale) * 0.05 * (0.5 + psych / 100)
                 // The dressing room: moods spread, chemistry lifts, an unsettled or underpaid player sulks.
                 d += (teamMood - p.morale) * 0.04 + support

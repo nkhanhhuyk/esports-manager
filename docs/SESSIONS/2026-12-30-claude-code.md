@@ -74,3 +74,33 @@ ended with two items or fewer. The rules and the numbers now: `GAME_MECHANICS.md
 Legends 12.2/15.6 → 9.4/16.9, Dota 2 21.5/35.1 → 18.2/33.3. Favourites win as often in both models (within 3 points, QuickCalibrationTest). Twenty-one test classes
 of the matches ran on it; three found values to correct (Honor of Kings and Dota 2 too short, the side laner's K/D/A in Mobile Legends, the deaths of LoL's losing
 mid laners), and those pass now.
+
+## Smaller saves that open faster (RQ1, second part)
+
+After the new decoder, reading was still three quarters of opening a career on a phone that has not compiled the app. Save version 3 keeps the tables of numbers beside
+the records (`ARCHITECTURE.md` → Saves). Measured in a test process:
+
+| | Career of January 2029 | Career of January 2034 |
+| --- | --- | --- |
+| File | 56 → 41 MB | 136 → 93 MB |
+| Reading, warm | 1.7 → 1.2 s | 2.3 → 1.2 s |
+| Writing | 3.3 → 2.2 s | 4.1 → 2.5 s |
+| Opening with everything around it, cold | 15.9 → 9.0 s (reading 12.2 → 6.1 s) | 25.0 → 12.4 s (reading 19.6 → 7.1 s) |
+
+Both careers were written in the new way, read again and compared collection by collection with the library's own encoding: no difference in 26 and 27 collections.
+TablesTest does the same with made-up worlds that hold everything a table can (names outside ASCII, numbers that are not whole, −0.0, empty and unfinished
+competitions, an ordinary map in the place of a packed one), and flips forty single bits in a file: each one is noticed.
+
+## The memory of long careers (RQ6, first part)
+
+The career of 22 December 2028 played on to 17 January 2034, with the code and rules before and after:
+
+| | Before | Now |
+| --- | --- | --- |
+| Memory the world holds (`HeapProbeTest`) | 227 MB | 207 MB |
+| Growth a season since January 2029 (139 MB) | 17.6 MB | 13.6 MB |
+| Players on record | 43,593 | 41,850 |
+| Without a club | 29,541 | 17,829 |
+
+12,312 people stopped with a reason in those five winters; 11,709 play for a club. Where the growth comes from is in `KNOWN_ISSUES.md`.
+

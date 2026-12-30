@@ -388,7 +388,8 @@ fun HistoryScreen(vm: GameVm, w: World) {
         greatKey to LegacyFilter.coaches(w, title, filter, if (hof) COACH_HOF else null)
     } else null
     val retired = if (tab == 4) remember(title, w.season, vm.step(20)) {
-        w.players.filter { it.retired && (title == null || it.titleId == title) }.sortedByDescending { it.retiredSeason * 1000 + it.stats.totalGames() }.take(300)
+        // (People who gave up looking for a club without ever playing for one are no retired pros.)
+        w.players.filter { it.retired && (title == null || it.titleId == title) && (it.stats.isNotEmpty() || it.path?.chapter !in dev.uem.em.mgmt.CareerChoices.MOVED_ON) }.sortedByDescending { it.retiredSeason * 1000 + it.stats.totalGames() }.take(300)
     } else emptyList()
     Workspace(vm, "Trophy room", "Honours and records", listOf(Screen.Rankings, Screen.Stats), .36f, summary = {
         item {

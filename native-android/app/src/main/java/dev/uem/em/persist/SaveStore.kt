@@ -38,9 +38,10 @@ class SaveStore(private val root: File) {
         const val FORMAT = "esports-manager-native-save"
         /**
          * 2: the world file is in the chunked format (ChunkedSave); format-1 exports still import. 3: box-score pages
-         * are written record by record ([PAGE_MAGIC]) and the pages folder can hold sub-folders (season archives).
+         * are written record by record ([PAGE_MAGIC]) and the pages folder can hold sub-folders (season archives). 4: the world file keeps the plain
+         * tables of players and competitions as they lie in memory (ChunkedSave version 3).
          */
-        const val FORMAT_VERSION = 3
+        const val FORMAT_VERSION = 4
         /** Start of a box-score page written record by record (after gzip); older pages are one protobuf list. */
         val PAGE_MAGIC = "UEMPAGE2".toByteArray()
         /** Series in a part of a page that one thread writes. */

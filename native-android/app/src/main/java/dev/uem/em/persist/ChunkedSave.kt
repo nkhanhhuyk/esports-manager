@@ -1,6 +1,10 @@
 package dev.uem.em.persist
 
+import dev.uem.em.model.Beside
 import dev.uem.em.model.MatchRecord
+import dev.uem.em.model.Tables
+import dev.uem.em.model.VarIn
+import dev.uem.em.model.VarOut
 import dev.uem.em.model.World
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -35,11 +39,18 @@ import java.util.zip.Inflater
  * File: "UEMSAVE2" (8 bytes), int format version, then blocks: int section (-1 core, -2 box scores, >= 0 the
  * world's element index), int part, int raw length, int compressed length, int CRC-32 of the raw bytes, the
  * compressed bytes; a block with section -9 ends the file. Old saves (gzip) still load (SaveStore.read).
+ *
+ * Version 3 (30 December 2026): the chunks of players and competitions keep their plain tables (attributes, knowledge of characters,
+ * finished seasons, statistics of finished events) as they lie in memory, behind the records (model/Tables.kt); the section number of
+ * such a block has [TABLES] added, and it starts with the length of its records. A career of nine seasons unpacks to less than half,
+ * and opens and saves that much sooner. Version 2 is read as before.
  */
 @OptIn(ExperimentalSerializationApi::class)
 object ChunkedSave {
     val MAGIC = "UEMSAVE2".toByteArray()
-    const val VERSION = 2
+    const val VERSION = 3
+    /** Added to the section number of a chunk whose tables follow its records. */
+    const val TABLES = 1 shl 16
     const val CORE = -1
     const val RECORDS = -2
     const val END = -9
@@ -113,7 +124,7 @@ object ChunkedSave {
         if (n == 0) return emptyList()
         val sample = minOf(n, 64)
         val sampleBytes = when (v) {
-            is List<*> -> proto.encodeToByteArray(p.serializer, ArrayList(v.subList(0, sample))).size
+            is List<*> -> encode(p, ArrayList(v.subList(0, sample)), true).size
             is Map<*, *> -> proto.encodeToByteArray(p.serializer, LinkedHashMap(v.entries.take(sample).associate { it.key to it.value })).size
             else -> 0
         }
@@ -128,6 +139,29 @@ object ChunkedSave {
     }
 
     private class Block(val section: Int, val part: Int, val raw: Int, val crc: Long, val data: ByteArray)
+
+    /** A chunk of a collection as bytes; with [tables] and for the collections that have some: the length of the records, the records, their tables. */
+    private fun encode(p: Part, chunk: Any, tables: Boolean): ByteArray {
+        if (!tables || chunk !is List<*> || !Tables.has(p.name)) return proto.encodeToByteArray(p.serializer, chunk)
+        val records = Beside.tables { proto.encodeToByteArray(p.serializer, chunk) }
+        val out = VarOut(records.size * 2 + 64)
+        val n = records.size
+        out.append(byteArrayOf((n ushr 24).toByte(), (n ushr 16).toByte(), (n ushr 8).toByte(), n.toByte()))
+        out.append(records)
+        Tables.write(p.name, chunk, out)
+        return out.bytes()
+    }
+
+    /** A chunk back from its bytes. */
+    private fun decode(p: Part, tables: Boolean, raw: ByteArray, names: Wire.Names, interner: Interner): Any? {
+        if (!tables) return Wire.read(p.serializer, raw, names, interner)
+        if (raw.size < 4) throw java.io.IOException("damaged save block")
+        val n = java.nio.ByteBuffer.wrap(raw).int
+        if (n < 0 || n > raw.size - 4) throw java.io.IOException("damaged save block")
+        val v = Wire.read(p.serializer, raw.copyOfRange(4, 4 + n), names, interner)
+        Tables.read(p.name, v as List<*>, VarIn(raw, 4 + n)) { interner.intern(it) }
+        return v
+    }
 
     private fun pack(section: Int, part: Int, raw: ByteArray): Block {
         val crc = CRC32().apply { update(raw) }.value
@@ -160,20 +194,21 @@ object ChunkedSave {
 
     // ------------------------------------------------------------------ writing
 
-    fun write(w: World, records: List<MatchRecord>, out: OutputStream, threads: Int = threads()) {
+    /** ([tables] false writes version 2, for the tests: what the game wrote until December 2026.) */
+    fun write(w: World, records: List<MatchRecord>, out: OutputStream, threads: Int = threads(), tables: Boolean = true) {
         val t0 = System.nanoTime()
         // Changes to unpacked details of packed events go into their packed bytes first.
         dev.uem.em.model.CompPacking.flush()
         val (core, parts) = parts(w)
         val t1 = System.nanoTime()
         val dos = DataOutputStream(out)
-        dos.write(MAGIC); dos.writeInt(VERSION)
+        dos.write(MAGIC); dos.writeInt(if (tables) VERSION else 2)
         val pool = Executors.newFixedThreadPool(threads)
         try {
             // Jobs in file order; at most a few blocks in memory at once.
             val jobs = ArrayList<Callable<Block>>()
             jobs.add(Callable { pack(CORE, 0, core) })
-            for (p in parts) slices(p).forEachIndexed { k, sl -> jobs.add(Callable { pack(p.index, k, proto.encodeToByteArray(p.serializer, sl)) }) }
+            for (p in parts) slices(p).forEachIndexed { k, sl -> jobs.add(Callable { pack(if (tables && Tables.has(p.name)) p.index + TABLES else p.index, k, encode(p, sl, tables)) }) }
             if (records.isNotEmpty()) records.chunked(500).forEachIndexed { k, ch -> jobs.add(Callable { pack(RECORDS, k, proto.encodeToByteArray(ListSerializer(MatchRecord.serializer()), ch)) }) }
             val window = threads * 2
             val pending = ArrayDeque<Future<Block>>()
@@ -221,7 +256,7 @@ object ChunkedSave {
                     CORE -> {}
                     RECORDS -> @Suppress("UNCHECKED_CAST") records.addAll(v as List<MatchRecord>)
                     else -> {
-                        val t = targets[b.section] ?: throw java.io.IOException("save block for an unknown collection ${b.section}")
+                        val t = targets[b.section and TABLES - 1] ?: throw java.io.IOException("save block for an unknown collection ${b.section}")
                         // Release frozen tables as chunks arrive, before the entire save is resident.
                         if (history != null && t.name == "comps" && v is List<*>) {
                             for (c in v) history.competition(c as dev.uem.em.model.Competition)
@@ -247,10 +282,12 @@ object ChunkedSave {
                     targets = allCollections(world)
                     continue
                 }
-                val ser: KSerializer<Any?> = if (section == RECORDS) @Suppress("UNCHECKED_CAST") (ListSerializer(MatchRecord.serializer()) as KSerializer<Any?>)
-                    else targets[section]?.serializer ?: throw java.io.IOException("save block before the world (section $section)")
                 val season = world?.season ?: 0
-                pending.addLast(b to pool.submit(Callable { settle(Wire.read(ser, unpack(b), Wire.Names(interner), interner), season) }))
+                if (section == RECORDS) pending.addLast(b to pool.submit(Callable { Wire.read(ListSerializer(MatchRecord.serializer()), unpack(b), Wire.Names(interner), interner) }))
+                else {
+                    val p = targets[section and TABLES - 1] ?: throw java.io.IOException("save block before the world (section $section)")
+                    pending.addLast(b to pool.submit(Callable { settle(decode(p, section >= TABLES, unpack(b), Wire.Names(interner), interner), season) }))
+                }
                 while (pending.size >= window) { val (pb, f) = pending.removeFirst(); apply(pb, f.get()) }
             }
             while (pending.isNotEmpty()) { val (pb, f) = pending.removeFirst(); apply(pb, f.get()) }
@@ -356,7 +393,7 @@ object ChunkedSave {
         val (core, parts) = parts(w)
         val out = ArrayList<Pair<String, Long>>()
         out.add("core (everything else)" to core.size.toLong())
-        for (p in parts) out.add("${p.name} (${p.size})" to slices(p).sumOf { proto.encodeToByteArray(p.serializer, it).size.toLong() })
+        for (p in parts) out.add("${p.name} (${p.size})" to slices(p).sumOf { encode(p, it, true).size.toLong() })
         return out.sortedByDescending { it.second }
     }
 }

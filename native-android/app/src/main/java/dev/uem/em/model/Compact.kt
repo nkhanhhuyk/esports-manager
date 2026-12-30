@@ -26,10 +26,30 @@ class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
     // always allocates private storage before it writes to an empty map.
     private var ks = if (capacity == 0) NO_KEYS else arrayOfNulls<String>(capacity)
     private var hs = if (capacity == 0) EMPTY_INTS else IntArray(capacity)
-    private var vs = if (capacity == 0) NO_VALUES else FloatArray(capacity)
+    /** The values, or where they lie in the history file (the hero pool of someone who has retired; see [archive]). One reference: a reader sees one or the other. */
+    private var held: Any = if (capacity == 0) NO_VALUES else FloatArray(capacity)
+    private fun value(i: Int): Float { val d = held; return if (d is FloatArray) d[i] else java.lang.Float.intBitsToFloat((d as HistorySlice).int(4 * i)) }
+    /** The values in memory, to be changed (back from the history file when somebody who had stopped plays again). */
+    private fun values(): FloatArray { val d = held; return if (d is FloatArray) d else FloatArray(maxOf(n, ks.size)) { if (it < n) value(it) else 0f }.also { held = it } }
+    internal val mapped: Boolean get() = held !is FloatArray
+
+    /** Someone who has retired: the values go to the history file, where a page still reads them. A handful of them would save nothing. */
+    internal fun archive(batch: HistoryBatch) {
+        val old = held as? FloatArray ?: return
+        if (n < 16 || batch.unavailable != null) return
+        val data = java.nio.ByteBuffer.allocate(n * 4)
+        data.asFloatBuffer().put(old, 0, n)
+        batch.offer(data.array()) { if (held === old) held = it }
+    }
     // Only full key arrays can be shared. An insertion always grows them before writing.
     private var sharedKeys = false
     private var n = 0
+
+    /** For the tables of a save ([MapsOut]): the names in their order, and the numbers by place. */
+    internal fun orderHash(): Int { var h = n; for (i in 0 until n) h = h * 31 + hs[i]; return h }
+    internal fun inOrder(keys: Array<String?>): Boolean { if (keys.size != n) return false; if (keys === ks) return true; for (i in 0 until n) if (ks[i] != keys[i]) return false; return true }
+    internal fun names(): Array<String?> = if (ks.size == n) { sharedKeys = true; ks } else ks.copyOf(n)
+    internal fun numberAt(i: Int): Float = value(i)
 
     override val size: Int get() = n
 
@@ -39,23 +59,23 @@ class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
         return -1
     }
 
-    override fun get(key: String): Double? { val i = indexOf(key); return if (i < 0) null else vs[i].toDouble() }
+    override fun get(key: String): Double? { val i = indexOf(key); return if (i < 0) null else value(i).toDouble() }
     override fun containsKey(key: String): Boolean = indexOf(key) >= 0
     override fun put(key: String, value: Double): Double? {
         val i = indexOf(key)
-        if (i >= 0) { val old = vs[i].toDouble(); vs[i] = value.toFloat(); return old }
+        if (i >= 0) { val v = values(); val old = v[i].toDouble(); v[i] = value.toFloat(); return old }
         if (n == ks.size) {
             val cap = maxOf(4, n + (n shr 1) + 1)
-            ks = ks.copyOf(cap); hs = hs.copyOf(cap); vs = vs.copyOf(cap)
+            ks = ks.copyOf(cap); hs = hs.copyOf(cap); held = values().copyOf(cap)
             sharedKeys = false
         }
-        ks[n] = key; hs[n] = key.hashCode(); vs[n] = value.toFloat(); n++
+        ks[n] = key; hs[n] = key.hashCode(); values()[n] = value.toFloat(); n++
         return null
     }
     override fun remove(key: String): Double? {
         val i = indexOf(key)
         if (i < 0) return null
-        val old = vs[i].toDouble()
+        val old = value(i).toDouble()
         removeAt(i)
         return old
     }
@@ -68,16 +88,17 @@ class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
 
     private fun removeAt(i: Int) {
         ownKeys()
-        System.arraycopy(ks, i + 1, ks, i, n - i - 1); System.arraycopy(hs, i + 1, hs, i, n - i - 1); System.arraycopy(vs, i + 1, vs, i, n - i - 1)
+        System.arraycopy(ks, i + 1, ks, i, n - i - 1); System.arraycopy(hs, i + 1, hs, i, n - i - 1); values().let { System.arraycopy(it, i + 1, it, i, n - i - 1) }
         n--; ks[n] = null
     }
     override fun clear() {
         if (sharedKeys) {
             ks = NO_KEYS
             hs = EMPTY_INTS
-            vs = NO_VALUES
+            held = NO_VALUES
             sharedKeys = false
         } else {
+            values()
             for (i in 0 until n) ks[i] = null
         }
         n = 0
@@ -107,8 +128,8 @@ class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
     /** Drop spare capacity. */
     fun trim() {
         if (ks.size <= n) return
-        if (n == 0) { ks = NO_KEYS; hs = EMPTY_INTS; vs = NO_VALUES }
-        else { ks = ks.copyOf(n); hs = hs.copyOf(n); vs = vs.copyOf(n) }
+        if (n == 0) { ks = NO_KEYS; hs = EMPTY_INTS; held = NO_VALUES }
+        else { ks = ks.copyOf(n); hs = hs.copyOf(n); held = values().copyOf(n) }
     }
 
     override val entries: MutableSet<MutableMap.MutableEntry<String, Double>>
@@ -124,8 +145,8 @@ class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
                     val at = i++; last = at
                     return object : MutableMap.MutableEntry<String, Double> {
                         override val key: String get() = ks[at]!!
-                        override val value: Double get() = vs[at].toDouble()
-                        override fun setValue(newValue: Double): Double { val o = vs[at].toDouble(); vs[at] = newValue.toFloat(); return o }
+                        override val value: Double get() = value(at).toDouble()
+                        override fun setValue(newValue: Double): Double { val v = values(); val o = v[at].toDouble(); v[at] = newValue.toFloat(); return o }
                         override fun equals(other: Any?) = other is Map.Entry<*, *> && other.key == key && other.value == value
                         override fun hashCode() = key.hashCode() xor value.hashCode()
                         override fun toString() = "$key=$value"
@@ -138,15 +159,19 @@ class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
     companion object {
         private val NO_KEYS = arrayOfNulls<String>(0)
         private val NO_VALUES = FloatArray(0)
+        /** A map from the tables of a save: names (with their hashes) that several maps may share, and its own numbers. */
+        internal fun ready(keys: Array<String?>, hashes: IntArray, values: FloatArray): StrDoubleMap =
+            StrDoubleMap().also { it.ks = keys; it.hs = hashes; it.held = values; it.n = keys.size; it.sharedKeys = true }
         // Source keys are already unique. Preserve their order without searching every earlier key per insert.
         fun of(m: Map<String, Double>): StrDoubleMap {
             if (m is StrDoubleMap) return m
             val out = StrDoubleMap(m.size)
+            val values = out.values()
             for ((key, value) in m) {
                 val i = out.n++
                 out.ks[i] = key
                 out.hs[i] = key.hashCode()
-                out.vs[i] = value.toFloat()
+                values[i] = value.toFloat()
             }
             return out
         }
@@ -158,23 +183,39 @@ class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
  * ones too, and a hundred thousand times finer than one attribute point. Saved as the list of doubles it always was.
  */
 @kotlinx.serialization.Serializable(with = SkillsSerializer::class)
-class Skills internal constructor(private val v: FloatArray) : Iterable<Double> {
+class Skills internal constructor(values: FloatArray) : Iterable<Double> {
     constructor(size: Int) : this(FloatArray(size))
     constructor(a: DoubleArray) : this(FloatArray(a.size) { a[it].toFloat() })
 
-    val size: Int get() = v.size
-    val indices: IntRange get() = v.indices
-    operator fun get(i: Int): Double = v[i].toDouble()
-    operator fun set(i: Int, x: Double) { v[i] = x.toFloat() }
+    /** The numbers themselves, or where they lie in the history file (someone who has retired; see [archive]). One reference: a reader sees one or the other. */
+    private var v: Any = values
+    internal fun at(i: Int): Float { val d = v; return if (d is FloatArray) d[i] else java.lang.Float.intBitsToFloat((d as HistorySlice).int(4 * i)) }
+    /** The numbers in memory (back from the history file when somebody who had stopped plays again). */
+    private fun own(): FloatArray { val d = v; return if (d is FloatArray) d else FloatArray(size) { at(it) }.also { v = it } }
+    internal val mapped: Boolean get() = v !is FloatArray
+
+    /** Someone who has retired: the numbers go to the history file, where a page still reads them. */
+    internal fun archive(batch: HistoryBatch) {
+        val old = v as? FloatArray ?: return
+        if (old.isEmpty() || batch.unavailable != null) return
+        val data = java.nio.ByteBuffer.allocate(old.size * 4)
+        data.asFloatBuffer().put(old)
+        batch.offer(data.array()) { if (v === old) v = it }
+    }
+
+    val size: Int get() { val d = v; return if (d is FloatArray) d.size else (d as HistorySlice).length / 4 }
+    val indices: IntRange get() = 0 until size
+    operator fun get(i: Int): Double = at(i).toDouble()
+    operator fun set(i: Int, x: Double) { own()[i] = x.toFloat() }
     inline fun getOrElse(i: Int, other: (Int) -> Double): Double = if (i in indices) get(i) else other(i)
-    fun copyOf(): Skills = Skills(v.copyOf())
-    fun fill(x: Double) = v.fill(x.toFloat())
-    fun contentEquals(o: Skills): Boolean = v.contentEquals(o.v)
-    fun toDoubles(): DoubleArray = DoubleArray(v.size) { v[it].toDouble() }
+    fun copyOf(): Skills = Skills(FloatArray(size) { at(it) })
+    fun fill(x: Double) = own().fill(x.toFloat())
+    fun contentEquals(o: Skills): Boolean = size == o.size && indices.all { at(it) == o.at(it) }
+    fun toDoubles(): DoubleArray = DoubleArray(size) { at(it).toDouble() }
     override fun iterator(): Iterator<Double> = object : DoubleIterator() {
         private var i = 0
-        override fun hasNext() = i < v.size
-        override fun nextDouble(): Double { if (i >= v.size) throw NoSuchElementException(); return v[i++].toDouble() }
+        override fun hasNext() = i < size
+        override fun nextDouble(): Double { if (i >= size) throw NoSuchElementException(); return at(i++).toDouble() }
     }
 }
 
@@ -182,7 +223,8 @@ class Skills internal constructor(private val v: FloatArray) : Iterable<Double> 
 object SkillsSerializer : KSerializer<Skills> {
     private val inner = kotlinx.serialization.builtins.DoubleArraySerializer()
     override val descriptor: SerialDescriptor get() = inner.descriptor
-    override fun serialize(encoder: Encoder, value: Skills) = encoder.encodeSerializableValue(inner, value.toDoubles())
+    override fun serialize(encoder: Encoder, value: Skills) = encoder.encodeSerializableValue(inner, if (Beside.active) NONE else value.toDoubles())
+    private val NONE = DoubleArray(0)
     override fun deserialize(decoder: Decoder): Skills = if (decoder is Wire) Skills(decoder.floats()) else Skills(decoder.decodeSerializableValue(inner))
 }
 
@@ -430,8 +472,12 @@ class SoloHistory : AbstractMutableList<String>(), RandomAccess {
     override fun clear() { other = null; a = EMPTY_INTS; page = null; n = 0; modCount++ }
     fun trim() { if (other == null && a.size > n * W) a = a.copyOf(n * W) }
 
+    /** Eight numbers for each entry, for the tables of a save; null when an entry has another shape. */
+    internal fun numbers(): IntArray? { if (other != null) return null; val cold = page; return if (cold == null) a.copyOf(n * W) else IntArray(n * W) { cold.int(4 * it) } }
+
     companion object {
         private const val W = 8
+        internal fun of(numbers: IntArray): SoloHistory { if (numbers.size % W != 0) throw java.io.IOException("damaged table of a save"); return SoloHistory().also { it.a = numbers; it.n = numbers.size / W } }
         fun of(c: Collection<String>): SoloHistory = SoloHistory().also { l -> l.addAll(c); l.trim() }
     }
 }
@@ -461,6 +507,8 @@ class VarOut(capacity: Int = 64) {
         int(v.size * 2 + if (whole) 0 else 1)
         if (whole) for (x in v) long(x.toLong()) else for (x in v) double(x)
     }
+    fun float(v: Float) { room(4); val b = java.lang.Float.floatToRawIntBits(v); a[n++] = b.toByte(); a[n++] = (b ushr 8).toByte(); a[n++] = (b ushr 16).toByte(); a[n++] = (b ushr 24).toByte() }
+    fun text(s: String) { val b = s.toByteArray(Charsets.UTF_8); int(b.size); append(b) }
     /** Bytes written before, to go on after them. */
     fun append(b: ByteArray) { room(b.size); System.arraycopy(b, 0, a, n, b.size); n += b.size }
     fun bytes(): ByteArray = a.copyOf(n)
@@ -484,6 +532,19 @@ class VarIn(@JvmField val a: ByteArray, @JvmField var p: Int) {
     fun int(): Int = long().toInt()
     fun double(): Double { var b = 0L; for (i in 0 until 8) b = b or ((nextByte().toLong() and 0xFF) shl (8 * i)); return java.lang.Double.longBitsToDouble(b) }
     fun skip() { while (nextByte().toInt() and 0x80 != 0) { } }
+    /** (These three only from bytes in memory: the tables of a save.) */
+    fun floats(k: Int): FloatArray {
+        if (k < 0 || k > (a.size - p) / 4) throw java.io.IOException("damaged table of a save")
+        val out = FloatArray(k)
+        var q = p
+        // (A long row in one step: it counts where the code is not compiled yet.)
+        if (k >= 24) { java.nio.ByteBuffer.wrap(a, p, 4 * k).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(out); p += 4 * k; return out }
+        for (i in 0 until k) { out[i] = java.lang.Float.intBitsToFloat((a[q].toInt() and 255) or ((a[q + 1].toInt() and 255) shl 8) or ((a[q + 2].toInt() and 255) shl 16) or (a[q + 3].toInt() shl 24)); q += 4 }
+        p = q
+        return out
+    }
+    fun raw(k: Int): ByteArray { if (k < 0 || k > a.size - p) throw java.io.IOException("damaged table of a save"); return a.copyOfRange(p, p + k).also { p += k } }
+    fun text(): String { val k = int(); if (k < 0 || k > a.size - p) throw java.io.IOException("damaged table of a save"); return String(a, p, k, Charsets.UTF_8).also { p += k } }
     fun stats(): DoubleArray {
         val h = int(); val n = h shr 1
         return if (h and 1 == 0) DoubleArray(n) { long().toDouble() } else DoubleArray(n) { double() }
@@ -522,6 +583,9 @@ class StatMap : AbstractMutableMap<Int, CompStats>() {
         rows = FrozenRows(o, out.bytes(), keys)
         live = null
     }
+
+    /** The packed rows from the tables of a save. */
+    internal fun install(table: FrozenRows) { rows = table; live = null }
 
     /** The rows of an event read from a save ([put] is given each key and row), packed at once; those of one that is not over are taken apart again afterwards. */
     internal fun fill(read: (put: (Int, CompStats) -> Unit) -> Unit) {
@@ -679,6 +743,20 @@ class SeasonLines : AbstractMutableList<SeasonLine>(), RandomAccess {
         modCount++
     }
 
+    /** The finished seasons from the tables of a save; with [number], the game each line names is numbered anew. */
+    internal fun install(table: FrozenRows, below: Int, number: IntArray? = null) {
+        rows = table; n = table.size; live = null; this.below = below
+        if (number == null) return
+        val out = VarOut(64 * n + 16); val o = IntArray(n)
+        for (i in 0 until n) {
+            val r = table.reader(table.offset(i))
+            o[i] = out.n
+            out.int(r.int()); out.int(number[r.int()]); out.int(r.int())
+            out.int(r.int()); out.int(r.int()); out.int(r.int()); out.int(r.int()); out.double(r.double()); out.stats(r.stats())
+        }
+        rows = FrozenRows(o, out.bytes())
+    }
+
     /** Every line back to an object (a change to a finished season's line). */
     private fun thaw() {
         if (n == 0) { if (live == null) live = ArrayList(2); return }
@@ -718,8 +796,10 @@ class SeasonLines : AbstractMutableList<SeasonLine>(), RandomAccess {
     fun openLines(): List<SeasonLine> = live ?: emptyList()
 
     companion object {
-        // Game ids by a small number (the same few strings in every line; numbered while the game runs, never saved).
-        @Volatile private var titles: Array<String> = emptyArray()
+        // Game ids by a small number (the same few strings in every line). The numbers of the seven games never change, so that the lines of a save fit as
+        // they are; a save says which names its numbers had, should there ever be others.
+        @Volatile private var titles: Array<String> = arrayOf("lol", "valorant", "cs2", "dota2", "mlbb", "hok", "wildrift")
+        internal fun titles(): Array<String> = titles
         @Synchronized private fun add(id: String): Int { titles.indexOf(id).let { if (it >= 0) return it }; titles = titles + id; return titles.size - 1 }
         fun titleIndex(id: String): Int { val t = titles; for (i in t.indices) if (t[i] == id) return i; return add(id) }
         @PublishedApi internal fun titleAt(i: Int): String = titles[i]
@@ -813,7 +893,7 @@ inline fun MutableMap<Int, CompStats>.forEachHead(f: (key: Int, teamId: Int, gp:
 object StrDoubleMapSerializer : KSerializer<MutableMap<String, Double>> {
     private val inner = MapSerializer(String.serializer(), Double.serializer())
     override val descriptor: SerialDescriptor get() = inner.descriptor
-    override fun serialize(encoder: Encoder, value: MutableMap<String, Double>) = encoder.encodeSerializableValue(inner, value)
+    override fun serialize(encoder: Encoder, value: MutableMap<String, Double>) = encoder.encodeSerializableValue(inner, if (Beside.active) emptyMap() else value)
     override fun deserialize(decoder: Decoder): MutableMap<String, Double> = if (decoder is Wire) StrDoubleMap(decoder.entryCount()).also { m -> decoder.numbers { k, v -> m[k] = v }; m.trim() }
         else StrDoubleMap.of(decoder.decodeSerializableValue(inner)).also { it.trim() }
 }
@@ -841,7 +921,7 @@ interface UniqueStrings
 object SoloHistorySerializer : KSerializer<MutableList<String>>, UniqueStrings {
     private val inner = ListSerializer(String.serializer())
     override val descriptor: SerialDescriptor get() = inner.descriptor
-    override fun serialize(encoder: Encoder, value: MutableList<String>) = encoder.encodeSerializableValue(inner, value)
+    override fun serialize(encoder: Encoder, value: MutableList<String>) = encoder.encodeSerializableValue(inner, if (Beside.active && (value as? SoloHistory)?.numbers() != null) emptyList() else value)
     override fun deserialize(decoder: Decoder): MutableList<String> = SoloHistory.of(decoder.decodeSerializableValue(inner))
 }
 
@@ -849,7 +929,7 @@ object SoloHistorySerializer : KSerializer<MutableList<String>>, UniqueStrings {
 object StatMapSerializer : KSerializer<MutableMap<Int, CompStats>> {
     private val inner = MapSerializer(Int.serializer(), CompStats.serializer())
     override val descriptor: SerialDescriptor get() = inner.descriptor
-    override fun serialize(encoder: Encoder, value: MutableMap<Int, CompStats>) = encoder.encodeSerializableValue(inner, value)
+    override fun serialize(encoder: Encoder, value: MutableMap<Int, CompStats>) = encoder.encodeSerializableValue(inner, if (Beside.active && value is StatMap && value.packed) emptyMap() else value)
     /** (From a save the rows come packed, whether the event is over or not: see [Competition.settleStats].) */
     override fun deserialize(decoder: Decoder): MutableMap<Int, CompStats> = if (decoder is Wire) StatMap().also { m -> m.fill { put -> decoder.rows(put) } }
         else StatMap().also { it.putAll(decoder.decodeSerializableValue(inner)) }
@@ -859,7 +939,7 @@ object StatMapSerializer : KSerializer<MutableMap<Int, CompStats>> {
 object SeasonLinesSerializer : KSerializer<MutableList<SeasonLine>> {
     private val inner = ListSerializer(SeasonLine.serializer())
     override val descriptor: SerialDescriptor get() = inner.descriptor
-    override fun serialize(encoder: Encoder, value: MutableList<SeasonLine>) = encoder.encodeSerializableValue(inner, value)
+    override fun serialize(encoder: Encoder, value: MutableList<SeasonLine>) = encoder.encodeSerializableValue(inner, if (Beside.active && value is SeasonLines) value.openLines() else value)
     override fun deserialize(decoder: Decoder): MutableList<SeasonLine> = SeasonLines.of(decoder.decodeSerializableValue(inner))
 }
 

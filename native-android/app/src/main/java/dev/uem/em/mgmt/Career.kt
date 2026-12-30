@@ -271,9 +271,11 @@ object Career {
             val t = Catalogue.get(id)
             val pop = Catalogue.POPULARITY[id]!!
             val regs = w.leagues.filter { it.titleId == id && it.until == 0 }.flatMap { GameData.expand(it.region) }.ifEmpty { listOf("NA") }
-            // Enough prospects to replace retirements: the pool stays near its size at the start.
+            // Enough prospects to replace retirements: the pool stays near its size at the start, but no larger than the clubs can use (a place and a half
+            // for every one there is), so that those who gave up looking for a club are not replaced one for one.
             val active = w.players.count { !it.retired && it.titleId == id }
-            val target = w.poolTarget.getOrPut(id) { active }
+            val places = w.teams.sumOf { if (it.active && it.titleId == id && it.leagueId >= 0) t.teamSize else 0 }
+            val target = minOf(w.poolTarget.getOrPut(id) { active }, places * 3 / 2)
             val base = w.leagues.count { it.titleId == id && it.until == 0 } * 4
             val n = maxOf(base, ((target - active) * 0.6).roundToInt()).coerceAtMost(base * 6)
             val made = (0 until n).map {

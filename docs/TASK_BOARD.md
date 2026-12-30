@@ -9,14 +9,14 @@ preset. For the Original and Arena editions; version 3 stays with Codex.
 
 | Task | Priority | Agent | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| RQ1 Opening a career and starting the app take long | P0 | Claude Code | in progress | `persist/Wire.kt`, `persist/LoadClock.kt`, `StartUp.kt`, the profile in `app/build.gradle.kts`; WireTest, the save tests |
+| RQ1 Opening a career and starting the app take long | P0 | Claude Code | done on the branch | `persist/Wire.kt`, `persist/LoadClock.kt`, `StartUp.kt`, the profile in `app/build.gradle.kts`, `model/Tables.kt`; WireTest, TablesTest, the save tests |
 | RQ2 63 pictures cannot be downloaded | P1 | Claude Code | done on the branch | `src/data/real/images.json`, `ui/PictureStore.kt`; every picture link asked once |
 | RQ3 Players who switch games | P1 | Claude Code | done on the branch | `mgmt/GameChanges.kt`; GameChangesTest, HomeGameTest |
 | RQ4 Solo queue ladder: a player's matches, heroes and positions | P1 | Claude Code | done on the branch | `mgmt/SoloMatches.kt`, `ui/SoloMatchesUi.kt`; SoloMatchesTest, SoloMatchesPageTest |
 | RQ5 Organisations found teams in other games | P1 | Claude Code | done on the branch | `mgmt/Expansion.kt`, `ui/DivisionUi.kt`; NewTeamsTest, NewTeamPageTest |
-| RQ6 Crashes and the memory of long careers | P0 | Claude Code | planned | |
+| RQ6 Crashes and the memory of long careers | P0 | Claude Code | in progress | memory: `model/RowList.kt`, `model/Compact.kt`, `model/History.kt`, `mgmt/CareerChoices.kt`; RowListTest, CareerChoicesTest, HeapProbeTest. The search for crashes on a long career is next |
 | RQ7 MOBA matches: deaths of the winners, Dota 2's first blood, supports' items | P1 | Claude Code | done on the branch | `sim/MobaEngine.kt`, `sim/QuickSim.kt`; FightOutcomeTest, RoleDeathsTest, KdaTest, QuickCalibrationTest and the other match tests |
-| RQ8 Made-up leagues: the same clubs win too often | P1 | Claude Code | planned | |
+| RQ8 Made-up leagues: the same clubs win too often | P1 | Claude Code | in progress | rules written (`mgmt/LeagueBalance.kt`, `Ambitions`, `Market`, `Development`), being measured over five seasons |
 | RQ9 Crowded pages | P1 | Claude Code | planned | |
 | RQ10 Found your own club (list of 29 Dec, 1) | P1 | Claude Code | planned | |
 | RQ11 Start in an earlier year (2) | P1 | Claude Code | planned | |
@@ -30,6 +30,18 @@ preset. For the Original and Arena editions; version 3 stays with Codex.
 | RQ19 This season's shirt (13) | P2 | Claude Code | planned | |
 | RQ20 Widget for the home screen (15) | P2 | Claude Code | planned | |
 | RQ21 Written commentary in a tab of the match page (16; read aloud later) | P2 | Claude Code | planned | |
+
+The owner's second message of 30 Dec 2026 (nine screenshots of their career in November 2028 and 2029):
+
+| Task | Priority | Agent | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| RQ22 Regions without places can never gain coefficient: a second international competition at the end of the season | P1 | Claude Code | planned | |
+| RQ23 Coach page: the position a player had with that coach (Peyz shows a dash after a change of game) | P1 | Claude Code | planned | |
+| RQ24 Coaches: bought out, sacked, contracts that end and are renewed, more movement | P1 | Claude Code | planned | |
+| RQ25 Solo queue: players try things instead of following the tier lists | P2 | Claude Code | planned | |
+| RQ26 A notification that drops down when simulating is done | P2 | Claude Code | planned | |
+| RQ27 Stat lines like 0/14/4 and 20/1/19 | P0 | Claude Code | in progress | |
+| RQ28 Clubs of one brand are one organisation (three Impunity), in old careers too | P1 | Claude Code | in progress | |
 
 Not chosen from that list: fantasy league (3), try it out (5), two managers on one phone (6), share it (14).
 

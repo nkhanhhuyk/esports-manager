@@ -116,6 +116,11 @@ internal class HistoryBatch(private val directory: File, private val reserve: Lo
             for (p in w.players) if (p.retired == retired) {
                 (p.stats as? SeasonLines)?.archive(this)
                 (p.soloHistory as? SoloHistory)?.archive(this)
+                if (retired) {
+                    // What they could do when they stopped: only their own page still reads it.
+                    p.attrs.archive(this)
+                    (p.profChar as? StrDoubleMap)?.archive(this); (p.profMap as? StrDoubleMap)?.archive(this); (p.profWeapon as? StrDoubleMap)?.archive(this)
+                }
             }
             flush()
         }
@@ -168,5 +173,30 @@ internal class HistoryBatch(private val directory: File, private val reserve: Lo
         batch.offer(bytes.array()) { install(FrozenRows(EMPTY_INTS, EMPTY_BYTES, size = size, page = it)) }
     }
 
-    companion object { val EMPTY = FrozenRows(EMPTY_INTS, EMPTY_BYTES) }
+    /** The table as a save keeps it: how many rows, their keys (as steps), how long each is, the rows. */
+    fun write(out: VarOut, withKeys: Boolean) {
+        out.int(size)
+        val head = if (page == null) 0 else 4 * (size + if (withKeys) size else 0)
+        val body = if (page == null) data else page.bytes(head)
+        if (withKeys) { var last = 0; for (i in 0 until size) { val k = key(i); out.int(k - last); last = k } }
+        for (i in 0 until size) out.int((if (i + 1 < size) offset(i + 1) - head else body.size) - (offset(i) - head))
+        out.append(body)
+    }
+
+    companion object {
+        val EMPTY = FrozenRows(EMPTY_INTS, EMPTY_BYTES)
+        /** What [write] wrote; null when there is no table (the count is -1). */
+        fun read(r: VarIn, withKeys: Boolean): FrozenRows? {
+            val n = r.int()
+            if (n < 0) return null
+            if (n > r.a.size - r.p) throw IOException("damaged table of a save")
+            if (n == 0) return EMPTY
+            val keys = if (withKeys) IntArray(n) else EMPTY_INTS
+            if (withKeys) { var last = 0; for (i in 0 until n) { last += r.int(); keys[i] = last } }
+            val offsets = IntArray(n)
+            var at = 0
+            for (i in 0 until n) { offsets[i] = at; val len = r.int(); if (len < 0) throw IOException("damaged table of a save"); at += len }
+            return FrozenRows(offsets, r.raw(at), keys)
+        }
+    }
 }

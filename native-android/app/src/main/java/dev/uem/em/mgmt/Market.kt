@@ -275,7 +275,10 @@ object Market {
         val salary = Economy.expectedSalary(p, region = academy.region) * 0.6
         sign(w, p, academy, salary, years, 0.0, "signed", Clauses.Terms.usual(salary))
         p.joinedDay = w.day
-        p.career.lastOrNull { it.teamId==academy.id && it.day==w.day }?.intakePotential=p.pa.roundToInt()
+        p.career.indexOfLast { it.teamId==academy.id && it.day==w.day }.takeIf { it >= 0 }?.let { i ->
+            val e = p.career[i]
+            p.career[i] = CareerEntry(e.season, e.day, e.teamId, e.type, p.pa.roundToInt())
+        }
         if (academy.roster.size > Deals.maxRoster(academy.titleId)) releaseWorst(w, academy)
     }
 
@@ -511,7 +514,7 @@ object Market {
                 val internalOnly = !window || !weekly
                 Academies.review(w, team, academy, if (internalOnly) 3.0 else 2.5, midSeason = internalOnly)
             }
-            var browse = if (window) Ambitions.marketChance(w, team) * rush(w, team) else 0.0
+            var browse = if (window) Ambitions.marketChance(w, team) * rush(w, team) * LeagueBalance.chase(w, team) else 0.0
             if (!short && !missing && !rng.chance(browse)) continue
             if (missing && Academies.aiPromote(w, team)) continue
             aiTeamMarket(w, team, rng, short || missing, at)
@@ -618,12 +621,12 @@ object Market {
         fun dominance(tm: Team) = dom.getOrPut(tm.id) { leagueDominance(w, tm) }
         val dominant = dominance(team) >= 2
         fun tempted(p: Player) = Ambitions.weight(w, p, "money") >= 20 || Ambitions.weight(w, p, "growth") >= 15 || Ambitions.weight(w, p, "playtime") >= 15
-        // Second divisions and academies included (their best players move up); a listed player even from a
-        // stronger club; nobody who joined his club only recently.
+        // Second divisions and academies included (their best players move up, whatever the rating of a club that wins there
+        // every week); a listed player even from a stronger club; nobody who joined his club only recently.
         val targets = people.asSequence().filter { p -> p.teamId >= 0 && p.loanFrom < 0 && fits(p) && w.teams[p.teamId].orgId != team.orgId && w.teams[p.teamId].kind.isEmpty() && w.teams[p.teamId].nationalOf.isEmpty() &&
                 !(w.isUserTeam(team.id) && w.isUserTeam(p.teamId)) && p.titleId == team.titleId && p.mainRole == role && settled(w, p) &&
                 !(dominant && !p.listed) &&
-                (w.teams[p.teamId].elo < myElo + 40 || p.listed || (tempted(p) && dominance(w.teams[p.teamId]) >= 2)) }
+                (w.teams[p.teamId].elo < myElo + 40 || LeagueBalance.above(w, team, w.teams[p.teamId]) || p.listed || (tempted(p) && dominance(w.teams[p.teamId]) >= 2)) }
             .filter { better(it, 4.5) }.sortedByDescending { Ambitions.targetScore(w, team, it) + (value(it) - it.ca) + if (Ambitions.rebuilding(w,team)) (23 - Dates.ageAt(it.birth,w.day)).coerceIn(0,6) else 0 }.take(4).toList()
         for (p in targets) {
             val value = Economy.marketValue(w, p)

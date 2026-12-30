@@ -94,9 +94,47 @@ object CareerChoices {
     fun openToRotation(w: World, p: Player) = Dates.ageAt(p.birth,w.day) >= 30 &&
         p.pers.getOrElse(3) { 50 } <= 55 && p.pers.getOrElse(1) { 50 } >= 45
 
-    /** Only unsigned veterans decide to leave. Keep active contracts, existing retirements and staff intact. */
+    /** What the ones who never found a club (or no new one) do next. */
+    val MOVED_ON = listOf("Back to studies", "A job outside esports", "Plays for fun only")
+
+    /**
+     * How likely it is that a player without a club stops looking for one this winter. Until 30 Dec 2026 only players of 33 and older ever did: after
+     * seven seasons 29,500 of a career's 41,300 players had no club, 14,000 of them no amateur club either, and every one of them trained, queued and was
+     * looked at by the market every week. Most people who find no club for two or three years do something else; the good ones hold on longer.
+     */
+    internal fun movesOn(age: Int, years: Double, level: Double, playsSomewhere: Boolean, noticed: Boolean): Double {
+        if (playsSomewhere) {
+            // In an amateur or university club: they play beside work or studies, and give it up in their late twenties.
+            return if (age < 26) 0.0 else (0.08 + (age - 26) * 0.07) * (if (noticed) 0.3 else 1.0)
+        }
+        val base = when { years < 1.0 -> return 0.0; years < 2.0 -> 0.08; years < 3.0 -> 0.25; years < 4.0 -> 0.4; else -> 0.55 }
+        val byAge = when { age < 18 -> 0.0; age < 20 -> 0.25; age < 22 -> 0.6; age < 24 -> 0.9; age < 27 -> 1.05; else -> 1.3 }
+        val byLevel = when { level >= 62 -> 0.25; level >= 55 -> 0.5; level >= 48 -> 0.8; else -> 1.05 }
+        return (base * byAge * byLevel * (if (noticed) 0.35 else 1.0)).coerceAtMost(0.8)
+    }
+
+    /** Players without a contract who play for an amateur, community or university club. */
+    private fun playing(w: World): HashSet<Int> {
+        val out = HashSet<Int>()
+        for (t in w.teams) if (t.active && t.kind.isNotEmpty() && t.nationalOf.isEmpty()) out.addAll(t.roster)
+        for (pool in w.prospects) for (i in 0 until pool.size) if (pool.pid[i] >= 0 && pool.club[i] >= 0) out.add(pool.pid[i])
+        return out
+    }
+
+    /** Players the world still looks at: on your shortlist, in a national squad of the last two years, or with a following from the ladder. */
+    private fun noticed(w: World): HashSet<Int> {
+        val out = HashSet<Int>()
+        for (s in w.squads) if (Dates.year(s.day) >= w.season - 2) out.addAll(s.players)
+        for (p in w.players) if (p.path?.breakout != null) out.add(p.id)
+        return out
+    }
+
+    /** Unsigned veterans decide to leave, and so do players who found no club for years. Keep active contracts, existing retirements and staff intact. */
     fun winter(w: World, rng: Rng) {
         val staff = w.staff.asSequence().map { it.playerId }.filter { it >= 0 }.toHashSet()
+        val playing by lazy { playing(w) }
+        val noticed by lazy { noticed(w) }
+        val yours = w.shortlist.toHashSet()
         for (p in w.players) {
             val state = p.path
             if (p.retired) {
@@ -111,7 +149,24 @@ object CareerChoices {
             }
             if (p.teamId >= 0 || p.loanFrom >= 0 || p.preContractTeam >= 0 || p.id in staff) continue
             val age = Dates.ageAt(p.birth,w.day)
-            if (age < 33) continue
+            if (age < 33) {
+                // (Players on your shortlist keep going, so that nobody you follow disappears overnight.)
+                if (age < 18 || p.id in yours) continue
+                val last = p.career.lastOrNull { it.teamId >= 0 }?.day ?: p.career.firstOrNull()?.day ?: Dates.day(w.season - 4, 1, 1)
+                val plays = p.id in playing
+                val own = Rng.derive(w.seed, "moves-on", p.id, w.season)
+                if (!own.chance(movesOn(age, (w.day - last) / 365.25, p.ca, plays, p.id in noticed))) continue
+                stop(p)
+                p.retiredSeason = w.season
+                path(p).chapter = when {
+                    p.rep >= 45 || p.path?.breakout != null -> "Streaming"
+                    plays -> MOVED_ON[2]
+                    age <= 22 -> MOVED_ON[0]
+                    else -> MOVED_ON[if (own.chance(0.7)) 1 else 2]
+                }
+                if (p.path?.chapter == "Streaming") announce(w, p, "Streaming")
+                continue
+            }
             val busy = p.stats.ofSeason(w.season - 1).sumOf { it.gp } >= 20
             val chance = (.4 + (age - 33) * .07 + (if (busy) -.15 else .05) +
                 (p.fatigue - 50) / 500).coerceIn(.15,1.0)

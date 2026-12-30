@@ -50,6 +50,15 @@ Since the APKs of 29 Dec 2026 (`7fdd7f4`); in no APK yet.
   * supports and everybody else finish more items. In the quick model, which plays the matches in the background, 88 % of Mobile Legends' roamers and 41 % of LoL's
     supports ended with two items or fewer; now 1 % and 10 %;
   * nobody has 780 creeps after 51 minutes any more.
+* **Saves are a third smaller and open in about half the time** (`model/Tables.kt`, save version 3). The numbers of players and of finished competitions are saved as
+  tables instead of row by row. A career of January 2029: 56 → 41 MB; one of January 2034: 136 → 93 MB. Opening the 2034 career, with everything around the reading,
+  takes 12.4 instead of 25.0 seconds in the test that imitates a phone on which the app's code is not compiled yet. Older saves open as before and are written in
+  the new way at the next save. **An older APK cannot open a career saved by this version**, nor a backup exported from it: it says that the save comes from a newer
+  version of the game.
+* **Long careers need less memory.** In January 2034 a career holds 207 MB instead of 227, and it grows by about 14 MB a season instead of 18. The skills, hero pools
+  and past seasons of retired players are read from storage when somebody looks at them; nothing is deleted. And young people who never found a club stop after a few
+  years, as in real life: they go back to studies, take a job outside esports or play for fun only (`mgmt/CareerChoices.kt`). In 2034 a career has 17,800 players
+  without a club instead of 29,500. Nobody on your shortlist stops because of this rule.
 
 Run on this code so far: 17 test classes of the market, rosters and the season's turn, `LinkWordsTest`, and the Compare page on an unfolded screen. The whole
 suite runs before the build. `AmateurJobTest` counted on the winner of one amateur championship and no longer does (the game's rule is unchanged).

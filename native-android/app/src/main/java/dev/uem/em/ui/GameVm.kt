@@ -794,9 +794,11 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                         val loaded=if (generation==0) store.loadUnchecked(slotName) else
                             store.recoverCopy(slotName,generation).also { destination=it.first }.second
                         loaded.also { lw ->
-                            // Saves from the first native version: add staff, sponsors, salaries and a board.
+                            // The maps the patches of this career made are drawn side by side (most of this step), then found ready.
+                            kotlinx.coroutines.coroutineScope { for (m in lw.customMaps) launch(Dispatchers.Default) { runCatching { dev.uem.em.sim.MapForge.compile(m) } } }
                             Catalogue.applyCustom(lw)
                             clock.mark("custom")
+                            // Saves from the first native version: add staff, sponsors, salaries and a board.
                             dev.uem.em.mgmt.Economy.ensureSetup(lw, src)
                             // Between two seasons the real teams of the past take their places now, not on the next day played.
                             dev.uem.em.mgmt.PastPlaces.open(lw)

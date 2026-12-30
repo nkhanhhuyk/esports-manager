@@ -147,7 +147,8 @@ object Ambitions {
         val tier = tierOf(w, team)
         val here = p.teamId == team.id
         val parts = DoubleArray(KEYS.size)
-        parts[0] = clamp((team.elo - 1350.0) / 5.0, 0.0, 100.0) * (if (tier >= 3) 0.6 else 1.0)
+        // (Winning every week against opponents far below him is not what an ambitious player means by winning; see [LeagueBalance].)
+        parts[0] = clamp((team.elo - 1350.0) / 5.0, 0.0, 100.0) * (if (tier >= 3) 0.6 else 1.0) * (1 - 0.45 * LeagueBalance.outgrown(w, p, team))
         val exp = (if (AmateurJobs.runs(w, team)) AmateurJobs.pay(p, team) else Economy.expectedSalary(p, team.titleId, team.region)).coerceAtLeast(1.0)
         parts[1] = clamp((salary / exp - 0.75) / 0.55 * 100, 0.0, 100.0)
         val years = tenureYears(w, p, team.orgId)
@@ -327,7 +328,8 @@ object Ambitions {
         if (refusal(w, p, team, ask, true) != null) return 0
         val loyal = weight(w, p, "loyalty")
         // Loyal players sign long deals; players chasing money or a move keep their options open.
-        val chance = clamp(0.35 + (fit(w, p, team, ask).total - 45) / 40 + loyal / 120.0, 0.05, 0.97)
+        // (Too good for a lower league: one in three lets the contract run out to see what the league above offers.)
+        val chance = clamp(0.35 + (fit(w, p, team, ask).total - 45) / 40 + loyal / 120.0, 0.05, 0.97) * (1 - 0.35 * LeagueBalance.outgrown(w, p, team))
         if (!rng.chance(chance)) return 0
         p.salary = ask
         return if (loyal >= 25) rng.int(2, 3) else if (weight(w, p, "money") >= 25) 1 else rng.int(1, 2)

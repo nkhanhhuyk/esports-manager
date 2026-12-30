@@ -398,6 +398,16 @@ Finances offers annual targets for each active division and academy, including s
 
 Two-season partnerships use the existing sponsorship ledger. Industry exclusivity prevents conflicting offers. Apparel raises merchandise income by 8% and venue naming requires an existing venue.
 
+### People who never found a club move on (30 Dec 2026)
+
+`mgmt/CareerChoices.kt` (`movesOn`). On 1 January players of 18 to 32 without a contract may stop looking for a club. Nobody does in the first year. After that it
+depends on how many years no club took them, on their age and on how good they are: whoever is good enough for a bench keeps trying for years, an average amateur
+gives up after two or three. Whoever plays for an amateur, community or university club goes on beside work or studies and stops from 26 on. People the world still
+looks at (a national squad of the last two years, a name on the ladder) hold on about three times as long, and players on your shortlist never stop because of this
+rule. They go back to studies, take a job outside esports or play for fun only, and their page says so; well-known ones start streaming. They do not become coaches,
+and they stand in the lists of retired professionals only if they ever played as one. The yearly intake of new players follows the number of places the clubs have
+(at most one and a half players for each), and an amateur is entered as a full player for a national team only when four points better than the nation's best there.
+
 ### NF76 Grow personal streaming audiences and hire retired creators
 
 Streaming policy and player appeal grow a following during active careers. Hire retired players with 1,000 followers through the Career tab. The existing creator system pays fees, earns ad revenue, updates audiences and links back to the person.

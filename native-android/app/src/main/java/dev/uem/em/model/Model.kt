@@ -321,7 +321,8 @@ class Player(
     var realEst: List<String> = emptyList(),
     /** Season lines: finished seasons packed (see [SeasonLines]), saved as an ordinary list. */
     @Serializable(with = SeasonLinesSerializer::class) var stats: MutableList<SeasonLine> = SeasonLines(),
-    var career: MutableList<CareerEntry> = ArrayList(),
+    /** Club moves, packed (see [CareerLog]); a change to one is written back with `set`. */
+    @Serializable(with = CareerLogSerializer::class) var career: MutableList<CareerEntry> = CareerLog(),
     @ProtoPacked @Serializable(with = FloatListSerializer::class) var caHistory: MutableList<Float> = FloatList(),
     var retiredSeason: Int = 0,
     var attrVersion: Int = 0,
@@ -359,7 +360,7 @@ class Player(
     /** Specialized circuits the player is registered as eligible for ("gc": VALORANT Game Changers; fictional players only). */
     var circuits: String = "",
     /** What the player wants from a team, weights summing to 100 in [dev.uem.em.mgmt.Ambitions.KEYS] order (empty: not set yet). */
-    @ProtoPacked var ambitions: IntArray = IntArray(0),
+    @ProtoPacked var ambitions: IntArray = EMPTY_INTS,
     /** Day the player asked to leave (0: settled). */
     var wantsOutDay: Int = 0,
     /** Country where three straight seasons made the player a local (not an import) — residency, not nationality. */
@@ -376,7 +377,7 @@ class Player(
     /** First day the player may be sold or traded to another club (see [dev.uem.em.mgmt.Holds]); 0: free to move. */
     var lockUntil: Int = 0,
     /** Every contract signed in this save and every departure, oldest first (see [dev.uem.em.mgmt.Contracts]). */
-    var contracts: MutableList<ContractRec> = ArrayList(),
+    @Serializable(with = ContractLogSerializer::class) var contracts: MutableList<ContractRec> = ContractLog(),
     /**
      * Ratings at the end of each season (see [dev.uem.em.mgmt.Yearly]): 12 bytes a season — season - 2000, CA, PA
      * and the nine attribute summaries (mechanics, combat, macro, game sense, mentality, teamplay, strategy, MOBA,
@@ -413,8 +414,8 @@ class Player(
     var loanPrice: Double = 0.0,
     var path: dev.uem.em.mgmt.PlayerPath? = null,
     var followers: Int = 0,
-    @ProtoPacked var riverDuels:IntArray=IntArray(0),
-    @ProtoPacked var utilityTotals:IntArray=IntArray(0),
+    @ProtoPacked var riverDuels:IntArray=EMPTY_INTS,
+    @ProtoPacked var utilityTotals:IntArray=EMPTY_INTS,
     /** The length and the clauses agreed with [preContractTeam] (null: two seasons and the usual signing bonus). */
     var preTerms: PreTerms? = null,
     /** The number they had as a prospect of an amateur league (0: none; see mgmt.Amateur.materialize): their face follows from it, before and after. */
@@ -447,7 +448,7 @@ class PreTerms(val years: Int, val signing: Double = 0.0, val perf: Double = 0.0
 
 /** A contract (or a departure: salary 0, [type] "released" / "contract ended") as it was signed. */
 @Serializable
-class ContractRec(val day: Int, val season: Int, val teamId: Int, val salary: Double, val until: Int, val type: String,
+data class ContractRec(val day: Int, val season: Int, val teamId: Int, val salary: Double, val until: Int, val type: String,
     /** The clauses agreed (mgmt.Clauses): signing bonus paid, release clause, performance bonus (0: none; older records have none). */
     val signing: Double = 0.0, val buyout: Double = 0.0, val perf: Double = 0.0)
 
@@ -462,7 +463,7 @@ class SeasonLine(val season: Int, val titleId: String, val teamId: Int, var gp: 
 const val MAX_NATS = 5
 
 @Serializable
-class CareerEntry(val season: Int, val day: Int, val teamId: Int, val type: String, var intakePotential:Int=0)
+data class CareerEntry(val season: Int, val day: Int, val teamId: Int, val type: String, val intakePotential:Int=0)
 
 @Serializable
 class Team(
@@ -1081,7 +1082,7 @@ class Staff(
     var loyalty: Int = 50,
     var retiredSeason: Int = 0,
     /** Weights (percent) of what the person wants from a job, like a player's ambitions (Staffing.AMB_KEYS). */
-    @ProtoPacked var ambitions: IntArray = IntArray(0),
+    @ProtoPacked var ambitions: IntArray = EMPTY_INTS,
     /** The real name is not in the data: made by the game (see mgmt.RealNames). */
     var nameGen: Boolean = false,
     var mentorId: Int = -1,

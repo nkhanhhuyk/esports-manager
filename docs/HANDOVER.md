@@ -3,8 +3,21 @@
 ## 30 Dec 2026 · Claude Code
 
 The owner's request of 30 Dec is in work: `TASK_BOARD.md` → RQ1 to RQ21, [session report](SESSIONS/2026-12-30-claude-code.md). Pushed so far: the faster start and
-opening of a career, the picture links, the rule for who switches games, the ranked matches behind the solo queue ladder, and organisations that start teams in
-other games. In no APK yet.
+opening of a career, the picture links, the rule for who switches games, the ranked matches behind the solo queue ladder, organisations that start teams in
+other games, matches in MOBAs that play more like professional ones, smaller saves that open faster, and players who move on when no club wants them.
+In no APK yet.
+
+**What to know about the new code:**
+
+- **Saves are version 3** (`persist/ChunkedSave.kt`, `model/Tables.kt`): the numbers and the repeated words of players and competitions stand in tables
+  behind each chunk. Versions 1 and 2 are read as before; an older app says that such a save comes from a newer version of the game. **Whoever adds a
+  field of the table kinds (`StrDoubleMap`, `StatMap`, `Skills`, …) to `Player` or `Competition` has to add it to `Tables`**; `TablesTest` compares
+  every collection before and after.
+- **Rows of packed lists are new objects at every read** (`model/RowList.kt`: careers, contracts): never compare them by identity, write a changed row
+  back with `set`.
+- **Players without a club stop after a while** (`CareerChoices.movesOn`): code that looks for free agents finds fewer of them in old careers.
+- **How even a league is** (`mgmt/LeagueBalance.kt`): a league's level, who rules it, who has outgrown it; read by `Ambitions`, `Market` and
+  `Development`. New and being measured over five seasons (RQ8).
 
 ## 29 Dec 2026 · Claude Code
 

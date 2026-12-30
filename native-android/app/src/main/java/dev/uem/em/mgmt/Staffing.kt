@@ -842,7 +842,7 @@ object Staffing {
         val represented = w.staff.mapTo(HashSet()) { it.playerId }
         for (p in w.players) if (p.retired && p.retiredSeason == w.season && p.id !in represented) {
             val path = p.path
-            if (path != null && (path.returnSeason > 0 || path.chapter == "Streaming")) continue
+            if (path != null && (path.returnSeason > 0 || path.chapter == "Streaming" || path.chapter in CareerChoices.MOVED_ON)) continue
             val staff = fromPlayer(w, p, Rng.derive(w.seed, "player-to-staff", p.id))
             if (path != null && path.chapter == "Retired") {
                 if (staff != null) path.chapter = "Staff"

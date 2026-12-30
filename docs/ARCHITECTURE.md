@@ -52,6 +52,12 @@ NF3 appends `News.milestonePlayer` to the protobuf message. Missing values decod
 
 * Binary (protobuf-style) + gzip, written in chunks by a streaming writer to a temporary file and renamed into
   place. The last three generations are retained. Loading tries the primary, a temporary file and the backups. If .tmp already exists, a retry writes to .writing first. Save As and import prepare metadata and pages before publishing the world.
+* **Version 3 (30 Dec 2026): tables.** A block of players or competitions is the records as before (protobuf) followed by the tables of `model/Tables.kt`: attributes,
+  hero, role, map and weapon skills, the lines of finished seasons, solo queue history, and the player statistics of finished competitions. The serializers of these
+  fields write nothing while `Beside.tables { }` is on, so the records keep their field numbers. Each name and each order of names stands once in a block. What is
+  still open (the running season's lines, a running competition's statistics) stays in the records. `ChunkedSave.write(tables = false)` writes version 2 for tests;
+  version 1 and 2 files are read as before. Whoever adds a field of one of these kinds to `Player` or `Competition` has to add it to `Tables` too, or give it a
+  serializer of its own; TablesTest compares a career read from both versions byte for byte.
 * Box scores live in page files next to the save (`BoxStore`), loaded when a match report opens; retention
   settings decide how long they are kept.
 * Saved once per season while simulating several seasons, at the end of each run, on request, and when the app
@@ -68,6 +74,9 @@ NF3 appends `News.milestonePlayer` to the protobuf message. Missing values decod
 `model/History.kt` works below the serializers. On the load/save worker, HistoryBatch groups immutable rows in batches of about 1 MiB, writes a private scratch file and maps it read-only. It unlinks the newly opened file before writing. Each slice keeps its own mapping alive, independent of the slot name, until the last reference disappears. The OS can reclaim clean pages. This trades heap space for file-backed memory, temporary storage and possible page faults. A batch requires at least 128 MiB free after writing. When the storage check, file creation or mapping fails, the batch keeps the original arrays. Real save failures still reach the existing recovery path.
 
 - ChunkedSave archives completed competition and stage tables while loading chunks. SaveStore handles smaller collections and the old gzip format after normal migration. New data moves on subsequent saves. The key and offset tables and original packed row bytes travel together. Scans use absolute reads.
+- Retired players' attributes and skills (`Skills`, `StrDoubleMap`) lie in the mapped file as well; a change to one of them brings its numbers back. `CareerLog` and
+  `ContractLog` (`model/RowList.kt`) keep a player's career and contracts as rows of numbers, with every word once for the whole career. Every read of such a list gives
+  a new object: compare rows by value, and write a changed row back with `set`.
 - SeasonLines extends packed data when the season changes. SoloHistory restores a private array on edit. TransferLog keeps its appendable last run in memory. Live competition maps stay mutable.
 - Fixture keeps its identity, game, competition, calendar day and report page. Completed fixtures older than a week share pages of numbers. Change a result to restore just its row. FixtureRow preserves the original protobuf names, order and defaults. No new persisted fields.
 - The ordinary world save contains every row. Weekly box scores stay under the existing retention rules. Caches.trim can now evict decoded copies of match pages, archive news, ladders and national squads without touching unsaved records.

@@ -1135,7 +1135,7 @@ object Amateur {
 
     /**
      * Before a game's national squads are named: each nation's best amateur in a position becomes a full player when
-     * nobody of the nation plays the position or the amateur is better than the nation's best there (small nations get
+     * nobody of the nation plays the position or the amateur is clearly better than the nation's best there (small nations get
      * call-ups from their amateur leagues instead of the same few players every time).
      */
     fun forNations(w: World, titleId: String, nats: Set<String>) {
@@ -1164,7 +1164,8 @@ object Amateur {
             val role = t.lineup.getOrNull(pool.role[i]) ?: continue
             val have = best["$nat|$role"]
             // Called up only when nobody plays the position or the amateur is better than the nation's best there.
-            if (have != null && pool.ca[i] <= have + 1.0) continue
+            // (Clearly better: with one point 1,400 amateurs a year became full players for one call-up, two in five of all newcomers.)
+            if (have != null && pool.ca[i] <= have + 4.0) continue
             val g = ctx ?: GenCtx(w, Rng.derive(w.seed, "am-callups", titleId, w.day)).also { c -> for (p in w.players) c.handles.add(p.handle.lowercase()); ctx = c }
             materialize(w, pool, i, g)?.career?.add(CareerEntry(w.season, w.day, -1, "amateur (national call-up)"))
         }
