@@ -441,6 +441,21 @@ diamond and one old hand at most.
   weaker starter. The import limit counts as for any other move, and the contract stays the same.
 * With two first teams in a game you say on a free agent's page which of them makes the offer.
 
+### Expansion draft (30 Dec 2026)
+
+`mgmt/ExpansionDraft.kt`; `Leagues.grow` and `Leagues.change` ("expandleague"); only in the games whose publishers let leagues change (LoL, Mobile Legends, Honor of Kings, Wild Rift).
+
+* **A league grows** by two clubs. It is announced on 22 November (chance 0.3 a game and year, at most every three seasons, not while leagues join or part) or at a major patch, for a
+  top league with 6 to 11 clubs and at least 80 % of the usual audience. The two places go to a club from below, a club that comes back, an organisation that pays for a place, or a new club.
+* **Lists.** Every club keeps one player less than a line-up (four). You tick yours until 31 December; what you leave open, and everybody else's list, is the best by ability and by what a young
+  player can still become. A player needs a contract for the new season and must really belong to the club (no loan, no agreed move) to be on a list or to be picked.
+* **The draft** is on 1 January, before the calendar is made. The order is drawn and goes there and back. A club loses one player at most. A new club without players picks up to five, one that came up with its own
+  players two, never more than there are clubs to go round. The player keeps the contract they have; import limits, the wage cap and full rosters count. The league pays the old club 120 % of the market
+  value. A club controlled by the computer fills open positions first, within the wages of a usual club of the league, and after that takes only somebody clearly better.
+* **Afterwards** the new clubs sign whom they still need, and a club that lost its only player in a position signs another one. A player who was picked is not for sale for 330 days, like after a transfer.
+* **Your organisation can offer for a place** when it has no team in the game and is at home where the league is. The highest offer gets it and pays on 1 January. On that day the simulation
+  stops at your turn; if you go on to the next day, the staff pick.
+
 ### Leagues that split and join (30 Dec 2026)
 
 `comp/Unions.kt`. On 22 November every professional league is looked at. What holds two seasons in a row can be announced, and it happens on 1 January, before the calendar is made. The

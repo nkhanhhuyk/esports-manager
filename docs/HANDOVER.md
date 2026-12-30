@@ -25,6 +25,8 @@ pages, the What's new page, the home screen widget and a club of one's own. In n
 - **Leagues can end and new ones begin on 1 January** (`comp/Unions.kt`): never keep a league's id over New Year without looking at `until` and `successors`. Changes are announced as a
   `PendingChange` in `TitleFormat.pending`; seasons in a row are counted in `TitleFormat.talks`. A top league can belong to one country inside a bigger region now, so ask
   `Circuits.ownerLeague(w, title, region, country)` with the country, or `Circuits.circuitOf(w, team)`.
+- **Expansion drafts** (`mgmt/ExpansionDraft.kt`, `World.drafts`): the new clubs of a league that grows get their players there, not from the market. While one is open, `Market.dailyParts` and
+  `coverUserRosters` leave the new clubs alone (`ExpansionDraft.picking`). A move of that kind is `ExpansionDraft.TAKEN` in careers, contracts and the list of transfers.
 - **Where a club is from** is `Amateur.home(w, team)` for every team; pages of competitions show it with `TeamChip(…, from = true)` or `HomeFlag`. `standing(w, team)` is "Professional", "Amateur" or
   nothing.
 - **The International Wildcard Championship** (`comp/Wildcard.kt`, event key `iwc`): the leagues without a place at the world championship. `RegionReport.EVENTS` has it as the

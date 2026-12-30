@@ -57,6 +57,9 @@ object Unions {
     fun following(w: World, titleId: String, country: String): Double = Economy.pop(titleId, GameData.regionOf(country)) * Audience.index(w, titleId, country)
     private fun following(w: World, titleId: String, list: List<Team>): Double = list.map { following(w, titleId, Amateur.home(w, it)) }.average().takeIf { it.isFinite() } ?: 0.0
 
+    /** A league's audience: its game's following where its clubs are from. */
+    internal fun following(w: World, l: League): Double = following(w, l.titleId, clubs(w, l))
+
     // ------------------------------------------------------------------ what speaks for it
 
     /** One country's part of a league it shares: what speaks for a league of its own. [years]: seasons in a row in which everything did. */

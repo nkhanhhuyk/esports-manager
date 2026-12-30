@@ -218,7 +218,8 @@ object Advance {
          * steps are made as the sequence is read, each after the one before has run.
          */
         fun startSteps(): Sequence<Step> = sequence {
-            yield(Step({ dev.uem.em.mgmt.ManagerHistory.note(w); w.day++; d = w.day }, name = "a new day"))
+            // (An expansion draft that waited for you goes on without you.)
+            yield(Step({ dev.uem.em.mgmt.ExpansionDraft.close(w); dev.uem.em.mgmt.ManagerHistory.note(w); w.day++; d = w.day }, name = "a new day"))
             // New Year: contracts ended the evening before, and the next season begins. The day then goes on as the new season's first.
             if (d == Season.newYear(w.season)) for (s in newYearSteps(w)) yield(turning("new year", s))
             yield(Step({ timed(0) { startSub(0) { dev.uem.em.mgmt.Academies.callUpsDaily(w) } } }, name = "call-ups"))
@@ -605,7 +606,7 @@ object Advance {
         }
         step("board") { dev.uem.em.mgmt.Career.seasonEnd(w) }
         // Countries that could have a league of their own, leagues that need each other: talks, and what is agreed for 1 January.
-        for (id in w.titles) step("league talks") { dev.uem.em.comp.Unions.review(w, id) }
+        for (id in w.titles) step("league talks") { dev.uem.em.comp.Unions.review(w, id); dev.uem.em.comp.Leagues.grow(w, id) }
         return out
     }
 

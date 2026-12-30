@@ -239,6 +239,8 @@ class World(
     val staffMoves: MutableList<StaffMove> = ArrayList(),
     /** Clubs you founded, the first one first (see [dev.uem.em.mgmt.OwnClub]). */
     val ownClubs: MutableList<dev.uem.em.mgmt.FoundedClub> = ArrayList(),
+    /** The expansion drafts, the oldest first (see [dev.uem.em.mgmt.ExpansionDraft]). */
+    val drafts: MutableList<dev.uem.em.mgmt.LeagueDraft> = ArrayList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }

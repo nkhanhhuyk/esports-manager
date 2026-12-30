@@ -472,7 +472,7 @@ internal fun CompScreen(vm: GameVm, w: World, id: Int, head: BookHead? = null) {
             "Circuit points" -> item { CircuitPointsTab(vm, w, c) }
             "Awards" -> item { if (c.leagueId >= 0 && c.split > 0) SplitAwardsTab(vm, w, c) else EventAwardsTab(vm, w, c) }
             head?.last -> head?.scene?.invoke(this)
-            else -> { item { Entrants(vm, w, c) }; if (c.leagueId >= 0) item { LeagueTiesCard(vm, w, c) }; item { RaceCard(vm, w, c) }; if (c.tier == CompTier.WORLDS && dev.uem.em.comp.Formats.applies(c.titleId)) item { FormatCard(w, c.titleId) } }
+            else -> { item { Entrants(vm, w, c) }; if (c.leagueId >= 0) item { ExpansionDraftCard(vm, w, c) }; if (c.leagueId >= 0) item { LeagueTiesCard(vm, w, c) }; item { RaceCard(vm, w, c) }; if (c.tier == CompTier.WORLDS && dev.uem.em.comp.Formats.applies(c.titleId)) item { FormatCard(w, c.titleId) } }
         }
         item { Gap(16) }
     }

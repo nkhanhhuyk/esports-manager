@@ -187,6 +187,7 @@ private fun Root(vm: GameVm, exit: () -> Unit) {
                         is Screen.Loans -> LoansScreen(vm, w, s.player)
                         is Screen.FinalDay -> FinalDayScreen(vm, w, s.compId, s.stage)
                         is Screen.OpenTrials -> OpenTrialsScreen(vm, w, s.teamId)
+                        is Screen.ExpansionDraft -> ExpansionDraftScreen(vm, w, s.league, s.season)
                         Screen.Inbox -> InboxScreen(vm, w)
                         Screen.Finances -> FinancesScreen(vm, w)
                         Screen.Board -> BoardScreen(vm, w)
@@ -366,6 +367,7 @@ fun screenTitle(w: World, s: Screen): String = when (s) {
     is Screen.Loans -> "Out on loan"
     is Screen.FinalDay -> "Final day"
     is Screen.OpenTrials -> "Open trials"
+    is Screen.ExpansionDraft -> "Expansion draft"
     Screen.Inbox -> "Inbox"
     Screen.Finances -> "Finances"
     Screen.Board -> "Board"

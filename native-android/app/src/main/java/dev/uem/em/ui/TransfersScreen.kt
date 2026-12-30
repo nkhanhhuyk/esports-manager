@@ -74,6 +74,7 @@ fun transferKindLabel(x: Transfer): String = when (x.kind) {
     "promoted" -> "Promoted from the academy"
     "demoted" -> "Moved to the academy"
     dev.uem.em.mgmt.Abroad.MOVED -> "To a sister team (free)"
+    dev.uem.em.mgmt.ExpansionDraft.TAKEN -> "Expansion draft (paid by the league)"
     "contract ended" -> "Contract ended → free agent"
     "released" -> "Released → free agent"
     "released (club relegated)" -> "Released (club relegated) → free agent"

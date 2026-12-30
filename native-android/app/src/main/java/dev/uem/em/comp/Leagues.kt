@@ -65,6 +65,14 @@ object Leagues {
         }.sortedWith(compareByDescending<dev.uem.em.model.Org> { it.rep }.thenBy { it.id })
     }
 
+    /** The least an organisation has to pay for a new place in the league. */
+    fun entryFee(l: League): Double = dev.uem.em.titles.Catalogue.get(l.titleId).let { it.baseSalary * it.teamSize * .35 }
+
+    /** What the organisations that would like a new place in the league offer for it (yours: [dev.uem.em.mgmt.ExpansionDraft.offer]). */
+    fun bids(w: World, l: League): Map<dev.uem.em.model.Org, Double> = entryFee(l).let { least ->
+        newDivisionOrgs(w, l).filter { it.ownerOrg < 0 && it.closedSeason == 0 }.associateWith { dev.uem.em.mgmt.Divisions.price(w, it, l.titleId, least) }.filterValues { it >= least }
+    }
+
     private fun macroOf(region: String) = if ('-' in region) region.substringBefore('-') else GameData.regions[region]?.macro ?: region
 
     /** A club's home sub-region within a league's region list (by its organisation's region or country). */
@@ -94,8 +102,9 @@ object Leagues {
             "expandleague" -> {
                 val l = tier1.filter { clubs(w, it).size in 6..11 && candidates(w, it, 2).size + dormant(w, it).size + newDivisionOrgs(w, it).size >= 2 }.let { if (it.isEmpty()) return null else rng.pick(it) }
                 tf.pending.add(PendingChange("expandleague", effective, w.day, "${l.short} expands to ${clubs(w, l).size + 2} teams", state = "l=${l.id}"))
+                dev.uem.em.mgmt.ExpansionDraft.announce(w, l, effective)
                 return Triple("${l.short} expands from ${clubs(w, l).size} to ${clubs(w, l).size + 2} teams from $effective",
-                    "The region has grown: two more clubs get a top-flight place when the season starts — a club from below, a team returning from the history books, or an organisation starting a team in this game. New and returning teams start without players and sign free agents or buy from other clubs. Its Worlds places stay as they are.", listOf(l.id))
+                    "The region has grown: two more clubs get a top-flight place when the season starts — a club from below, a team returning from the history books, or an organisation starting a team in this game. New and returning teams start without players: on 1 January $effective they pick from the other clubs in an expansion draft and sign the rest on the market. Its Worlds places stay as they are.", listOf(l.id))
             }
             "merge" -> {
                 if (tier1.size < 3) return null
@@ -150,8 +159,8 @@ object Leagues {
         dev.uem.em.mgmt.Economy.ledger(w, org, "expansion", t.baseSalary * t.teamSize * 2.5, "League expansion backing: ${team.name}")
     }
 
-    /** A former team returns for a league's expansion: on the page it always had, without players, built from the market. */
-    internal fun revive(w: World, team: Team, l: League, season: Int, elo: Double, rng: Rng) {
+    /** A former team returns for a league's expansion: on the page it always had, without players (see [dev.uem.em.mgmt.ExpansionDraft]). */
+    private fun revive(w: World, team: Team, l: League, season: Int, elo: Double) {
         val last = team.history.lastOrNull()?.season
         // A real team of the past usually plays its country's amateur league until then (it leaves it, see Amateur.enroll).
         val amateur = dev.uem.em.mgmt.Amateur.placeOf(w, team)?.let { (si, _) -> dev.uem.em.mgmt.Amateur.name(w, w.amScenes[si]) }
@@ -159,21 +168,49 @@ object Leagues {
         team.name = baseName(team.name)
         team.roster.clear(); team.lineup = ArrayList()
         team.elo = elo
-        team.dataNote = "Returned for ${whose(l.short)} $season expansion" + (if (last != null) " (last season played: $last)" else if (amateur != null) " (from the $amateur)" else " (a team from the history books)") + "; started without players and built its roster from free agents and transfers"
+        team.dataNote = "Returned for ${whose(l.short)} $season expansion" + (if (last != null) " (last season played: $last)" else if (amateur != null) " (from the $amateur)" else " (a team from the history books)") + "; it built its roster in the expansion draft and on the market"
         Season.moveTeam(w, team, l)
         expansionBacking(w, team, dev.uem.em.titles.Catalogue.get(l.titleId))
-        dev.uem.em.mgmt.Market.buildExpansion(w, team, rng)
         w.news.add(News(w.day, "${team.name} return in ${l.short}", "${team.name} are back: ${l.short} expands for $season and the ${if (team.real) "historic" else "former"} club takes one of the new places" +
-            (if (amateur != null) ", up from the $amateur" else "") + ". Its ${if (amateur != null) "amateur" else "old"} players are not part of it — the roster is built from free agents and transfers.", listOf(team.id)))
+            (if (amateur != null) ", up from the $amateur" else "") + ". Its ${if (amateur != null) "amateur" else "old"} players are not part of it — the roster comes from the expansion draft and the market.", listOf(team.id)))
     }
 
     private fun param(p: PendingChange, k: String) = p.state.split(';').firstOrNull { it.startsWith("$k=") }?.substringAfter('=')
 
     private fun live(l: League?) = l != null && l.tier == 1 && l.until == 0
 
+    /** How likely a game takes a league's growth up in a year in which one could grow (a draft every five or six seasons a game). */
+    private const val GROWS = 0.3
+
+    /**
+     * 22 November: a top league that is not full and has its audience takes in two more clubs from the next season on. At most every three seasons a game,
+     * and not while leagues join or part.
+     */
+    fun grow(w: World, id: String) {
+        if (!Formats.applies(id)) return
+        val tf = Formats.of(w, id)
+        if (tf.pending.any { it.status == "announced" && it.kind in Formats.LEAGUE_KINDS } || tf.log.any { it.kind == "expandleague" && w.season - it.season < 3 }) return
+        val rng = dev.uem.em.core.Rng.derive(w.seed, "league growth", w.season, id)
+        if (!rng.chance(GROWS)) return
+        val top = Formats.tier1(w, id).filter { live(it) }
+        val seen = top.associateWith { Unions.following(w, it) }
+        val mean = seen.values.average()
+        val (text, why, leagues) = propose(w, dev.uem.em.titles.Catalogue.get(id), tf, top.filter { seen.getValue(it) >= mean * .8 }, "expandleague", rng, w.season + 1) ?: return
+        val change = dev.uem.em.model.FormatChange(w.season, w.day, "expandleague", "", text, why, leagues, leagues, "$id-${w.season}-${tf.log.count { it.season == w.season } + 1}", w.season + 1, "announced")
+        tf.log.add(change)
+        tf.pending.last { it.kind == "expandleague" }.ids = listOf(change.id)
+        w.news.add(News(w.day, text, why, clubs(w, w.leagues[leagues.first()]).map { it.id }.take(8)))
+    }
+
     /** Carry out a pending league reform before [season]'s calendar; false when it can no longer be done. */
     fun apply(w: World, tf: TitleFormat, p: PendingChange, season: Int): Boolean {
         if (p.kind in Unions.KINDS) return Unions.apply(w, tf, p, season)
+        val done = change(w, tf, p, season)
+        if (!done && p.kind == "expandleague") param(p, "l")?.toIntOrNull()?.let { dev.uem.em.mgmt.ExpansionDraft.off(w, it, season) }
+        return done
+    }
+
+    private fun change(w: World, tf: TitleFormat, p: PendingChange, season: Int): Boolean {
         val t = dev.uem.em.titles.Catalogue.get(tf.titleId)
         // Seeds written out first, so the other leagues keep theirs when the number of leagues changes.
         val t1 = Formats.tier1(w, tf.titleId)
@@ -186,13 +223,13 @@ object Leagues {
                 val rng = dev.uem.em.core.Rng.derive(w.seed, "expansion", season, l.id)
                 val below = candidates(w, l, 4).toMutableList()
                 val dorm = dormant(w, l).take(6).toMutableList()
-                val minimum = t.baseSalary * t.teamSize * .35
-                val bids = newDivisionOrgs(w,l).filter { it.ownerOrg < 0 && it.closedSeason == 0 }
-                    .associateWith { dev.uem.em.mgmt.Divisions.price(w,it,l.titleId,minimum) }
-                    .filterValues { it >= minimum }
+                val bids = bids(w, l)
                 val orgs = bids.keys.sortedByDescending { bids.getValue(it) }.toMutableList()
                 val picks = ArrayList<Pair<String, Any>>()
-                repeat(2) {
+                // Your organisation's bid (ExpansionDraft.bid): one of the two places then goes to whoever offers most.
+                val yours = dev.uem.em.mgmt.ExpansionDraft.settle(w, l, season, bids)
+                if (yours != null) picks.add("division" to (yours.first.also { orgs.remove(it) }))
+                repeat(2 - picks.size) {
                     // A brand-new club now and then, and whenever nothing else is left (it starts without players too).
                     val opts = buildList { if (dorm.isNotEmpty()) add("revive" to 0.32); if (orgs.isNotEmpty()) add("division" to 0.3); if (below.isNotEmpty()) add("below" to 0.28); add("founded" to if (isEmpty()) 1.0 else 0.1) }
                     when (rng.weighted(opts) { it.second }.first) {
@@ -204,16 +241,18 @@ object Leagues {
                 }
                 if (picks.size < 2) return false
                 val bottom = clubs(w, l).map { it.elo }.sorted().take(3).ifEmpty { listOf(1450.0) }.average()
+                // The new clubs, which pick from the others before the season (ExpansionDraft).
+                val fresh = ArrayList<Team>()
                 val sources = picks.mapNotNull { (k, v) -> if (k == "below") w.leagues.getOrNull((v as Team).leagueId) else null }.distinct().associate { it.id to it.teamIds.size }
                 for ((kind, v) in picks) {
                     when (kind) {
                         "below" -> {
                             val team = v as Team
                             val from = w.leagues.getOrNull(team.leagueId)
-                            Season.moveTeam(w, team, l)
+                            Season.moveTeam(w, team, l); fresh.add(team)
                             w.news.add(News(w.day, "${team.name} join ${l.short}", "${l.short} expands for $season: ${team.name}${from?.let { " (from ${it.short})" } ?: ""} take one of the two new places.", listOf(team.id)))
                         }
-                        "revive" -> revive(w, v as Team, l, season, bottom - 40, rng)
+                        "revive" -> (v as Team).let { revive(w, it, l, season, bottom - 40); fresh.add(it) }
                         "founded" -> {
                             val used = w.orgs.mapTo(HashSet()) { it.name.lowercase() }
                             val (oname, oshort) = GameData.makeOrgName(rng, used, w.orgs.mapTo(HashSet()) { GameData.clubWord(it.name) })
@@ -222,30 +261,29 @@ object Leagues {
                             org.balance = 1_500_000.0 * GameData.economy(org.region)
                             w.orgs.add(org)
                             val team = Team(w.teams.size, org.id, l.titleId, oname, oshort, l.region, style = rng.pick(t.styles), elo = bottom - 50,
-                                dataNote = "New club founded for ${whose(l.short)} $season expansion; started without players", foundedDay = w.day)
+                                dataNote = "New club founded for ${whose(l.short)} $season expansion; it built its roster in the expansion draft and on the market", foundedDay = w.day)
                             w.teams.add(team); org.teams.add(team.id)
-                            Season.moveTeam(w, team, l)
+                            Season.moveTeam(w, team, l); fresh.add(team)
                             expansionBacking(w, team, t)
-                            dev.uem.em.mgmt.Market.buildExpansion(w, team, rng)
-                            w.news.add(News(w.day, "${team.name} founded", "A new club, ${team.name}, takes one of the new places in ${l.short} for $season. It starts from nothing: free agents and transfers only.", listOf(team.id)))
+                            w.news.add(News(w.day, "${team.name} founded", "A new club, ${team.name}, takes one of the new places in ${l.short} for $season. It starts from nothing: its players come from the expansion draft and the market.", listOf(team.id)))
                         }
                         else -> {
                             val org = v as dev.uem.em.model.Org
-                            val fee = bids.getValue(org)
+                            val fee = if (yours?.first === org) yours.second else bids.getValue(org)
                             dev.uem.em.mgmt.Economy.ledger(w,org,"expansion",-fee,"Winning league entry bid")
                             val name = if (w.teams.any { it.titleId == l.titleId && it.name.equals(org.name, true) }) "${org.name} ${t.short}" else org.name
                             val team = Team(w.teams.size, org.id, l.titleId, name, org.short, l.region, style = rng.pick(t.styles), elo = bottom - 40,
-                                dataNote = "New ${t.short} division of ${org.name}, founded for ${whose(l.short)} $season expansion; started without players", foundedDay = w.day)
+                                dataNote = "New ${t.short} division of ${org.name}, founded for ${whose(l.short)} $season expansion; it built its roster in the expansion draft and on the market", foundedDay = w.day)
                             w.teams.add(team); org.teams.add(team.id)
-                            Season.moveTeam(w, team, l)
+                            Season.moveTeam(w, team, l); fresh.add(team)
                             expansionBacking(w, team, t)
-                            dev.uem.em.mgmt.Market.buildExpansion(w, team, rng)
-                            w.news.add(News(w.day, "${org.name} enter ${t.short}", "${org.name} win a new place in ${l.short} for $season with a bid of ${dev.uem.em.core.formatMoney(fee)}. The team starts from nothing: free agents and transfers only.", listOf(team.id)))
+                            w.news.add(News(w.day, "${org.name} enter ${t.short}", "${org.name} win a new place in ${l.short} for $season with a bid of ${dev.uem.em.core.formatMoney(fee)}. The team starts from nothing: its players come from the expansion draft and the market.", listOf(team.id)))
                         }
                     }
                 }
                 // The leagues the clubs from below leave keep their number of clubs: the best amateur clubs of their region move up.
                 if (sources.isNotEmpty()) dev.uem.em.mgmt.Circuits.rebalance(w, sources)
+                dev.uem.em.mgmt.ExpansionDraft.hold(w, l, fresh, season)
             }
             "merge" -> {
                 val a = w.leagues.getOrNull(param(p, "a")?.toIntOrNull() ?: -1)?.takeIf { live(it) } ?: return false

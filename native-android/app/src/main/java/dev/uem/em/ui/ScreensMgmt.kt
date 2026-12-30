@@ -771,6 +771,7 @@ fun InboxScreen(vm: GameVm, w: World) {
                     if (dev.uem.em.mgmt.NationalJobs.wrote(m)) Ghost("National team") { vm.go(Screen.National) }
                     if (dev.uem.em.mgmt.OpenTrials.wrote(m)) w.openTrials.lastOrNull { it.day == m.day }?.let { x -> Ghost("See who came") { vm.go(Screen.OpenTrials(x.teamId)) } }
                     if (dev.uem.em.mgmt.Pickem.wrote(m)) Ghost("Pick'em") { vm.go(Screen.Pickem()) }
+                    dev.uem.em.mgmt.ExpansionDraft.wrote(w, m)?.let { d -> Ghost("Expansion draft") { vm.go(Screen.ExpansionDraft(d.leagueId, d.season)) } }
                     if (dev.uem.em.mgmt.LoanCheck.wrote(m)) Ghost("Month by month") { vm.go(Screen.Loans()) }
                     dev.uem.em.mgmt.Pioneers.wrote(w, m)?.let { x -> Ghost("The squad that went up") { vm.go(Screen.Team(x.id, TEAM_HISTORY)) } }
                     if (dev.uem.em.mgmt.AmateurJobs.wroteUp(m)) w.wentUp.lastOrNull { it.day == m.day }?.let { x -> if (dev.uem.em.mgmt.FirstPro.open(w, w.teams[x.teamId]) != null) Ghost("Plan the first season") { vm.go(Screen.FirstPro(x.teamId)) } }

@@ -24,7 +24,7 @@ preset. For the Original and Arena editions; version 3 stays with Codex.
 | RQ13 Two live matches side by side (7) | P2 | Claude Code | planned | |
 | RQ14 A rival manager (8) | P2 | Claude Code | planned | |
 | RQ15 The clubs' meeting (9) | P2 | Claude Code | planned | |
-| RQ16 Expansion draft (10) | P2 | Claude Code | planned | |
+| RQ16 Expansion draft (10) | P2 | Claude Code | done | `mgmt/ExpansionDraft.kt`, `ui/ExpansionDraftUi.kt`, `Leagues.grow`; `ExpansionDraftTest`, `ExpansionDraftPageTest` |
 | RQ17 A cup of your own (11) | P2 | Claude Code | planned | |
 | RQ18 Farewell match (12) | P2 | Claude Code | planned | |
 | RQ19 This season's shirt (13) | P2 | Claude Code | planned | |

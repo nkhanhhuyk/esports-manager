@@ -55,6 +55,8 @@ sealed class Screen {
     data class Draw(val compId: Int) : Screen()
     /** The open trials of an amateur club you run (see mgmt.OpenTrials). */
     data class OpenTrials(val teamId: Int) : Screen()
+    /** A league's expansion draft (see mgmt.ExpansionDraft). */
+    data class ExpansionDraft(val league: Int, val season: Int) : Screen()
     /** Pick'em: the call of a world championship (-1: the one that is open) and your years (see mgmt.Pickem). */
     data class Pickem(val compId: Int = -1) : Screen()
     /** The practice room (-1: your first team, against its next opponent): mock drafts, Fearless pools, map vetoes (see sim.Rehearsal). */
@@ -1135,6 +1137,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                         reason = stops.reason()
                         if (reason != null) break
                     }
+                    // Your club picks in an expansion draft: nothing goes on without you, whatever the run was to stop at.
+                    if (dev.uem.em.mgmt.ExpansionDraft.waits(w) != null) { reason = "Expansion draft: your turn to pick"; break }
                     yield()
                 }
             } catch (e: Exception) {

@@ -33,7 +33,7 @@ internal object WhatsNew {
     class Release(val name: String, val things: List<Thing>)
 
     /** Goes up with every build that has something new to show: the last one somebody looked at is remembered. */
-    const val RELEASE = 1
+    const val RELEASE = 2
 
     private const val KEY = "whatsNewSeen"
     private fun prefs(c: Context) = c.getSharedPreferences("uem", Context.MODE_PRIVATE)
@@ -52,6 +52,11 @@ internal object WhatsNew {
     }
 
     val RELEASES: List<Release> = listOf(
+        Release("Newest", listOf(
+            Thing("Expansion drafts", "When a top league takes in two clubs, the others name whom they keep and the new ones pick from the rest on New Year's Day. Name your own list, or offer for a place and build a team from the picks.",
+                Icons.Rounded.Person, "Open the draft", "Leagues announce their growth on 22 November. Your inbox says so when your league is one of them.") { vm, w ->
+                w.drafts.lastOrNull { it.status != dev.uem.em.mgmt.ExpansionDraft.OFF }?.let { vm.go(Screen.ExpansionDraft(it.leagueId, it.season)); true } ?: false },
+        )),
         Release("30 December", listOf(
             Thing("Found your own club", "Your name, your crest, your colours and a first five of friends, at the bottom of your country's amateur league. In a new career, or leave your job for it. No board can dismiss you there.",
                 Icons.Rounded.Home, "Plan a club") { vm, w -> if (dev.uem.em.mgmt.OwnClub.mine(w)) vm.go(Screen.Org(w.userOrg)) else vm.openFounding(); true },

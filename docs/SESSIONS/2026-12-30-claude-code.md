@@ -124,3 +124,8 @@ gift; the test found it. Another fault it found was in the test itself: the club
 
 `ClubOriginTest` opens the pages of a first team, a second team, an amateur club, two organisations and two leagues of several countries. `CareerPositionsTest` and `PlayerCareerHistoryTest` have the owner's case:
 one club in 2027 and 2030, another in between.
+
+## The expansion draft (RQ16)
+
+`ExpansionDraftTest` (four tests) and `ExpansionDraftPageTest` (two) pass. In a test world the LCK took in ROX Tigers and Azubu Frost: eight of its ten clubs lost a player (Delight, Doran, Career, Diable, Willer,
+GIDEON, Chovy and DuDu; Chovy only because the test had left them off the list), and every club had a line-up afterwards. Over sixteen simulated Novembers LoL leagues grew three times and Wild Rift leagues five times.

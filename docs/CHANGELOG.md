@@ -14,6 +14,10 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 Since the APKs of 29 Dec 2026 (`7fdd7f4`); in no APK yet.
 
+* **Expansion draft** (`mgmt/ExpansionDraft.kt`, `ui/ExpansionDraftUi.kt`). When a top league takes in two new clubs, they pick players from the clubs that are in it. Every club keeps four; of the
+  others one at most can go, and the league pays 120 % of the market value for them. You name your four until 31 December. If your organisation has no team in that game, you can offer for one
+  of the two places, and then you pick its first players yourself on 1 January. The page shows who could be picked, the picks in their order and, later, how the picked players did. A league with a
+  good audience and room for more clubs grows now and then by itself (announced on 22 November, at most every three seasons in a game).
 * **Found your own club** (`mgmt/OwnClub.kt`, `ui/OwnClubUi.kt`). In a new career it is a card in the club chooser; in a running one it is on the Board page and among the job
   offers. Three steps: the game, the country, the home town and the name; the crest, with the crest editor's choices; and the first five. Each of the five has a name, an age, a country and a
   gift: fast hands, the brain, the captain, the old hand, the rough diamond or a bit of everything, which decides what they are good at. You choose what the club starts with: pocket money,

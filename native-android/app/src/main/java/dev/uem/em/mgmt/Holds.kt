@@ -38,7 +38,7 @@ object Holds {
     }
 
     /** Joining types that bring a player in from outside the organisation (career entries). */
-    private val JOINS = setOf("signed", "transferred", "traded", "pre-contract", "signed after trial", "free agent")
+    private val JOINS = setOf("signed", "transferred", "traded", "pre-contract", "signed after trial", "free agent", ExpansionDraft.TAKEN)
 
     /**
      * Older saves (before holds): players who joined their club from outside less than a season ago get the

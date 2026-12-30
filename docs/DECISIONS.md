@@ -175,6 +175,7 @@ must respect, and the owner's stated preferences. Add new decisions at the end o
 | 23 Dec 2026 | A card of more than about thirty rows is not one item of its page's list: `longCard` and `longTable` draw the rows on screen only | the amateur page's 243 rows were built in one piece, lagged and threw the list to its top or bottom |
 | 29 Dec 2026 | In a blind pick a team's usual heroes are worth less to it and the opponents' usual ones are answered (`DraftSession.blindPick`) | with no bans and nothing to see, the same best five came out of every game: in a 2029 career a team brought Medusa to 51 of its 51 games of a split, and in 145 of 163 cases a team had three heroes in at least 85 % of its games at an event |
 | 30 Dec 2026 | A founded club's friends have a ceiling of 6 to 13 points above today's level (`OwnClub`) | with the ceilings of ordinary talents of 17 a club without any help from its manager won its region's championship and turned professional in its first year |
+| 30 Dec 2026 | In an expansion draft a club keeps four players and loses one at most, and the league pays for them (`ExpansionDraft`) | the new clubs get a line-up that can play in the league at once, and nobody's team is taken apart; without the payment a club would sell its fifth player before the lists close |
 | 30 Dec 2026 | A country is shown as a flag before a club's name, and by name in a competition's list of teams | tables and brackets have no room for a word more, and a flag after the name would be the first thing to be cut off |
 
 ## 16 Dec 2026 · Comparing interfaces

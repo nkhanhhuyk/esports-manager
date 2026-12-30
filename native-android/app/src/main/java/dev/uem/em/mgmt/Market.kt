@@ -361,35 +361,15 @@ object Market {
         else w.news.add(News(w.day, "${p.handle} moves to ${buyer.name}", "${buyer.name} sign ${p.handle}${seller?.let { " from ${it.name}" } ?: ""} for ${formatMoney(fee)}.$brings", listOfNotNull(buyer.id, seller?.id)))
     }
 
-    /**
-     * An expansion team (a new organisation's division, or a team revived from the history database) starts with no
-     * players: it buys up to two players other clubs can spare (substitutes, listed players) and signs free agents
-     * for the rest, position by position (it never takes a past roster).
-     */
-    fun buildExpansion(w: World, team: Team, rng: Rng) {
-        val t = Catalogue.get(team.titleId)
-        val org = w.orgs[team.orgId]
-        var bought = 0
-        for (role in rng.shuffle(t.lineup.toMutableList())) {
-            if (bought >= 2) break
-            val budget = org.balance * 0.4
-            val fits = Imports.fitter(w, team)
-            val p = w.players.asSequence().filter { p -> fits(p) &&
-                p.teamId >= 0 && p.titleId == team.titleId && p.mainRole == role && p.loanFrom < 0 && !p.retired && settled(w, p) &&
-                    w.teams[p.teamId].let { s -> s.active && s.kind.isEmpty() && s.nationalOf.isEmpty() && s.orgId != team.orgId && !w.isUserTeam(s.id) && (p.id !in s.lineup || p.listed) && s.roster.size > t.teamSize }
-            }.sortedByDescending { it.ca }.take(8).firstOrNull { Economy.marketValue(w, it) <= budget && Ambitions.refusal(w, it, team, asking(w, team, it), false) == null } ?: continue
-            val fee = (Economy.marketValue(w, p) * rng.float(1.0, 1.15) / 1000).roundToInt() * 1000.0
-            transfer(w, p, team, fee, asking(w, team, p), rng.int(1, 2))
-            bought++
-        }
+    /** Signings until a club has a line-up and [bench] more. */
+    internal fun complete(w: World, team: Team, rng: Rng, bench: Int = 1) {
+        val size = Catalogue.get(team.titleId).teamSize
         var guard = 0
-        while (team.roster.count { !w.players[it].retired } < t.teamSize + 1 && guard++ < 12) {
+        while ((team.roster.count { !w.players[it].retired } < size + bench || hasMissingRole(w, team)) && guard++ < 12) {
             val before = team.roster.size
             aiTeamMarket(w, team, rng, true)
             if (team.roster.size == before) break
         }
-        team.lineup = Lineups.auto(w, team)
-        team.lineupSig = 0
     }
 
     /**
@@ -498,11 +478,12 @@ object Market {
         val winter = globalWindow && Dates.month(w.day) == 1
         // (What the players are judged at today, for the clubs that take their last look of the window.)
         val judged = HashMap<Int, Double>()
+        val drafting = ExpansionDraft.picking(w)
         if (!rest) for (i in w.teams.indices) {
             val team = w.teams[i]
             if (pace.due()) { yield(Unit); pace.go() }
             // Development clubs (amateur, university, Game Changers) do not sign contracts: their rosters refill from unsigned players.
-            if (!team.active || w.isUserTeam(team.id) || team.nationalOf.isNotEmpty() || team.kind.isNotEmpty()) continue
+            if (!team.active || w.isUserTeam(team.id) || team.nationalOf.isNotEmpty() || team.kind.isNotEmpty() || team.id in drafting) continue
             // Academies (second teams) have no transfer window and sign only young players, off the solo queue
             // ladders (Academies.scoutDaily, below): never a senior free agent.
             if (Academies.isAcademy(team)) continue
@@ -546,7 +527,7 @@ object Market {
     /** The user's coach covers an unplayable roster with emergency signings (daily, and when contracts end at the season's end). */
     fun coverUserRosters(w: World) {
         for (team in w.teams) {
-            if (!team.active || !w.isUserTeam(team.id)) continue
+            if (!team.active || !w.isUserTeam(team.id) || (w.drafts.isNotEmpty() && team.id in ExpansionDraft.picking(w))) continue
             val t = Catalogue.get(team.titleId)
             // Your academy: its staff fill a position left empty from the solo queue ladder (Academies.scoutDaily).
             if (Academies.isAcademy(team)) continue
