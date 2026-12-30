@@ -1,5 +1,38 @@
 # Task board
 
+## Owner's requests · 30 Dec 2026 (Claude Code)
+
+"fix all the things that bother u: crashes, long careers memory, matches for moba especially, made up leagues, and crowded pages. then start on your new
+features u suggested such as 1, 2, 4, 7, 8, 9, 10, 11, 12, 13, 15, 16", and with it: loading into a game takes very long, 63 pictures cannot be downloaded,
+organisations should found teams in games they are not in, a pop-up with the matches on the solo queue ladder, and whether the players who switch games are
+preset. For the Original and Arena editions; version 3 stays with Codex.
+
+| Task | Priority | Agent | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| RQ1 Opening a career and starting the app take long | P0 | Claude Code | in progress | `persist/Wire.kt`, `persist/LoadClock.kt`, `StartUp.kt`, the profile in `app/build.gradle.kts`; WireTest, the save tests |
+| RQ2 63 pictures cannot be downloaded | P1 | Claude Code | done on the branch | `src/data/real/images.json`, `ui/PictureStore.kt`; every picture link asked once |
+| RQ3 Players who switch games | P1 | Claude Code | done on the branch | `mgmt/GameChanges.kt`; GameChangesTest, HomeGameTest |
+| RQ4 Solo queue ladder: a player's matches, heroes and positions | P1 | Claude Code | planned | |
+| RQ5 Organisations found teams in other games | P1 | Claude Code | planned | |
+| RQ6 Crashes and the memory of long careers | P0 | Claude Code | planned | |
+| RQ7 MOBA matches: deaths of the winners, Dota 2's first blood, supports' items | P1 | Claude Code | planned | |
+| RQ8 Made-up leagues: the same clubs win too often | P1 | Claude Code | planned | |
+| RQ9 Crowded pages | P1 | Claude Code | planned | |
+| RQ10 Found your own club (list of 29 Dec, 1) | P1 | Claude Code | planned | |
+| RQ11 Start in an earlier year (2) | P1 | Claude Code | planned | |
+| RQ12 What's new, in the app (4) | P2 | Claude Code | planned | |
+| RQ13 Two live matches side by side (7) | P2 | Claude Code | planned | |
+| RQ14 A rival manager (8) | P2 | Claude Code | planned | |
+| RQ15 The clubs' meeting (9) | P2 | Claude Code | planned | |
+| RQ16 Expansion draft (10) | P2 | Claude Code | planned | |
+| RQ17 A cup of your own (11) | P2 | Claude Code | planned | |
+| RQ18 Farewell match (12) | P2 | Claude Code | planned | |
+| RQ19 This season's shirt (13) | P2 | Claude Code | planned | |
+| RQ20 Widget for the home screen (15) | P2 | Claude Code | planned | |
+| RQ21 Written commentary in a tab of the match page (16; read aloud later) | P2 | Claude Code | planned | |
+
+Not chosen from that list: fantasy league (3), try it out (5), two managers on one phone (6), share it (14).
+
 ## Career reports and qualification · 26 Dec 2026 · OpenAI Codex
 
 On `codex/player-game-history`, latest app commit `3fd0639`. [Session](SESSIONS/2026-12-26-codex.md). Merged by Claude Code on 29 Dec 2026 (`aebb041`), build of `7fdd7f4`.

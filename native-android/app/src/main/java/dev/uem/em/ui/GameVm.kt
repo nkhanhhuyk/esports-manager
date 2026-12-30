@@ -287,13 +287,10 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.Default) {
             try {
                 while (holdInit) kotlinx.coroutines.delay(20)
-                GameData.init(src)
-                Catalogue.init(src)
-                Pics.init(src)
-                ArtPool.init(src)
-                dev.uem.em.faces.FaceParts.init(src)
-                Maps.init(src)
-                GameInfo.init(src)
+                val from = android.os.SystemClock.elapsedRealtime()
+                dev.uem.em.StartUp.load(src)
+                val now = android.os.SystemClock.elapsedRealtime()
+                runCatching { dev.uem.em.PerfLog.opened(app, "start", now - android.os.Process.getStartElapsedRealtime(), "of it the game's files ${now - from}") }
             } catch (e: Throwable) {
                 startupError = e.stackTraceToString().take(4000)
                 CrashLog.write(e, "start-up")
@@ -645,9 +642,12 @@ class GameVm(app: Application) : AndroidViewModel(app) {
             busy = Busy("Downloading pictures…", 0, urls.size)
             val (ok, fail) = withContext(Dispatchers.IO) { PictureStore.download(urls, { d, n -> busy = Busy("Downloading pictures… (stored for good)", d, n) }, cancel) }
             busy = null
-            toast = "Pictures stored on the phone: ${PictureStore.count()} (${PictureStore.bytes() / (1024 * 1024)} MB). New now: $ok" + if (fail == 0) "" else if (PictureStore.paused) "; $fail are left: the picture service asks for a break, try again in an hour" else "; $fail could not be downloaded (host refused or unreachable)"
+            toast = "Pictures stored on the phone: ${PictureStore.count()} (${PictureStore.bytes() / (1024 * 1024)} MB). New now: $ok" + if (fail == 0) "" else if (PictureStore.paused) "; $fail are left: the picture service asks for a break, try again in an hour" else ". $fail are missing: ${missing()}"
         }
     }
+
+    /** Which sites did not hand over their pictures, and why (Settings on the title screen keeps the whole list). */
+    private fun missing(): String = PictureStore.missedLines().let { l -> l.take(2).joinToString("; ") + (if (l.size > 2) "; and more" else "") } + ". The game shows drawings instead."
 
     /** Download pictures into the phone's picture cache so they show offline. */
     /** Apply the box score settings now (otherwise at the next season's end), then save. */
@@ -748,7 +748,7 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val (ok, fail) = withContext(Dispatchers.IO) { PictureStore.download(urls, { d, n -> busy = Busy("Downloading pictures… (stored for good)", d, n) }, cancel) }
             busy = null
-            toast = "Pictures saved for offline use: $ok new" + if (fail == 0) "" else if (PictureStore.paused) " ($fail are left: the picture service asks for a break, try again in an hour)" else " ($fail could not be downloaded; the game's own art is shown instead)"
+            toast = "Pictures saved for offline use: $ok new" + if (fail == 0) "" else if (PictureStore.paused) " ($fail are left: the picture service asks for a break, try again in an hour)" else ". $fail are missing: ${missing()}"
         }
     }
 
@@ -775,6 +775,8 @@ class GameVm(app: Application) : AndroidViewModel(app) {
         if (afterSimStops { load(slotName,generation) }) return
         live = null
         busy = Busy("Loading…", 0, 0)
+        val clock = dev.uem.em.persist.LoadClock
+        clock.start()
         viewModelScope.launch {
             // Finish queued writes and a page's report before clearing the shared pages or changing the active slot.
             alone {
@@ -785,21 +787,29 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                     world = null
                     releaseWorld()
                 }
+                clock.mark("waiting")
                 try {
                     var destination=slotName
                     val w = withContext(Dispatchers.IO) {
-                        val loaded=if (generation==0) store.load(slotName) else
+                        val loaded=if (generation==0) store.loadUnchecked(slotName) else
                             store.recoverCopy(slotName,generation).also { destination=it.first }.second
                         loaded.also { lw ->
                             // Saves from the first native version: add staff, sponsors, salaries and a board.
                             Catalogue.applyCustom(lw)
+                            clock.mark("custom")
                             dev.uem.em.mgmt.Economy.ensureSetup(lw, src)
                             // Between two seasons the real teams of the past take their places now, not on the next day played.
                             dev.uem.em.mgmt.PastPlaces.open(lw)
                             if (lw.userOrg >= 0 && lw.board == null) dev.uem.em.mgmt.Career.setupBoard(lw)
                             // (A career from before the coaches looked every day: once.)
                             dev.uem.em.mgmt.Extras.lineupParts(lw).runAll()
-                            Links.prepare(lw)
+                            clock.mark("setup")
+                            // The names the first page links and the integrity check both only read the career: side by side.
+                            kotlinx.coroutines.coroutineScope {
+                                if (generation == 0) launch(Dispatchers.Default) { store.check(lw) }
+                                Links.prepare(lw)
+                                clock.mark("names")
+                            }
                         }
                     }
                     slot = destination
@@ -820,6 +830,10 @@ class GameVm(app: Application) : AndroidViewModel(app) {
                     busy = null
                 }
             }
+            // The second frame from here comes when the first page is drawn.
+            repeat(2) { kotlinx.coroutines.android.awaitFrame() }
+            clock.mark("first page")
+            if (clock.stop() && world != null) runCatching { dev.uem.em.PerfLog.opened(getApplication(), "open", clock.total, clock.text) }
         }
     }
 

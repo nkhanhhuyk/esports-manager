@@ -141,7 +141,7 @@ internal fun Transfer.gameAtMove(w: World): String {
     val club = w.teams.getOrNull(toTeam) ?: w.teams.getOrNull(fromTeam)
     if (club != null) return club.titleId
     val p = w.players[playerId]
-    return p.path?.gameChange?.takeIf { day < it.day }?.from ?: p.titleId
+    return dev.uem.em.mgmt.GameChanges.gameOn(p, day)
 }
 
 object TransferLogSerializer : KSerializer<MutableList<Transfer>> {

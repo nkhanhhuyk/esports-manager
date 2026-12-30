@@ -1,0 +1,14 @@
+# The app's own code, for Android to compile while it installs a new version (Android 15 and newer, see InstallProfile in build.gradle.kts) or
+# in the first night on the charger (older ones). Without this list a new version runs uncompiled at first, and everything is several times
+# slower: starting, opening a career, simulating (30 Dec 2026). The libraries bring their own lists; the few they leave out are named below.
+HSPLdev/uem/em/**->**(**)**
+Ldev/uem/em/**;
+HSPLkotlin/collections/**->**(**)**
+HSPLkotlin/text/**->**(**)**
+HSPLkotlin/sequences/**->**(**)**
+HSPLkotlin/ranges/**->**(**)**
+HSPLkotlin/comparisons/**->**(**)**
+HSPLkotlin/jvm/internal/**->**(**)**
+HSPLkotlin/random/**->**(**)**
+HSPLkotlinx/serialization/**->**(**)**
+Lkotlinx/serialization/**;

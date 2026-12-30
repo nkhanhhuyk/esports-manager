@@ -58,7 +58,11 @@ object HistoryBook {
 
     private fun coverageFactor(source: String) = if (source == "compiled") 2.0 else 1.0
 
+    @Volatile private var read = false
+
+    @Synchronized
     fun init(src: DataSource) {
+        if (read) return
         val text = runCatching { src.read("honours.json") }.getOrNull() ?: return
         val root = Json.parseToJsonElement(text).jsonObject
         fun s(o: kotlinx.serialization.json.JsonObject, k: String) = o[k]?.jsonPrimitive?.content ?: ""
@@ -82,6 +86,7 @@ object HistoryBook {
         }
         for (a in awards) add(a.titleId, a.player, Past(a.year, a.titleId, "${a.name} ${a.year}", "", 6.0 * coverageFactor(a.source), false, false))
         byKey = acc.entries.associate { (k, v) -> k to Legend(k.substringBefore('|'), v.first, v.second.sortedByDescending { it.year }) }
+        read = true
     }
 
     /** A player's real honours from before the save (empty for generated players and other games). */

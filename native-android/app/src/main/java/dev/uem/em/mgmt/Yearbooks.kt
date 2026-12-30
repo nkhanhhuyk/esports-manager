@@ -39,7 +39,7 @@ object Yearbooks {
         val folder = w.pagesName()
         synchronized(kept) { kept[name]?.takeIf { it.folder == folder }?.let { return it.book } }
         val bytes = BoxStore.file(folder, name) ?: return null
-        val book = runCatching { ProtoBuf.decodeFromByteArray(Yearbook.serializer(), bytes) }.getOrNull() ?: return null
+        val book = runCatching { dev.uem.em.persist.Wire.read(Yearbook.serializer(), bytes) }.getOrNull() ?: return null
         keep(folder, name, book)
         return book
     }

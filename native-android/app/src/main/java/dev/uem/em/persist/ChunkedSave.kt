@@ -205,9 +205,10 @@ object ChunkedSave {
         val ver = dis.readInt()
         if (ver > VERSION) throw java.io.IOException("This save comes from a newer version of the game (format $ver)")
         // Reading blocks is mostly I/O on the calling thread. On dual-core devices both cores can decode.
-        val readers = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
+        val readers = Runtime.getRuntime().availableProcessors().coerceIn(1, 6)
         val pool = Executors.newFixedThreadPool(readers)
         val interner = Interner()
+        val failures = Wire.failures.get()
         try {
             var world: World? = null
             var targets: Map<Int, Part> = emptyMap()
@@ -242,19 +243,20 @@ object ChunkedSave {
                 if (section == CORE) {
                     // The core first (everything else is appended to it).
                     while (pending.isNotEmpty()) { val (pb, f) = pending.removeFirst(); apply(pb, f.get()) }
-                    world = proto.decodeFromByteArray(interner.wrap(World.serializer()), unpack(b))
+                    world = Wire.read(World.serializer(), unpack(b), Wire.Names(interner), interner).also { w -> settle(w.players, w.season); settle(w.comps, w.season) }
                     targets = allCollections(world)
                     continue
                 }
                 val ser: KSerializer<Any?> = if (section == RECORDS) @Suppress("UNCHECKED_CAST") (ListSerializer(MatchRecord.serializer()) as KSerializer<Any?>)
                     else targets[section]?.serializer ?: throw java.io.IOException("save block before the world (section $section)")
                 val season = world?.season ?: 0
-                pending.addLast(b to pool.submit(Callable { settle(proto.decodeFromByteArray(interner.wrap(ser), unpack(b)), season) }))
+                pending.addLast(b to pool.submit(Callable { settle(Wire.read(ser, unpack(b), Wire.Names(interner), interner), season) }))
                 while (pending.size >= window) { val (pb, f) = pending.removeFirst(); apply(pb, f.get()) }
             }
             while (pending.isNotEmpty()) { val (pb, f) = pending.removeFirst(); apply(pb, f.get()) }
             history?.flush()
-            world?.let { interner.players(it) }
+            // (Names are shared as they are read, except in a block that only the library could read.)
+            if (Wire.failures.get() != failures) world?.let { interner.players(it) }
             lastTimings = "read + decode ${(System.nanoTime() - t0) / 1_000_000} ms"
             return (world ?: throw java.io.IOException("save without a world")) to records
         } catch (e: java.util.concurrent.ExecutionException) {
@@ -271,12 +273,15 @@ object ChunkedSave {
      */
     private fun settle(v: Any?, season: Int): Any? {
         if (v is List<*>) for (x in v) {
-            if (x is dev.uem.em.model.Competition && x.status == 2) {
-                x.packStats()
-                if (season > 0 && x.season <= season - 2) dev.uem.em.model.CompPacking.pack(null, x)
+            if (x is dev.uem.em.model.Competition) {
+                x.settleStats()
+                if (x.status == 2 && season > 0 && x.season <= season - 2) dev.uem.em.model.CompPacking.pack(null, x)
             }
             // Players' lines of finished seasons, packed the same way.
-            if (x is dev.uem.em.model.Player && season > 0) (x.stats as? dev.uem.em.model.SeasonLines)?.pack(season)
+            if (x is dev.uem.em.model.Player) {
+                x.roles = dev.uem.em.model.RoleLists.of(x.roles)
+                if (season > 0) (x.stats as? dev.uem.em.model.SeasonLines)?.pack(season)
+            }
         }
         return v
     }
@@ -312,7 +317,7 @@ object ChunkedSave {
         readHeader(dis)
         val b = readBlock(dis) ?: throw java.io.IOException("save without a world")
         if (b.section != CORE) throw java.io.IOException("save without a world")
-        return proto.decodeFromByteArray(World.serializer(), unpack(b))
+        return Wire.read(World.serializer(), unpack(b))
     }
 
     /**

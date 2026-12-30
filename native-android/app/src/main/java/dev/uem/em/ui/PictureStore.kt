@@ -49,10 +49,27 @@ object PictureStore {
     fun bytes(): Long = dir?.listFiles()?.sumOf { it.length() } ?: 0L
     fun clear() { dir?.listFiles()?.forEach { it.delete() } }
 
-    private fun fetch(url: String, target: File): Boolean {
+    /** A picture the last download did not get: where it should be, and why not. */
+    class Missed(val url: String, val why: String) { val site = url.substringAfter("://").substringBefore('/') }
+    @Volatile var missed: List<Missed> = emptyList(); private set
+    private const val GONE = "no longer has"
+    private const val LATER = "asks for a break before it sends"
+    private const val SILENT = "did not answer for"
+
+    private fun why(code: Int) = when (code) { 404, 410 -> GONE; 0 -> SILENT; 429, PAUSE -> LATER; else -> "refused (code $code)" }
+
+    /** What the last download did not get, a sentence for each site and reason: "files.bo3.gg no longer has 58 pictures". */
+    fun missedLines(of: List<Missed> = missed): List<String> = of.groupBy { it.site to it.why }.entries.sortedByDescending { it.value.size }
+        .map { (k, l) -> "${k.first} ${k.second} ${dev.uem.em.core.counted(l.size, "picture")}" }
+
+    private const val PAUSE = -1
+    private const val OK = 200
+
+    /** Gets one picture: [OK], the server's answer otherwise, 0 without one. */
+    private fun fetch(url: String, target: File): Int {
         val proxied = Pics.isProxy(url)
         if (proxied) {
-            if (paused) return false
+            if (paused) return PAUSE
             proxy.take(System.currentTimeMillis()).let { if (it > 0) Thread.sleep(it) }
         }
         var u = URL(url)
@@ -65,26 +82,27 @@ object PictureStore {
                 val code = c.responseCode
                 if (proxied && code == 429) paused = true
                 if (proxied && c.getHeaderField("cf-cache-status") == "HIT") proxy.giveBack()
-                if (code in 300..399) { val loc = c.getHeaderField("Location") ?: return false; u = URL(u, loc); return@repeat }
-                if (code != 200) return false
+                if (code in 300..399) { val loc = c.getHeaderField("Location") ?: return code; u = URL(u, loc); return@repeat }
+                if (code != 200) return code
                 val tmp = File(target.path + ".part")
                 c.inputStream.use { inp -> tmp.outputStream().use { inp.copyTo(it) } }
-                if (tmp.length() < 64) { tmp.delete(); return false }
-                return tmp.renameTo(target)
-            } catch (e: Exception) { return false } finally { c.disconnect() }
+                if (tmp.length() < 64) { tmp.delete(); return 404 }
+                return if (tmp.renameTo(target)) OK else 0
+            } catch (e: Exception) { return 0 } finally { c.disconnect() }
         }
-        return false
+        return 0
     }
 
     /**
      * Download every link not stored yet (8 at a time; beside them 4 through the image proxy, see [proxy], and 2 from each small site).
-     * Returns (downloaded now, failed).
+     * Returns (downloaded now, failed); [missed] has what failed and why.
      * The picture's original link is the key; hotlink-protected hosts and very large pictures are fetched through the image proxy.
      */
     fun download(urls: Collection<String>, progress: (done: Int, total: Int) -> Unit, cancelled: AtomicBoolean): Pair<Int, Int> {
         val d = dir ?: return 0 to 0
         d.mkdirs()
-        paused = false
+        paused = false; missed = emptyList()
+        val not = java.util.concurrent.ConcurrentLinkedQueue<Missed>()
         val todo = urls.distinct().filter { local(it) == null }
         val ok = AtomicInteger(); val fail = AtomicInteger(); val done = AtomicInteger()
         val pool = Executors.newFixedThreadPool(8); val slow = Executors.newFixedThreadPool(4)
@@ -94,14 +112,16 @@ object PictureStore {
                 (small.entries.firstOrNull { url.startsWith("https://${it.key}/") }?.value ?: if (Pics.isProxy(Pics.display(url))) slow else pool).submit {
                     if (cancelled.get()) return@submit
                     val target = File(d, key(url))
-                    val okNow = fetch(Pics.display(url), target) || fetch(Pics.other(url), target)
-                    if (okNow) ok.incrementAndGet() else fail.incrementAndGet()
+                    val first = fetch(Pics.display(url), target)
+                    val second = if (first == OK) OK else fetch(Pics.other(url), target)
+                    // (The answer of the picture's own site says more than the proxy's.)
+                    if (second == OK) ok.incrementAndGet() else { fail.incrementAndGet(); not.add(Missed(url, why(if (Pics.isProxy(Pics.display(url)) && second != 0) second else first))) }
                     val n = done.incrementAndGet()
                     if (n % 10 == 0 || n == todo.size) progress(n, todo.size)
                 }
             }
             for (f in futures) runCatching { f.get() }
-        } finally { pool.shutdownNow(); slow.shutdownNow(); small.values.forEach { it.shutdownNow() } }
+        } finally { pool.shutdownNow(); slow.shutdownNow(); small.values.forEach { it.shutdownNow() }; missed = not.toList() }
         return ok.get() to fail.get()
     }
 }

@@ -51,7 +51,7 @@ object NewsArchive {
 
     private fun items(b: NewsBlock): List<News> {
         synchronized(cache) { cache[b]?.let { return it } }
-        val list = try { ProtoBuf.decodeFromByteArray(ser, Blob.decompress(b.bytes)) } catch (e: Exception) { emptyList() }
+        val list = try { dev.uem.em.persist.Wire.read(ser, Blob.decompress(b.bytes)) } catch (e: Exception) { emptyList() }
         synchronized(cache) { cache[b] = list }
         return list
     }
@@ -102,7 +102,7 @@ object SoloArchive {
         if (live.isNotEmpty()) return live
         val p = w.soloArchive.firstOrNull { it.titleId == titleId && it.season == season } ?: return emptyList()
         synchronized(cache) { cache[p]?.let { return it } }
-        val list = try { ProtoBuf.decodeFromByteArray(ser, Blob.decompress(p.bytes)) } catch (e: Exception) { emptyList() }
+        val list = try { dev.uem.em.persist.Wire.read(ser, Blob.decompress(p.bytes)) } catch (e: Exception) { emptyList() }
         synchronized(cache) { cache[p] = list }
         return list
     }
@@ -154,7 +154,7 @@ object SquadArchive {
 
     private fun picks(p: SquadPack): List<SquadPick> {
         synchronized(cache) { cache[p]?.let { return it } }
-        val list = try { ProtoBuf.decodeFromByteArray(ser, Blob.decompress(p.bytes)) } catch (e: Exception) { emptyList() }
+        val list = try { dev.uem.em.persist.Wire.read(ser, Blob.decompress(p.bytes)) } catch (e: Exception) { emptyList() }
         synchronized(cache) { cache[p] = list }
         return list
     }

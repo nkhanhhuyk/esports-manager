@@ -267,7 +267,9 @@ At season close, younger assistants and analysts present for a title inherit the
 
 ### NF69 Let eligible free agents move between related esports
 
-Each winter up to one unsigned 18–26 year old per destination can change games within the same genre. Input skills, ability, commitments and availability gate moves. Old skills and match history are kept. New game proficiency grows through the regular match system. Player career pages and news show moves.
+Each winter two to six unsigned 18–26 year olds start again in another game of the same genre (`mgmt/GameChanges.kt`), at most two in one game. Who it is comes from the career's own random numbers among everybody no club of their own game is about to sign: below what the weakest quarter of its league starters can do, or without a match for a season or more; nobody with an award or a name in the game unless they have not played for three seasons. The longer without a match, the more likely. Games close to each other (League of Legends and Wild Rift, Mobile Legends and Honor of Kings, VALORANT and Counter-Strike 2) and games with clubs in the player's region draw more of them. Old skills and match history are kept, proficiency in the new game grows through the regular match system, and career pages and news show the move with its reason.
+
+Whoever is still clearly better at the old game goes back to it: without a club at the next turn of the year, and from a club of the new game when they would be far better there (never from yours). Until 30 December 2026 each game took the single best free agent of the others on the day contracts ended, before a club could sign anybody, so stars like Peyz or Chovy changed games in one career after the other; the way back brings them home in careers that go on.
 
 ### NF70 Separate top-league and international reputation
 

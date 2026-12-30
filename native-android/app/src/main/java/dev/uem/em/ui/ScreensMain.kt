@@ -266,6 +266,8 @@ fun StartScreen(vm: GameVm) {
                 Note("Download every picture the game knows — characters, weapons, team and league logos, player photos, all country flags and your database-editor links — into the app for good. They show without internet. A full download can take a few hundred MB and a quarter of an hour.", 11)
                 Gap(4)
                 Muted("Stored now: ${stored.first} pictures (${stored.second / (1024 * 1024)} MB)", 11)
+                val missed = remember(vm.busy) { PictureStore.missedLines() }
+                if (missed.isNotEmpty()) { Gap(4); Muted("The last download missed some; the game shows drawings for them:", 11); for (line in missed) Muted("• $line", 11) }
                 Gap(8)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PrimaryButton("Download all pictures", Icons.Rounded.Refresh) { vm.downloadAllPictures() }

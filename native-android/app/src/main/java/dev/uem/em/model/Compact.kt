@@ -1,5 +1,6 @@
 package dev.uem.em.model
 
+import dev.uem.em.persist.Wire
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
@@ -157,7 +158,7 @@ class StrDoubleMap(capacity: Int = 0) : AbstractMutableMap<String, Double>() {
  * ones too, and a hundred thousand times finer than one attribute point. Saved as the list of doubles it always was.
  */
 @kotlinx.serialization.Serializable(with = SkillsSerializer::class)
-class Skills private constructor(private val v: FloatArray) : Iterable<Double> {
+class Skills internal constructor(private val v: FloatArray) : Iterable<Double> {
     constructor(size: Int) : this(FloatArray(size))
     constructor(a: DoubleArray) : this(FloatArray(a.size) { a[it].toFloat() })
 
@@ -182,7 +183,7 @@ object SkillsSerializer : KSerializer<Skills> {
     private val inner = kotlinx.serialization.builtins.DoubleArraySerializer()
     override val descriptor: SerialDescriptor get() = inner.descriptor
     override fun serialize(encoder: Encoder, value: Skills) = encoder.encodeSerializableValue(inner, value.toDoubles())
-    override fun deserialize(decoder: Decoder): Skills = Skills(decoder.decodeSerializableValue(inner))
+    override fun deserialize(decoder: Decoder): Skills = if (decoder is Wire) Skills(decoder.floats()) else Skills(decoder.decodeSerializableValue(inner))
 }
 
 /**
@@ -268,7 +269,7 @@ object ScrimTallies : KSerializer<Tallies> {
     private val inner = MapSerializer(String.serializer(), ScrimStat.serializer())
     override val descriptor: SerialDescriptor get() = inner.descriptor
     override fun serialize(encoder: Encoder, value: Tallies) = encoder.encodeSerializableValue(inner, value.scrims())
-    override fun deserialize(decoder: Decoder): Tallies = Tallies().also { t -> for ((k, s) in decoder.decodeSerializableValue(inner)) t.add(k, s.g.toFloat(), s.w.toFloat()) }
+    override fun deserialize(decoder: Decoder): Tallies = if (decoder is Wire) decoder.tallies() else Tallies().also { t -> for ((k, s) in decoder.decodeSerializableValue(inner)) t.add(k, s.g.toFloat(), s.w.toFloat()) }
 }
 
 /** What a team showed lately, saved as the map of records it always was. */
@@ -276,7 +277,7 @@ object ShownTallies : KSerializer<Tallies> {
     private val inner = MapSerializer(String.serializer(), ShownStat.serializer())
     override val descriptor: SerialDescriptor get() = inner.descriptor
     override fun serialize(encoder: Encoder, value: Tallies) = encoder.encodeSerializableValue(inner, value.shown())
-    override fun deserialize(decoder: Decoder): Tallies = Tallies().also { t -> for ((k, s) in decoder.decodeSerializableValue(inner)) t.add(k, s.g, s.w) }
+    override fun deserialize(decoder: Decoder): Tallies = if (decoder is Wire) decoder.tallies() else Tallies().also { t -> for ((k, s) in decoder.decodeSerializableValue(inner)) t.add(k, s.g, s.w) }
 }
 
 /** The players' position lists ("mid", "support"): the few there are, each once for all players. They are replaced, never changed. */
@@ -520,6 +521,24 @@ class StatMap : AbstractMutableMap<Int, CompStats>() {
         }
         rows = FrozenRows(o, out.bytes(), keys)
         live = null
+    }
+
+    /** The rows of an event read from a save ([put] is given each key and row), packed at once; those of one that is not over are taken apart again afterwards. */
+    internal fun fill(read: (put: (Int, CompStats) -> Unit) -> Unit) {
+        var keys = IntArray(16); var o = IntArray(16); var n = 0
+        val out = VarOut(1024)
+        var sorted = true
+        read { key, s ->
+            if (n == keys.size) { keys = keys.copyOf(n * 2); o = o.copyOf(n * 2) }
+            if (n > 0 && key <= keys[n - 1]) sorted = false
+            keys[n] = key; o[n++] = out.n
+            out.int(s.teamId); out.int(s.gp); out.int(s.w); out.int(s.m); out.double(s.r); out.stats(s.v)
+        }
+        if (n == 0) return
+        rows = FrozenRows(o.copyOf(n), out.bytes(), keys.copyOf(n))
+        live = null
+        // (Rows written while the event ran are in no order: through the hash map once.)
+        if (!sorted) { val r = rows; val m = HashMap<Int, CompStats>(n * 4 / 3 + 1); for (i in 0 until n) m[r.key(i)] = row(i); drop(); live = m; freeze() }
     }
 
     private fun row(i: Int): CompStats {
@@ -795,7 +814,8 @@ object StrDoubleMapSerializer : KSerializer<MutableMap<String, Double>> {
     private val inner = MapSerializer(String.serializer(), Double.serializer())
     override val descriptor: SerialDescriptor get() = inner.descriptor
     override fun serialize(encoder: Encoder, value: MutableMap<String, Double>) = encoder.encodeSerializableValue(inner, value)
-    override fun deserialize(decoder: Decoder): MutableMap<String, Double> = StrDoubleMap.of(decoder.decodeSerializableValue(inner)).also { it.trim() }
+    override fun deserialize(decoder: Decoder): MutableMap<String, Double> = if (decoder is Wire) StrDoubleMap(decoder.entryCount()).also { m -> decoder.numbers { k, v -> m[k] = v }; m.trim() }
+        else StrDoubleMap.of(decoder.decodeSerializableValue(inner)).also { it.trim() }
 }
 
 /** Saves an [IntList] as an ordinary list of ints. */
@@ -830,7 +850,9 @@ object StatMapSerializer : KSerializer<MutableMap<Int, CompStats>> {
     private val inner = MapSerializer(Int.serializer(), CompStats.serializer())
     override val descriptor: SerialDescriptor get() = inner.descriptor
     override fun serialize(encoder: Encoder, value: MutableMap<Int, CompStats>) = encoder.encodeSerializableValue(inner, value)
-    override fun deserialize(decoder: Decoder): MutableMap<Int, CompStats> = StatMap().also { it.putAll(decoder.decodeSerializableValue(inner)) }
+    /** (From a save the rows come packed, whether the event is over or not: see [Competition.settleStats].) */
+    override fun deserialize(decoder: Decoder): MutableMap<Int, CompStats> = if (decoder is Wire) StatMap().also { m -> m.fill { put -> decoder.rows(put) } }
+        else StatMap().also { it.putAll(decoder.decodeSerializableValue(inner)) }
 }
 
 /** Saves [SeasonLines] as an ordinary list of season lines (the same bytes as before) and reads them back as one. */

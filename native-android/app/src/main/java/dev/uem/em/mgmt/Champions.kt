@@ -16,7 +16,7 @@ object Champions {
 
     /** A player's positions in a game (before a change of game: the ones they had there). */
     fun rolesIn(p: Player, titleId: String): List<String> =
-        if (p.titleId == titleId) p.roles else p.path?.gameChange?.takeIf { it.from == titleId }?.roles.orEmpty()
+        if (p.titleId == titleId) p.roles else p.path?.gameChange?.let { if (it.from == titleId) it.roles else if (it.to == titleId) listOf(it.role) else null }.orEmpty()
 
     /** Everyone who played for [team] in the competition (the champion, unless another team is asked for). */
     fun squad(w: World, c: Competition, team: Int = c.placements.firstOrNull() ?: -1): Squad {

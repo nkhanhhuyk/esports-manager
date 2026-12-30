@@ -20,6 +20,15 @@ Since the APKs of 29 Dec 2026 (`7fdd7f4`); in no APK yet.
   317 good players still without a club on the 26th, and in June 35 against 18 (`Market.lastLook`, `LastLookTest`).
 * **Compare shows long names whole:** leagues, teams and organisations take a second line when they need it.
 * **A map's name in the news no longer opens a player:** "Map pool: … replacing Abyss" linked to a player called Abyss (`Links.find`).
+* **Opening a career is faster.** The save is read by a decoder of its own (`persist/Wire.kt`) instead of the general library, and a few steps run beside each
+  other. A career of 2029 (57 MB): 2.8 → 1.5 seconds of reading on a warm test machine, and 34 → 10 seconds in the test that imitates a phone on which the
+  app's code is not compiled yet. Five old careers and their 43,000 box scores come out exactly as before. The game's own start: 3.4 → 1.9 seconds in the
+  same test (`StartUp.kt`). The release APK now carries a list of the code that has to be fast, so that Android can compile it when the app is installed.
+* **The performance log shows how long the start and the opening took**, step by step (`persist/LoadClock.kt`), and whether Android has compiled the app.
+* **The missing pictures:** 67 links were dead (60 Counter-Strike players, two teams, five weapons). 48 photos and one logo have a new address; for twelve
+  players, one team and five weapons there is none, so the game draws them. The Pictures card lists what the last download missed and why.
+* **Who switches games is random now:** two to six players a winter whom no club of their own game wants, not the best free agent of every game; stars whom
+  the old rule sent away go back (`mgmt/GameChanges.kt`).
 
 Run on this code so far: 17 test classes of the market, rosters and the season's turn, `LinkWordsTest`, and the Compare page on an unfolded screen. The whole
 suite runs before the build. `AmateurJobTest` counted on the winner of one amateur championship and no longer does (the game's rule is unchanged).

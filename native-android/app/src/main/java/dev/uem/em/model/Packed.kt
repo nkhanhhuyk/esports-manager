@@ -177,7 +177,7 @@ object CompPacking {
         if (bytes.isEmpty()) return Slot(CompDetail(c.stages, c.registrations, c.entries), 0, broken = true)
         val s = try {
             val raw = decompress(bytes)
-            Slot(ProtoBuf.decodeFromByteArray(CompDetail.serializer(), raw), crc(raw))
+            Slot(dev.uem.em.persist.Wire.read(CompDetail.serializer(), raw), crc(raw))
         } catch (e: Exception) {
             // Damaged bytes (never expected: the save checks every block): shown empty, and the bytes are kept as
             // they are (never written back), so nothing more is lost.
@@ -230,7 +230,7 @@ object CompPacking {
     private fun decompress(b: ByteArray) = Blob.decompress(b)
 
     private fun decodeOrNull(bytes: ByteArray): CompDetail? =
-        try { ProtoBuf.decodeFromByteArray(CompDetail.serializer(), decompress(bytes)) } catch (e: Exception) { null }
+        try { dev.uem.em.persist.Wire.read(CompDetail.serializer(), decompress(bytes)) } catch (e: Exception) { null }
 }
 
 /**

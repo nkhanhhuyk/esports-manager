@@ -109,6 +109,12 @@ object Catalogue {
         runCatching { Catalogue::class.java.getDeclaredField("BY_ID").apply { isAccessible = true }.set(this, null) }
     }
 
+    /** The characters and the maps as their files have them, read before [init] by a thread of its own (see StartUp). */
+    @Volatile private var early: Pair<JsonObject, List<String>>? = null
+    private fun files(src: DataSource) = Json.parseToJsonElement(src.read("characters.json")).jsonObject["titles"]!!.jsonObject to
+        Json.parseToJsonElement(src.read("valorantMaps.json")).jsonObject["maps"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content }
+    internal fun read(src: DataSource) { if (!loaded) early = files(src) }
+
     @Synchronized
     fun init(src: DataSource) {
         if (loaded) return
@@ -118,8 +124,8 @@ object Catalogue {
         Runes.init(src)
         Spells.init(src)
         dev.uem.em.ui.Maps.init(src)
-        val chars = Json.parseToJsonElement(src.read("characters.json")).jsonObject["titles"]!!.jsonObject
-        val valMaps = Json.parseToJsonElement(src.read("valorantMaps.json")).jsonObject["maps"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content }
+        val (chars, valMaps) = early ?: files(src)
+        early = null
         ALL = build(valMaps)
         for (t in ALL) {
             val raw = chars[t.id]?.jsonObject?.get("characters")?.jsonArray ?: continue

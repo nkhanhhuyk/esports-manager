@@ -1,5 +1,10 @@
 # Handover
 
+## 30 Dec 2026 · Claude Code
+
+The owner's request of 30 Dec is in work: `TASK_BOARD.md` → RQ1 to RQ21, [session report](SESSIONS/2026-12-30-claude-code.md). Pushed so far: the faster start and
+opening of a career, the picture links, and the rule for who switches games. In no APK yet.
+
 ## 29 Dec 2026 · Claude Code
 
 **Who works on what** (the owner, 29 Dec 2026): version 3, the two fictional 6v6 games with a new engine and design, is **Codex's**
@@ -258,28 +263,15 @@ when the owner asks. Codex built NF1–NF123 (`FEATURE_IDEAS.md`) except NF57 (r
 (organisation headquarters), which the owner excluded; press conferences and promises are deferred, and player agents,
 relationships and languages are out of scope. Most useful first:
 
-(The owner asked for more suggestions than usual on 29 Dec 2026, for the Original and Arena editions; none of these exists in the code yet.)
+(Twelve of the sixteen suggestions of 29 Dec 2026 were chosen on 30 Dec and are approved work: `TASK_BOARD.md` → RQ10 to RQ21. Fantasy league, Try it out, Two
+managers on one phone and Share it were not chosen and stay possible. New ones, none of which exists in the code yet:)
 
-1. **Found your own club**: name, home town, colours, crest and a first five of your friends with names, positions and drawn faces. It starts in your
-   country's amateur league; today you can only take over a club that exists or existed.
-2. **Start in an earlier year**: a career that begins in 2018 to 2025 with that year's real rosters and leagues (the database holds them for League of
-   Legends since 2018, VALORANT since 2021 and Counter-Strike 2 since 2024).
-3. **Fantasy league**: before each split you pick five players of a league within a budget; they score from the real box scores, in a table with the
-   fans, the experts and your staff.
-4. **What's new, in the app**: after an update a page lists what was added, with a button that opens each new thing in your own career, instead of a
-   table in the chat.
-5. **Try it out**: play on in a copy of your career to see what a transfer or a new coach would do, then go back to the day you left.
-6. **Two managers on one phone**: a friend takes a club in the same career; you take turns, meet in the league and bid for the same players.
-7. **Two live matches side by side** on the unfolded screen: your match and your rival's, with one line for the table as it stands.
-8. **A rival manager**: one opposing coach of your generation whose career crosses yours for years, with the record between you and the finals you shared.
-9. **The clubs' meeting**: once a year the clubs of your league vote on its rules (format, salary cap, imports, a new member), and you can win votes for yours.
-10. **Expansion draft**: when a league takes in new clubs, each of them picks from the players the others could not protect.
-11. **A cup of your own**: invite clubs to a pre-season tournament at your venue; tickets and sponsors pay for it, the matches show who is ready.
-12. **Farewell match**: when a legend of your club retires, a team of old team-mates plays your squad, with a page to remember it by.
-13. **This season's shirt**: design a kit with your sponsors on it; it sells by how good it looks and how the season goes, and all of them hang in the museum.
-14. **Share it**: a result, a trophy or a line-up as a picture, and a short code that starts the same world and task on a friend's phone.
-15. **Widget for the phone's home screen**: your next match, the last result and waiting messages without opening the game.
-16. **Commentary read aloud** during live matches with the phone's own voice, without the internet.
+1. **Duo queue**: send two of your players to climb the ladder together for a month; it helps the understanding between their positions and shows in the
+   solo queue pop-up.
+2. **Coach's notebook**: after every series one line of what worked against this opponent, kept for the next meeting and shown while you prepare for it.
+3. **Quiz of your own career**: ten questions a season about finals, records and players of your save, from its real box scores.
+4. **Letter to next season**: write down in November what you expect; a year later the game compares it with what happened.
+5. **Guest manager's week**: look after another club of your league for one week while its coach is away, without leaving yours.
 
 ## 22 Dec 2026 · OpenAI Codex → Claude Code
 

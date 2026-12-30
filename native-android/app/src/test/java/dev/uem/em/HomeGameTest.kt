@@ -33,6 +33,8 @@ class HomeGameTest {
         val free = real.filter { p -> photo[p.id] != null && p.ca >= 45 && Dates.ageAt(p.birth, w.day) in 18..24 }
         for (p in free) { w.teams.getOrNull(p.teamId)?.let { t -> t.roster.remove(p.id); t.lineup.replaceAll { if (it == p.id) -1 else it } }; p.teamId = -1; p.lockUntil = 0; p.pers[1] = 60 }
         w.firstSeason = w.season - 1
+        val games = mapOf("lol" to "wildrift", "wildrift" to "mlbb", "mlbb" to "hok", "hok" to "dota2", "dota2" to "lol", "valorant" to "cs2", "cs2" to "valorant")
+        for (p in free.shuffled(java.util.Random(7)).take(30)) GameChanges.change(w, p, games.getValue(p.titleId), 1)
         for (i in 0 until 5) { GameChanges.winter(w); w.season++; w.day += 365 }
         val moved = w.players.filter { it.path?.gameChange != null }
         assertTrue("${moved.size} changed games", moved.count { photo[it.id] != null } >= 10)

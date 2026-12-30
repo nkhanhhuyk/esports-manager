@@ -1,0 +1,49 @@
+# Session report: Claude Code, 30 Dec 2026
+
+Agent: Claude Code (cloud session). Branch `claude/ultimate-esports-manager-et6ogw`. Continues `2026-12-29-claude-code.md`.
+
+## Asked for
+
+"okay fix all the things that bother u: crashes, long careers memory, matches for moba especially, made up leagues, and crowded pages. then start on your new
+features u suggested such as 1, 2, 4, 7, 8, 9, 10, 11, 12, 13, 15, 16. for 16 commentary it can just be a writted one in a tab on the match page to know whats
+happening. the voice thing we can do another time. but some bugs ive seen so far is it takes very long just to load into a game and i cant download like 63
+pictures because the host cant reach it. also can u make the organizations that do not have a team for either of the games to create a team for the game once
+they have the financial power or want to expand or wtv else. also just specifically on the solo queue ladder page, when i tap a player in that page, instead of
+going to the player page it brings up a pop up to show the recent solo queue matches the player was on […] then in the pop up when u tap on any player, after
+the last 10 recent matches, next is his 20 most played heroes, the number of games each and their winrates, his most played positions and their winrates.
+actually for most played positions just list all 5 […]. also isit u have a pre set players that switch games? because 2 careers out of 2 peyz switched games."
+
+With it came a performance log: 366 days in 307 seconds (median 474 ms a day, the longest 3.8 s on 1 January), no frozen screen, battery saver on throughout,
+nothing about loading (the log did not record it).
+
+## Loading a career (RQ1)
+
+Measured on a career of January 2029 (57 MB) in a test process with the phone's heap; "cold" runs Java without a compiler, like a freshly installed app:
+
+| Step | Before | Now |
+| --- | --- | --- |
+| Opening it, warm | 2.1–3.5 s | 1.0–2.3 s |
+| Opening it, cold | 33.6 s | 10.4 s |
+| The app's own start, cold | 3.4 s | 1.9 s |
+| Opening a match to watch, warm | up to 0.2 s | not changed: this was not the slow part |
+
+* `persist/Wire.kt` reads the save's protobuf with one loop over the bytes; what it cannot read goes to the library as before. WireTest compares both on made-up
+  and real data; five old careers and 43,460 box scores were compared field by field without a difference. (The test found one mistake while it was written:
+  negative numbers.)
+* `StartUp.kt` reads the start-up files on several threads. `GameVm.load` checks the world and prepares the names beside each other.
+* The release APK gets `assets/art-profile/baseline.prof`, the list from which Android 15 and later compile an app while installing it. A debug APK is never
+  compiled ahead by Android: to judge speed, play the normal APK.
+* The performance log has a row for every start and opening, with its steps, the battery saver and whether the app's code is compiled.
+
+## Pictures (RQ2)
+
+Every picture link was asked once (except 477 whose hosts must not be asked by a script). 67 were dead: 60 Counter-Strike players and one team whose photos had
+been removed at the source because it has newer ones, one team logo and five weapons. 47 photos were found on another site and compared by eye with the player's
+name, two more links corrected; twelve players, one team and five weapons have no picture now and are drawn. The Pictures card names what the last download
+missed and why.
+
+## Who switches games (RQ3)
+
+There was no fixed list, but the rule had a flaw: on the day contracts end, before any club signs, each game took the best free agent of the others. In a career
+of 2027 it had moved K1NGKONG, Chovy, GLYPH, rate, Kataomi`, Hate and MadShiba in one winter. The new rule and the way back are in `GAME_MECHANICS.md` → NF69. In
+eight winters of the same career it moved 2 to 6 players each, mostly of the level of a bench or amateur player.

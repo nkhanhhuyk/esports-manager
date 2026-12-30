@@ -38,13 +38,14 @@ internal fun RoleTraining(vm: GameVm, w: World, p: Player) {
 @Composable
 internal fun PlayerChapters(w: World, p: Player) {
     val path = p.path ?: return
-    val t = Catalogue.get(p.titleId)
     path.gameChange?.let { move ->
         val old = Catalogue.get(move.from)
+        val t = Catalogue.get(move.to.ifEmpty { p.titleId })
         Card("Changed games") {
             KV(Dates.format(move.day), "${old.short} → ${t.short}")
             KV("Positions", "${old.role(move.roles.first()).name} → ${t.role(move.role).name}")
-            Note("They kept their individual skills and started a new competitive pool.")
+            if (move.back > 0) KV(Dates.format(move.back), "back to ${old.short}")
+            Note("They kept their individual skills and started a new competitive pool." + (if (move.back > 0) " Back in ${old.name} they picked up what they had known there." else ""))
         }
     }
     if (path.moves.isNotEmpty()) Card("Position history") {

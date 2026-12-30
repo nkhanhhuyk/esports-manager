@@ -847,6 +847,8 @@ class Competition(
     /** A finished event's stats packed into arrays ([StatMap]); [unpackStats] before changing them. */
     fun packStats() { (pstats as? StatMap)?.freeze(); (stageStats as? StatMap)?.freeze() }
     fun unpackStats() { (pstats as? StatMap)?.thaw(); (stageStats as? StatMap)?.thaw() }
+    /** After reading a save: packed for an event that is over, open to change for any other. */
+    fun settleStats() = if (status == 2) packStats() else unpackStats()
     /** Every player's stats in one stage: player id → stats. */
     fun stageRows(stage: Int): Map<Int, CompStats> = stageStats.filterKeys { it / STAGE_KEY == stage }.mapKeys { it.key % STAGE_KEY }
 

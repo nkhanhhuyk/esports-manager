@@ -65,7 +65,7 @@ class SaveStore(private val root: File) {
     fun pagesDir(name: String) = File(root, "${name.replace(Regex("[^A-Za-z0-9_-]"), "_")}.pages").also { it.mkdirs() }
 
     /** How the last load went: which copy was opened, what could not be read, and integrity problems found (nothing is changed). */
-    class LoadReport(val slot: String, val source: String, val failed: List<String>, val problems: List<String>) {
+    class LoadReport(val slot: String, val source: String, val failed: List<String>, @Volatile var problems: List<String> = emptyList()) {
         val recovered get() = source != "save"
     }
     @Volatile var lastLoad: LoadReport? = null
@@ -197,6 +197,7 @@ class SaveStore(private val root: File) {
             val dis = java.io.DataInputStream(inp)
             val count = dis.readInt()
             if (count < 0 || count > 1_000_000) throw java.io.IOException("damaged box-score page ${f.name}")
+            val names = Wire.Names(null)
             repeat(count) {
                 val len = dis.readInt()
                 if (len < 0 || len > (1 shl 28)) throw java.io.IOException("damaged box-score page ${f.name}")
@@ -210,11 +211,11 @@ class SaveStore(private val root: File) {
                     }
                 }
                 val b = ByteArray(len); dis.readFully(b)
-                take(ProtoBuf.decodeFromByteArray(MatchRecord.serializer(), b))
+                take(Wire.read(MatchRecord.serializer(), b, names))
             }
         } else {
             inp.reset()
-            for (r in ProtoBuf.decodeFromByteArray(ListSerializer(MatchRecord.serializer()), inp.readBytes())) take(r)
+            for (r in Wire.read(ListSerializer(MatchRecord.serializer()), inp.readBytes())) take(r)
         }
     }
 
@@ -412,7 +413,17 @@ class SaveStore(private val root: File) {
         return saveAs(label,w) to w
     }
 
-    fun load(slot: String): World = open(slot,0)
+    fun load(slot: String): World = open(slot,0).also { check(it) }
+
+    /** The same without the integrity check, which reads the whole career once more: the caller runs [check] beside its own last step. */
+    fun loadUnchecked(slot: String): World = open(slot,0)
+
+    /** Looks for impossible states in the career just opened, for the report on the title screen (nothing is changed). */
+    fun check(w: World) {
+        val problems = runCatching { dev.uem.em.comp.Invariants.world(w).violations.toList() }.getOrElse { listOf("integrity check failed: ${it.message}") }
+        lastLoad?.problems = problems
+        LoadClock.mark("check")
+    }
 
     private fun open(slot:String,generation:Int):World {
         // The save; else a save that was completely written but not yet moved into place (a crash between the two
@@ -432,15 +443,19 @@ class SaveStore(private val root: File) {
         }
         if (sf == null) throw java.io.IOException("No readable copy of $slot" + (if (failed.isEmpty()) " (no file)" else ": " + failed.joinToString("; ")) + ". The files are kept as they are.")
         val w = sf.world
+        LoadClock.mark("read")
         claimPages(slot, w)
+        LoadClock.mark("folder")
         fixUp(w)
+        LoadClock.mark("fix up")
         cleanStaleHistory()
         dev.uem.em.model.HistoryBatch(root).world(w)
+        LoadClock.mark("history")
         w.rebuildSchedule()
         BoxStore.clear()
         BoxStore.restore(sf.records)
-        val problems = runCatching { dev.uem.em.comp.Invariants.world(w).violations.toList() }.getOrElse { listOf("integrity check failed: ${it.message}") }
-        lastLoad = LoadReport(slot, source, failed, problems)
+        LoadClock.mark("schedule")
+        lastLoad = LoadReport(slot, source, failed)
         if (generation==0 && source != "save") w.inbox.add(dev.uem.em.model.Message(w.day, "Save files", "Save recovered",
             "The latest save of this career could not be read (${failed.joinToString("; ").ifEmpty { "missing" }}). The game opened the $source instead (${dev.uem.em.core.Dates.format(w.day)}). Nothing was reset; save again to replace the damaged file."))
         return w
@@ -481,7 +496,7 @@ class SaveStore(private val root: File) {
         inp.reset()
         if (n == head.size && ChunkedSave.isFormat2(head)) { val (w, recs) = ChunkedSave.read(inp, root); return SaveFile(w, recs) }
         val interner = Interner()
-        return GZIPInputStream(inp, 1 shl 16).use { ProtoBuf.decodeFromByteArray(interner.wrap(SaveFile.serializer()), it.readBytes()) }.also { interner.players(it.world) }
+        return GZIPInputStream(inp, 1 shl 16).use { Wire.read(SaveFile.serializer(), it.readBytes(), Wire.Names(interner), interner) }.also { f -> interner.players(f.world); for (c in f.world.comps) c.settleStats() }
     }
 
     /** Every save, including one whose latest file is missing but whose backup survives (it opens from the backup). */

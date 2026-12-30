@@ -56,7 +56,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
+    kotlinOptions {
+        jvmTarget = "17"
+        // No check of every argument at the start of every function: Kotlin's own rules keep nulls out already, and until Android has compiled the
+        // app's code (the first hours after an update) these checks were a tenth of the work of opening a career.
+        freeCompilerArgs += listOf("-Xno-param-assertions", "-Xno-call-assertions", "-Xno-receiver-assertions")
+    }
     buildFeatures { compose = true; buildConfig = true }
     // The real-data snapshot is shared with the web build (one copy in the repository).
     sourceSets["main"].assets.srcDirs("../../src/data/real")
@@ -72,6 +77,37 @@ android {
 // given the same World instance would not redraw after the simulation changed it.
 composeCompiler {
     featureFlags.add(org.jetbrains.kotlin.compose.compiler.gradle.ComposeFeatureFlag.StrongSkipping.disabled())
+}
+
+/**
+ * Android 15 and newer compile the parts of an app that a profile names while the app is being installed, when the APK carries that profile at
+ * `assets/art-profile/baseline.prof`. The build tools only pack the older form (`assets/dexopt/`), which counts from the first night on the
+ * charger. Until then a new version ran uncompiled: the first career opened after an update took many times as long as the second week's
+ * (30 Dec 2026). This writes the same profile (src/main/baseline-prof.txt and the libraries' own) in the form the installer reads.
+ */
+abstract class InstallProfile : DefaultTask() {
+    @get:InputDirectory abstract val assets: DirectoryProperty
+    @get:InputFile abstract val profile: RegularFileProperty
+    @get:InputFile abstract val meta: RegularFileProperty
+    @get:OutputDirectory abstract val out: DirectoryProperty
+
+    @TaskAction fun write() {
+        val to = out.get().asFile.apply { deleteRecursively(); mkdirs() }
+        assets.get().asFile.copyRecursively(to, true)
+        val p = com.android.tools.profgen.ArtProfile(profile.get().asFile)!!.addMetadata(com.android.tools.profgen.ArtProfile(meta.get().asFile)!!, com.android.tools.profgen.MetadataVersion.V_002)
+        File(to, "art-profile/baseline.prof").apply { parentFile.mkdirs() }.outputStream().use { p.save(it, com.android.tools.profgen.ArtProfileSerializer.V0_1_5_S) }
+    }
+}
+androidComponents.onVariants { v ->
+    if (v.debuggable) return@onVariants
+    val name = v.name.replaceFirstChar { it.uppercase() }
+    val made = layout.buildDirectory
+    val task = tasks.register<InstallProfile>("install${name}Profile") {
+        dependsOn("compile${name}ArtProfile")
+        profile.set(made.file("intermediates/binary_art_profile/${v.name}/compile${name}ArtProfile/baseline.prof"))
+        meta.set(made.file("intermediates/binary_art_profile_metadata/${v.name}/compile${name}ArtProfile/baseline.profm"))
+    }
+    v.artifacts.use(task).wiredWithDirectories(InstallProfile::assets, InstallProfile::out).toTransform(com.android.build.api.artifact.SingleArtifact.ASSETS)
 }
 
 dependencies {

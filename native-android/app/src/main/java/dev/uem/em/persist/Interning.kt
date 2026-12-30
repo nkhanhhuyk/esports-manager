@@ -59,7 +59,7 @@ class Interner {
             c.decodeNullableSerializableElement(descriptor, index, wrap(deserializer), previousValue)
     }
 
-    /** Share repeated player and team keys after decoding either save format. */
+    /** Share repeated player and team keys after the protobuf library read a save or a part of one ([Wire] shares them as it reads). */
     fun players(w: dev.uem.em.model.World) {
         // Protobuf decodes maps itself, so it bypasses Dec.decodeString. Share the
         // repeated character, map and style IDs but keep order and each team's own stats.

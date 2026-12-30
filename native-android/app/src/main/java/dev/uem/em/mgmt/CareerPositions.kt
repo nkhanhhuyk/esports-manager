@@ -11,7 +11,7 @@ internal class CareerPositions(private val w: World, private val p: Player) {
     private val changes = p.path?.moves.orEmpty().sortedBy { it.day }
 
     fun game(teamId: Int, day: Int): String = w.teams.getOrNull(teamId)?.titleId
-        ?: switch?.takeIf { day < it.day }?.from ?: p.titleId
+        ?: GameChanges.gameOn(p, day)
 
     private val byGame = changes.groupBy { game(it.team, it.day) }
 
@@ -19,6 +19,7 @@ internal class CareerPositions(private val w: World, private val p: Player) {
         val moves = byGame[titleId].orEmpty()
         return moves.lastOrNull { it.day <= day }?.new ?: moves.firstOrNull()?.old ?: when (titleId) {
             switch?.from -> switch?.roles?.firstOrNull()
+            switch?.to -> switch?.role
             p.titleId -> switch?.role ?: p.roles.firstOrNull()
             else -> null
         }

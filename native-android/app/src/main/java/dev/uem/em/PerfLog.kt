@@ -29,8 +29,8 @@ import kotlin.math.ceil
  * every ten seconds while the app is open and no day ends, each with the phone's thermal status and throttling forecast
  * (Thermal), the battery temperature and charge, battery saver, the app's processor use and memory, and the screen's
  * frame times since the row before (slow: over 16 ms; frozen: over 700 ms, as Android vitals counts them). Rows go to
- * perf-log.csv in the app's files (the newest ~3 MB are kept); Settings saves the file or shares a summary. It only
- * measures: nothing in the game reads it.
+ * perf-log.csv in the app's files (the newest ~3 MB are kept); Settings saves the file or shares a summary. A
+ * row says how long the app took to start and one how long a career took to open. It only measures: nothing in the game reads it.
  */
 object PerfLog {
     const val HEADER = "t_s,kind,date,day_ms,rest_ms,heat,status,headroom,batt_c,batt_pct,plugged,power_save,cpu_pct,threads,heap_mb,heap_max_mb,native_mb,frames,slow,frozen,p50_ms,p95_ms,max_ms,speed,detail,note"
@@ -124,6 +124,22 @@ object PerfLog {
             heat = dev.uem.em.game.Advance.heat, note = steps?.note().orEmpty())
     }
 
+    /**
+     * The app has started ("start") or a career is on the screen ("open"): how long it took, step by step, and whether Android has compiled the
+     * app's code yet. Kept until the log is switched on: a slow start is over by then.
+     */
+    fun opened(ctx: Context, kind: String, ms: Long, steps: String) {
+        val note = "$steps | code ${codeState(ctx)}"
+        if (on) row(ctx, kind, dayMs = ms, note = note) else synchronized(waiting) { waiting[kind] = ms to note }
+    }
+    private val waiting = LinkedHashMap<String, Pair<Long, String>>()
+
+    /** Android keeps the list of an app's busy parts here once it has compiled them (at installation or on the charger at night). */
+    private fun codeState(ctx: Context): String = runCatching {
+        fun size(dir: String) = File(File(dir, ctx.packageName), "primary.prof").length()
+        when { size("/data/misc/profiles/ref") > 0 -> "compiled"; size("/data/misc/profiles/cur/0") > 0 -> "not compiled yet, list ready"; else -> "not compiled yet" }
+    }.getOrDefault("unknown")
+
     /** Times synchronous work only. Background simulations and the scheduler's yields
      * must not be mistaken for UI stalls. Names are fixed phase labels, no save data. */
     class MainSteps {
@@ -184,6 +200,7 @@ object PerfLog {
             java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).format(java.util.Date()), Build.MANUFACTURER, Build.MODEL,
             Build.VERSION.RELEASE, Build.VERSION.SDK_INT, ver, rt.availableProcessors(), rt.maxMemory() shr 20, am?.memoryClass ?: "?", am?.largeMemoryClass ?: "?")
         row(ctx, "session", note = note)
+        for ((kind, v) in synchronized(waiting) { waiting.toList().also { waiting.clear() } }) row(ctx, kind, dayMs = v.first, note = v.second)
     }
 
     private fun resetFrames() { hist.fill(0); frames = 0; slow = 0; frozen = 0; maxFrameNs = 0L }
@@ -369,6 +386,8 @@ object PerfLog {
         var heapMax = 0L
         var heapLimit = 0L
         val speeds = LinkedHashSet<String>()
+        /** The last start of the app and the last career opened: milliseconds and steps. */
+        val opened = LinkedHashMap<String, Pair<Long, String>>()
 
         companion object {
             fun of(lines: Sequence<String>): Summary {
@@ -399,6 +418,7 @@ object PerfLog {
                     if (r.maxMs > s.maxFrame) s.maxFrame = r.maxMs
                     if (r.heapMb > s.heapMax) s.heapMax = r.heapMb
                     if (r.heapMaxMb > 0) s.heapLimit = r.heapMaxMb
+                    if ((r.kind == "start" || r.kind == "open") && r.dayMs >= 0) s.opened[r.kind] = r.dayMs to r.note
                     if (r.kind == "day" && r.dayMs >= 0) {
                         if (r.note.startsWith("step ")) {
                             val fields = r.note.split(' ', limit = 3)
@@ -454,6 +474,7 @@ object PerfLog {
                 sb.append('.')
                 if (cpuN > 0) sb.append(String.format(Locale.ROOT, "\nProcessor: the game used %.1f cores on average while simulating.", cpuSum / cpuN / 100))
             }
+            for ((kind, v) in opened) sb.append(String.format(Locale.ROOT, "\n%s took %.1f s (%s).", if (kind == "start") "Starting the app" else "Opening the career", v.first / 1000.0, v.second))
             sb.append("\nThermal status: highest ").append(if (maxStatus < 0) "not reported (Android 10+)" else STATUS.getOrElse(maxStatus) { "$maxStatus" })
             sb.append(if (maxHeadroom.isNaN()) "; no throttling forecast (Android 11+)." else String.format(Locale.ROOT, "; throttling forecast up to %.2f (1.0 = throttling).", maxHeadroom))
             if (!battFirst.isNaN()) sb.append(String.format(Locale.ROOT, "\nBattery: %.1f → %.1f °C (highest %.1f)%s%s.", battFirst, battLast, battMax,

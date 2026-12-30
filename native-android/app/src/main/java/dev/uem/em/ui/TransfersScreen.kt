@@ -156,7 +156,7 @@ private fun TransferRow(vm: GameVm, w: World, x: Transfer, showTitle: Boolean) {
     val p = w.players[x.playerId]
     val game = x.gameAtMove(w)
     val t = Catalogue.get(game)
-    val roles = p.path?.gameChange?.takeIf { game == it.from }?.roles ?: p.roles
+    val roles = dev.uem.em.mgmt.Champions.rolesIn(p, game).ifEmpty { p.roles }
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).background(Ui.card, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(Dates.short(x.day), color = Ui.muted, fontSize = 11.sp, modifier = Modifier.width(48.dp))
