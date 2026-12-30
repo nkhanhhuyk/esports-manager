@@ -431,6 +431,29 @@ diamond and one old hand at most.
 * **Yours:** arranged on the organisation's page or in Career centre → Club projects, for one game at a time, by a role that decides on new divisions. The money
   is taken on 1 January. If the place has gone by then, a message says so and nothing is paid.
 
+### Organisations give teams up (30 Dec 2026)
+
+`mgmt/Exits.kt`: looked at on 22 November, carried out on 1 January. The organisation keeps its other teams.
+
+* **Who can:** an organisation with at least two teams, one of them another professional one. Never the team it is known for (titles, with those real teams won before the career, years, strength and
+  league), never a team that is younger than two years unless the money has run out, never an organisation that belongs to another one, and never yours.
+* **Why.** What speaks against a team adds up, and what speaks for it is taken off: a title this season (1.2) or last (0.5), a place among the first three (0.3), years in the game and real titles
+  (0.4 each at most). At 0.7 it can go. The reasons:
+  money (months in the red, or fewer than three months of costs left while spending more than it earns) · an investor leaves (4 % a year; a quarter of the balance goes too) · the team costs over
+  5 % more than it brings in · fewer than 42 % of its league series won in two seasons, or five seasons without a title · relegated and not straight back up · two years in the amateur leagues ·
+  fewest or second fewest supporters of a league of eight or more, or the country follows the game less than it did · the game has lost viewers · another team of the organisation won a title and gets
+  the money · another game is a quarter more popular at home and they can afford it · five or more games · the main sponsor stops (5 %) · two or more starters have signed elsewhere · new plans of
+  the owners (4 %) · a second-country team that loses · a merged league that costs more.
+* **How many:** 5 to 11 a winter with all seven games, at most three from one game, one from a league and one an organisation. The draw follows the sum of the reasons; a reason that has been heard
+  this winter counts less the next time.
+* **Until New Year** the team can be bought by any organisation that could start one there, at 60 % of the usual price, also a real club and also by you. Its players may agree with other clubs and
+  leave although their contracts run on. Nobody agrees to join it.
+* **On 1 January,** in this order: a buyer (looked for with 75 % for a top league, 45 % below) takes over the place, the players, the staff and the second team; otherwise in four cases of ten a club
+  of the past does and the squad stays together under its name; otherwise the team closes. Then players and staff are free, the organisation pays 15 % of a year's wages, and a top league gives
+  the place to the best club below it. The organisation loses a part of its supporters, the buyer wins some.
+* **An organisation that wanted another game** starts there twelve times as likely the same winter, and none goes back at once to the game it has left.
+* **Yours:** "Give a team up" on your organisation's page, by a role that decides on new divisions, any day of the year for the next 1 January, and you can take it back until then.
+
 ### Several teams of one organisation in one game (30 Dec 2026)
 
 `mgmt/Abroad.kt`. An organisation can have more teams in a game it already plays, each at home in another country: ONIC in Indonesia and ONIC PH.
@@ -465,6 +488,24 @@ on), so it counts for nothing but itself: no points, no coefficient, no place an
 * **Sponsors.** Three offers when the first club is asked: a sum, a smaller one that doubles when 80 % of the seats are sold, and a bigger one for the company's name in front.
 * **Afterwards.** The renown moves 40 % of the way to what the edition was worth: the clubs' size, the visitors, the prize money, and how often it has been held. A third of the visitors become supporters, and a
   cup that is better known than its club lifts the club's reputation. A cup held every year by the staff goes on when you leave the organisation.
+
+### Farewell matches (30 Dec 2026)
+
+`mgmt/Farewells.kt`; a best of three on one evening, a competition of its own (`Competition.customId` from 2,000,000 on) that leaves no trace in statistics, ratings, titles or Elo.
+
+* **Who gets one.** A player who stopped at the last turn of the year (from their page, also in the year after). What they were to a club is graded like its legends: the games, 22 points for each season
+  and 35 for each title there. Real people's years and titles before the career count, with 60 games a season. From 175 points on your club thinks about it (at most three a winter); from
+  300 on your staff hold it if you have not decided by the end of January. On their page you can start one from 88 points on.
+* **Other clubs** hold one for the best player of each game who has at least 300 points there and a legacy of 45.
+* **When.** The Friday before the free weekends in March, July and November (see "A cup of your own"), at least two weeks after it is announced. A week before it the teams are named, the hall and the
+  journeys are paid, and nothing can be changed any more.
+* **Who plays.** Beside them: whoever shared a season with them, by years together, titles together and how good they were, if they are free that day. Players of the club's present team are on the other side,
+  unless it is played against old rivals: the players they met most often in events, the best and best known first, and stars of the league in a young career. Who is injured or has a match that
+  day is replaced in the morning.
+* **How good they are.** Whoever has stopped or has no club plays at 97 % of their best ability, in all parts of their game. Then almost everything that is left between the two sides, staff and team play
+  included, is evened out, so either side wins about half of the time.
+* **The people.** The club's supporters and the player's own followers, more for more years and titles and a bigger name, fewer for a dearer ticket; the hall sets the limit. A fifth of the visitors become
+  supporters. A present lifts the team's morale by 5, a good cause wins two and a half times the supporters and a little reputation.
 
 ### Expansion draft (30 Dec 2026)
 

@@ -102,7 +102,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int, open: Int = -1) {
                 LevelTag(standing(w, team).let { if (it.isEmpty()) "" else if (team.parentId >= 0) "$it academy team" else "$it team" })
                 val kind = listOfNotNull(
                     team.leagueId.takeIf { it >= 0 }?.let { w.leagues[it].name } ?: if (scene != null || team.nationalOf.isNotEmpty()) null else when (whereabouts(w, team)) { "amateur" -> "amateur circuit club"; "university" -> "university team"; else -> if (team.active) "no league" else "no league place now" },
-                    if (team.nationalOf.startsWith("*")) "a league's or region's selection" else if (team.nationalOf.isNotEmpty()) "national team of ${GameData.countryInText(team.nationalOf)}" else null,
+                    if (dev.uem.em.mgmt.Farewells.isSide(team)) "a team for one evening" else if (team.nationalOf.startsWith("*")) "a league's or region's selection" else if (team.nationalOf.isNotEmpty()) "national team of ${GameData.countryInText(team.nationalOf)}" else null,
                     if (team.foundedDay >= 0 && team.parentId < 0) "started in ${dev.uem.em.core.Dates.year(team.foundedDay)}" else if (team.real) "real team" else null,
                 ).joinToString(" · ")
                 if (kind.isNotEmpty()) Muted(kind, 12)
@@ -130,6 +130,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int, open: Int = -1) {
         }
         // Between events a national team has no squad: nothing to rate, nobody to pay (its page shows today's best squad instead).
         val national = team.nationalOf.isNotEmpty(); val empty = national && team.roster.isEmpty()
+        if (dev.uem.em.mgmt.Exits.leaving(w, id)) item { LeavingCard(vm, w, team) }
         if(arena && !light && !empty) item { StartingFive(w,team) }
         item {
             val won = dev.uem.em.mgmt.Spoilers.trophies(w, team)
@@ -650,7 +651,8 @@ fun OrgDetails(vm: GameVm, w: World, orgId: Int, currentTeam: Int) {
             }
         }
     }
-    if (mine && dev.uem.em.mgmt.Roles.can(w, "expansion")) NewTeamDesk(vm, w, org)
+    if (mine && dev.uem.em.mgmt.Roles.can(w, "expansion")) { NewTeamDesk(vm, w, org); GiveUpDesk(vm, w, org) }
+    OrgHistory(vm, w, org)
     if (org.fanSeg.size == 4) Card("Supporters") {
         val labels = listOf("Core", "Casual", "Local", "International")
         val total = org.fanSeg.sum().coerceAtLeast(1.0)

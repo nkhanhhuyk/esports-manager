@@ -169,6 +169,7 @@ fun PlayerScreen(vm: GameVm, w: World, id: Int) {
         item {
             when (tab) {
                 0 -> {
+                    if (p.retired) FarewellCard(vm, w, p)
                     if (p.visaUntil > w.day) Card { Text("Waiting for a work visa: can play for the club from ${dev.uem.em.core.Dates.format(p.visaUntil)} (national team matches do not need it)", color = Ui.gold, fontSize = 12.sp) }
                     if (arena) ScoutingChart(p, t.isMoba) { tab = PLAYER_TABS.indexOf("Attributes") }
                     PlayerOverview(vm, w, p, t, know); LineupFitCard(w, p); AmbitionsCard(w, p, know); PlayerDevelopmentCard(vm, w, p); SoloQueueCard(vm, w, p); CircuitEvidenceCard(w, p)

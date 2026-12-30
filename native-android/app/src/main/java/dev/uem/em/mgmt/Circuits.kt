@@ -805,7 +805,7 @@ object Circuits {
     /** An amateur club goes up ([note]: how): it turns semi-professional (its players now sign contracts with it). */
     internal fun promote(w: World, champ: Team, lower: dev.uem.em.model.League, note: String) {
         // Retired players (retirements are decided at the season's end, before seats are filled) are not signed, nor is anybody who has agreed to join another club.
-        champ.roster.removeAll { w.players[it].let { p -> p.retired || (p.teamId < 0 && p.preContractTeam >= 0 && p.preContractTeam != champ.id) } }
+        champ.roster.removeAll { w.players[it].let { p -> p.retired || p.titleId != champ.titleId || (p.teamId < 0 && p.preContractTeam >= 0 && p.preContractTeam != champ.id) } }
         champ.lineup = Lineups.auto(w, champ)
         champ.kind = ""
         champ.leagueId = lower.id; lower.teamIds.add(champ.id)
@@ -826,6 +826,13 @@ object Circuits {
         Career.moved(w, down, false, "the amateur leagues")
     }
 
+    /** The amateur club that would take a free place in a league: the best of the region's circuit (amateur points, then Elo), else of its countries' amateur leagues. */
+    internal fun next(w: World, l: dev.uem.em.model.League, points: Map<Int, Double> = amateurPoints(w, w.season, l.titleId)): Team? {
+        val size = Catalogue.get(l.titleId).teamSize
+        return w.teams.filter { it.active && it.titleId == l.titleId && it.kind == AMATEUR && it.parentId < 0 && inRegion(it, l) && takes(w, l, Amateur.home(w, it)) && it.roster.count { pid -> !w.players[pid].retired } >= size }
+            .maxWithOrNull(compareBy<Team>({ points[it.id] ?: 0.0 }, { it.elo })) ?: Amateur.riser(w, l)
+    }
+
     /**
      * Seats: every independent lower league starts the new season with as many clubs as it had (unless a reform
      * changes that when the calendar is drawn). Promotion to a top league fed by several lower leagues sends the
@@ -840,10 +847,7 @@ object Circuits {
             val want = before[l.id] ?: continue
             var guard = 0
             while (l.teamIds.size < want && guard++ < 6) {
-                val p = pts.getOrPut(l.titleId) { amateurPoints(w, w.season, l.titleId) }
-                val size = Catalogue.get(l.titleId).teamSize
-                val pick = w.teams.filter { it.active && it.titleId == l.titleId && it.kind == AMATEUR && it.parentId < 0 && inRegion(it, l) && takes(w, l, Amateur.home(w, it)) && it.roster.count { pid -> !w.players[pid].retired } >= size }
-                    .maxWithOrNull(compareBy<Team>({ p[it.id] ?: 0.0 }, { it.elo })) ?: Amateur.riser(w, l) ?: break
+                val pick = next(w, l, pts.getOrPut(l.titleId) { amateurPoints(w, w.season, l.titleId) }) ?: break
                 promote(w, pick, l, "promoted from the amateur circuit (a free place in ${l.short}, ${w.season})")
                 w.news.add(News(w.day, "${pick.name} promoted to ${l.short}", "${pick.name} take a free place in ${l.name} (a club left the league at the end of the season).", listOf(pick.id)))
             }

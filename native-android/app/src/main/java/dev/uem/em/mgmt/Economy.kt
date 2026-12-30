@@ -133,6 +133,11 @@ object Economy {
         return net - org.sponsors.filter { it.untilSeason < season }.sumOf { it.perMonth }
     }
 
+    /** What the media pay for one team in a month. */
+    internal fun media(w: World, org: Org, team: Team) = divisionValue(w, team) * 0.75 * (0.5 + org.rep / 100) / 12 * Audience.team(w,team)
+    /** What one team costs in a month beside the wages. */
+    internal fun running(w: World, team: Team) = divisionValue(w, team) * 0.06 / 12 + (if (AmateurJobs.amateur(team)) 150 else 1500) * (0.4 + GameData.economy(team.region))
+
     fun monthly(w: World, org: Org): Breakdown {
         val econ = GameData.economy(org.region)
         var media = 0.0
@@ -142,12 +147,11 @@ object Economy {
         for (tid in org.teams) {
             val team = w.teams[tid]
             if (!team.active) continue
-            val v = divisionValue(w, team)
-            media += v * 0.75 * (0.5 + org.rep / 100) / 12 * Audience.team(w,team)
+            media += media(w, org, team)
             for (pid in team.roster) salaries += w.players[pid].salary / 12 * (if (w.players[pid].loanFrom >= 0) 0.5 else 1.0)
             salaries += loanWages(w)[tid]?.let { it / 12 * 0.5 } ?: 0.0
             for (sid in team.staffIds) staff += w.staff[sid].salary / 12
-            ops += v * 0.06 / 12 + (if (AmateurJobs.amateur(team)) 150 else 1500) * (0.4 + GameData.economy(team.region))
+            ops += running(w, team)
         }
         val sponsor = org.sponsors.filter { it.untilSeason >= w.season }.sumOf { it.perMonth }
         val merch = Supporters.merchandise(org, econ) * Commerce.merchFactor(org) *

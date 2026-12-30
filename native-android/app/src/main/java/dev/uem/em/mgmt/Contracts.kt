@@ -10,7 +10,7 @@ import dev.uem.em.model.firstSeason
 /** Every contract a player signs (and every departure), kept on the player for the contract history by year. */
 object Contracts {
     /** Departures: the contract in force ends here. */
-    val ENDS = setOf("released", "contract ended", "released (club relegated)")
+    val ENDS = setOf("released", "contract ended", "released (club relegated)", Exits.TYPE)
     private const val KEEP = 60
 
     /** Contract types that continue the contract in force: its clauses stay unless new terms are given. */

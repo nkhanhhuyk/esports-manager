@@ -14,6 +14,19 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 Since the APKs of 29 Dec 2026 (`7fdd7f4`); in no APK yet.
 
+* **Farewell matches** (`mgmt/Farewells.kt`, `ui/FarewellUi.kt`). When somebody who meant a lot to your club has stopped, you can call them back for one evening: old teammates beside them, also ones who play
+  elsewhere or stopped long ago, against your team of today or against old rivals. Your inbox says so on 1 January, and their page has the way to it all year. You choose one of three evenings, the
+  hall, the price of a ticket, who plays in every position, and what happens with the money that is left: the club keeps it, it is a present, or it goes to a good cause. The match is played on the
+  engine and has its box score, but it counts for nothing. For that evening everybody who has stopped plays nearly as in their best years, and both sides are evened out. Other clubs say goodbye to
+  their greatest as well, one in each game a year at most.
+* **Organisations come and go** (`mgmt/Exits.kt`, `ui/OrgMovesUi.kt`). Organisations run by the computer start teams in other games and countries by themselves (below). Now they also give up a
+  single team and keep the others, five to eleven a winter over the seven games. Each has its own reasons, and the news tells them: no money left, an investor or the main sponsor gone, a team
+  that costs more than it brings in, bad results, relegation, no way up from the amateur leagues, too few supporters, a game that fewer people follow at home, another game they would rather play,
+  too many teams at once, owners with other plans, a second team too far from home. It is announced on 22 November. Until New Year the team is for sale and its players may agree with other clubs.
+  On 1 January another organisation takes it over, a club of the past comes back for its place, or it closes and its players are free agents. World → Transfers → "Organisations" lists every winter,
+  and an organisation's page has its own list. You can take over a team that others give up, and give up one of your own ("Give a team up" on your organisation's page; until New Year you can
+  change your mind).
+* **Fixed: retired players on a new professional club's list.** When a country's amateur league turned professional, a club could sign somebody who had stopped or gone to another game on the same day.
 * **Whoever comes up from the academy and plays well stays up** (`Lineups.merit`, `Academies.keepsCallUp`). A club looked only at the ability of the two when the regular was back, so the MVP of an
   MSI went back to the academy. Now games, rating and MVP awards with the first team count as well, and the better somebody played, the further they may be behind the regular. The same comparison
   decides who starts when two players of a position have both played this season. Your own club asks you as before; when you say nothing, a player who has earned it stays.

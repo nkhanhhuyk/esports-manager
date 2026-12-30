@@ -150,6 +150,7 @@ object Advance {
     fun important(w: World, f: Fixture): Boolean {
         if (w.isMine(f.a) || w.isMine(f.b) || f.a in w.followed || f.b in w.followed) return true
         val c = w.comps[f.compId]
+        if (dev.uem.em.mgmt.Farewells.isMatch(c)) return dev.uem.em.mgmt.Farewells.of(w, c)?.orgId == w.userOrg
         val final = f.nodeId.isNotEmpty() && c.stages.getOrNull(f.stageIdx)?.bracket?.firstOrNull { it.id == f.nodeId }?.isFinal == true
         // (The leagues without a place at the world championship: their event's final only. It is played beside the world championship.)
         if (dev.uem.em.comp.Wildcard.isIt(c)) return final
@@ -239,6 +240,8 @@ object Advance {
             if (Dates.date(w.day).dayOfMonth == 1) yield(Step({ timed(0) { dev.uem.em.mgmt.LoanCheck.daily(w); if (Dates.month(w.day) == 1) w.covered.clear() } }, name = "loans"))
             // Your own cup: answers to the invitations, and the field.
             if (w.ownCups.isNotEmpty()) yield(Step({ timed(0) { dev.uem.em.mgmt.OwnCups.daily(w) } }, name = "own cup"))
+            // Farewell matches: decisions, the teams a week before, and who cannot play today.
+            if (w.farewells.isNotEmpty()) yield(Step({ timed(0) { dev.uem.em.mgmt.Farewells.daily(w) } }, name = "farewell matches"))
             // Nobody is due twice today (settled the evening before; again here for a save made by an older version).
             yield(Step.inParts("events starting") { counted(Progress.startParts(w, d)) { timing[0] += it; startTiming[4] += it } })
             yield(Step({ timed(0) { startSub(4) { dev.uem.em.comp.Clashes.settle(w, d) } } }, name = "fixture clashes"))
@@ -484,9 +487,10 @@ object Advance {
         f.scoreA = o.wins[0]
         f.scoreB = o.wins[1]
         f.mvp = o.mvp
-        dev.uem.em.mgmt.Spoilers.cover(w, f)
         val nStats = t.stats.size
         c.unpackStats()
+        if (dev.uem.em.mgmt.Farewells.isMatch(c)) { farewell(w, o, f, c, t); return }
+        dev.uem.em.mgmt.Spoilers.cover(w, f)
         val restricted=t.id=="hok" && dev.uem.em.comp.Fearless.locksPicks(dev.uem.em.comp.Fearless.played(t,c))
         for (g in o.record.games) for ((li, l) in g.lines.withIndex()) {
             val p = w.players[l.playerId]
@@ -501,15 +505,7 @@ object Advance {
                 l.s.getOrNull(t.statIndex["k"] ?: -1)?.toInt() ?: 0, sl.gp == 1)
             // Early-game and objective totals after the game's statistics (MOBAs, see sim.Early).
             if (t.isMoba) sl.s = dev.uem.em.sim.Early.add(t, g, li, sl.s)
-            // The competition's totals and the stage's own (stage MVPs, the stats range).
-            for (cs in listOf(c.pstats.getOrPut(p.id) { CompStats(tid, v = DoubleArray(nStats)) }, c.stageStats.getOrPut(f.stageIdx * dev.uem.em.model.STAGE_KEY + p.id) { CompStats(tid, v = DoubleArray(nStats)) })) {
-                cs.gp++
-                if (won) cs.w++
-                cs.r += l.rating
-                cs.teamId = tid
-                for (i in 0 until nStats) cs.v[i] += l.s[i]
-                if (t.isMoba) cs.v = dev.uem.em.sim.Early.add(t, g, li, cs.v)
-            }
+            tally(c, f, t, g, li, tid)
             if (g.grenade.isNotEmpty()) p.utilityTotals=dev.uem.em.sim.UtilityLedger.add(p.utilityTotals,g.grenade,li,
                 l.s.getOrNull(t.statIndex["util"] ?: -1)?.toInt() ?: 0)
             if (g.duels.isNotEmpty()) p.riverDuels=dev.uem.em.sim.River.read(p.riverDuels,g.duels,p.id)
@@ -556,8 +552,7 @@ object Advance {
         if (t.isMoba && t.draft.mode == "sequential") for (s in 0..1) if (teamIds[s] >= 0) dev.uem.em.sim.SeriesIntel.remember(w.teams[teamIds[s]].shown, o.record.games, s)
         if (o.mvp >= 0) {
             w.players[o.mvp].stats.openLine(w.season, t.id)?.let { it.mvps++ }
-            c.pstats[o.mvp]?.let { it.m++ }
-            c.stageStat(f.stageIdx, o.mvp)?.let { it.m++ }
+            tallyMvp(c, f, o.mvp)
         }
         // Elo.
         val ta = w.teams[f.a]
@@ -578,6 +573,34 @@ object Advance {
         }
         dev.uem.em.mgmt.Extras.afterSeries(w, f.id, o.record.games.flatMap { g -> g.lines.map { it.playerId } }.toSet())
         dev.uem.em.mgmt.Deals.afterSeries(w, f)
+        Progress.onFixtureDone(w, f)
+    }
+
+    /** A player's game in the competition's totals and in the stage's own (stage MVPs, the stats range). */
+    private fun tally(c: dev.uem.em.model.Competition, f: Fixture, t: dev.uem.em.titles.TitleDef, g: dev.uem.em.model.GameRecord, li: Int, team: Int) {
+        val l = g.lines[li]; val n = t.stats.size
+        for (cs in listOf(c.pstats.getOrPut(l.playerId) { CompStats(team, v = DoubleArray(n)) }, c.stageStats.getOrPut(f.stageIdx * dev.uem.em.model.STAGE_KEY + l.playerId) { CompStats(team, v = DoubleArray(n)) })) {
+            cs.gp++
+            if (l.team == g.winner) cs.w++
+            cs.r += l.rating
+            cs.teamId = team
+            for (i in 0 until n) cs.v[i] += l.s[i]
+            if (t.isMoba) cs.v = dev.uem.em.sim.Early.add(t, g, li, cs.v)
+        }
+    }
+    private fun tallyMvp(c: dev.uem.em.model.Competition, f: Fixture, mvp: Int) {
+        c.pstats[mvp]?.let { it.m++ }
+        c.stageStat(f.stageIdx, mvp)?.let { it.m++ }
+    }
+
+    /**
+     * A farewell match (mgmt.Farewells): its result, its own statistics and the box score, and nothing else. No career statistics, no Elo, nothing learnt, nobody
+     * tired or hurt, and the season's hero statistics do not know it.
+     */
+    private fun farewell(w: World, o: SeriesOutcome, f: Fixture, c: dev.uem.em.model.Competition, t: dev.uem.em.titles.TitleDef) {
+        for (g in o.record.games) for (li in g.lines.indices) tally(c, f, t, g, li, if (g.lines[li].team == 0) f.a else f.b)
+        if (o.mvp >= 0) tallyMvp(c, f, o.mvp)
+        BoxStore.put(w, o.record)
         Progress.onFixtureDone(w, f)
     }
 
@@ -608,6 +631,8 @@ object Advance {
             w.news.add(News(w.day, "The ${w.season} season is over", "The rosters stay as they are until the year ends. Contracts end on 31 December; on 1 January the ${w.season + 1} season and the transfer window begin."))
         }
         step("board") { dev.uem.em.mgmt.Career.seasonEnd(w) }
+        // Organisations with several teams look at each of them; some give one up at the end of the year.
+        out.add(DayRun.Step.inParts("teams given up") { dev.uem.em.mgmt.Exits.reviewParts(w) })
         // Countries that could have a league of their own, leagues that need each other: talks, and what is agreed for 1 January.
         for (id in w.titles) step("league talks") { dev.uem.em.comp.Unions.review(w, id); dev.uem.em.comp.Leagues.grow(w, id) }
         return out
@@ -700,6 +725,8 @@ object Advance {
         step("division sales") { dev.uem.em.mgmt.Divisions.settle(w) }
         // Organisations with the means start teams in games they were not in.
         parts("new divisions") { dev.uem.em.mgmt.Expansion.winterParts(w, seats) }
+        // What nobody bought closes, or goes to a team of the past.
+        step("teams given up") { dev.uem.em.mgmt.Exits.settle(w) }
         step("academies given up") { dev.uem.em.mgmt.Academies.giveUp(w) }
         parts("contracts") { dev.uem.em.mgmt.Market.seasonEndParts(w, rng) }
         // Clubs whose season of grace is over and still over their import limit lose the extra imports.
@@ -711,6 +738,8 @@ object Advance {
         parts("coaching moves") { dev.uem.em.mgmt.Staffing.coachingMoves(w, rng) }
         chunks("staff hiring", { w.teams.size }, 80) { dev.uem.em.mgmt.Staffing.fillClubs(w, rng, it) }
         step("staff pool") { dev.uem.em.mgmt.Staffing.pool(w, rng) }
+        // Everybody who stops has said so: clubs plan a last evening with the ones who meant most to them.
+        step("farewell matches") { dev.uem.em.mgmt.Farewells.winter(w) }
         parts("youth intake") { dev.uem.em.mgmt.Career.youthParts(w) }
         // The most promising amateurs of each game become full players (scouts, academies and national teams can see them).
         parts("amateur showcase") { dev.uem.em.mgmt.Amateur.showcaseParts(w) }

@@ -93,6 +93,7 @@ internal fun CareerCentre(vm: GameVm,w: World) {
     }) {
         if (topic=="Compare eras") item { Exhibition(vm,w,title,year,club) }
         if(topic=="Club projects") item { Projects(vm,w,title) }
+        if(topic=="Club legends" && w.userOrg>=0) item { FarewellsCard(vm,w,w.userOrg) }
         when {
             topic=="Compare eras" -> Unit
             report==null -> item { EmptyNote("Reading records when simulation is idle…") }

@@ -53,6 +53,12 @@ internal object WhatsNew {
 
     val RELEASES: List<Release> = listOf(
         Release("Newest", listOf(
+            Thing("Farewell matches", "Call a legend of your club back for one evening when they have stopped: old teammates beside them, today's team or old rivals against them. You choose the evening, the hall, who plays and where the money goes. Other clubs do it for their greatest too.",
+                Icons.Rounded.Favorite, "Club legends", "From 1 January on, when somebody who meant a lot to your club has stopped. The way to one is on their page.") { vm, w ->
+                w.farewells.lastOrNull { it.orgId == w.userOrg && it.status != dev.uem.em.mgmt.Farewells.OFF }?.let { vm.go(Screen.Farewell(it.id)); true } ?: false },
+            Thing("Organisations come and go", "They start teams in new games by themselves, and now they also give single teams up: for money, results, supporters, a game they like better and more. Others take over the place, or the players are free. " +
+                "Every winter has its list, with the reasons.",
+                Icons.Rounded.Refresh, "Comings and goings", where = part(Screen.Transfers, "Organisations")),
             Thing("A cup of your own", "Invite clubs to a tournament on a free weekend. You choose the hall, the price of a ticket and the prize money, companies pay for their name on it, and a good cup is better known the next year.",
                 Icons.Rounded.Star, "Plan a cup", "When you run a club that plays.") { vm, w -> dev.uem.em.mgmt.OwnCups.let { x -> if (x.mine(w).isEmpty() && x.blocked(w) != null) false else { vm.openAt(Screen.Business, "Venue and events"); true } } },
             Thing("Expansion drafts", "When a top league takes in two clubs, the others name whom they keep and the new ones pick from the rest on New Year's Day. Name your own list, or offer for a place and build a team from the picks.",

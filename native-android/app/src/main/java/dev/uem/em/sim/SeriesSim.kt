@@ -195,6 +195,7 @@ class LiveSeries(val w: World, val f: Fixture, lineups0: Array<List<Int>>, prepP
     private var lastLoserBefore = -1
     /** Each team's form on the day: the same in every game of the series (see [TeamContexts.DAY_FORM_SD]). */
     private val dayForm = DoubleArray(2) { si -> 1 + Rng.derive(w.seed, f.id, "day", si).normal(0.0, TeamContexts.DAY_FORM_SD) }
+        .also { d -> dev.uem.em.mgmt.Farewells.even(w, comp, teams, lineups)?.let { x -> d[0] *= x[0]; d[1] *= x[1] } }
     /** Fast simulation: games that keep no replay use the quick model. */
     var quick = false
     /** Who won each game (series team), when the result is known already (quick model only; see mgmt.AmateurBooks). */

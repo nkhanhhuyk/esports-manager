@@ -78,6 +78,7 @@ fun transferKindLabel(x: Transfer): String = when (x.kind) {
     "contract ended" -> "Contract ended → free agent"
     "released" -> "Released → free agent"
     "released (club relegated)" -> "Released (club relegated) → free agent"
+    dev.uem.em.mgmt.Exits.TYPE -> "Released (team closed) → free agent"
     else -> x.kind.replaceFirstChar { it.uppercase() }
 }
 
@@ -91,7 +92,7 @@ private val SPLITS = listOf("All splits", "Split 1", "Split 2", "Split 3")
 fun TransfersScreen(vm: GameVm, w: World) {
     var part by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(UiDefaults.start(MOVERS)) }
     val head: @Composable () -> Unit = { Tabs(MOVERS, part) { part = it } }
-    when (part) { 0 -> PlayerMoves(vm, w, head); 1 -> CoachMoves(vm, w, head); else -> HotSeats(vm, w, head) }
+    when (part) { 0 -> PlayerMoves(vm, w, head); 1 -> CoachMoves(vm, w, head); 2 -> HotSeats(vm, w, head); else -> OrgMoves(vm, w, head) }
 }
 
 @Composable

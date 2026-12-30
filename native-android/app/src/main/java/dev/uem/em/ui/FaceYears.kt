@@ -50,7 +50,7 @@ object FaceYears {
     const val MAX = 30
 
     /** Moves that leave a player without a club. */
-    private val LEAVES = setOf("released", "contract ended", "amateur", "retired")
+    private val LEAVES = setOf("released", "contract ended", "amateur", "retired", dev.uem.em.mgmt.Exits.TYPE)
     /** Entries that are not moves (a trial at another club). A "pre-contract" entry is the move itself, at the season's end. */
     private val SKIP = setOf("trial")
 

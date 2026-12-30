@@ -109,7 +109,7 @@ object TacticalEngine {
         var otRound = 0
         val teamUtil = DoubleArray(2) { teams[it].phase[UT] * cfg.utilityWeight }
         val teamInfo = DoubleArray(2) { teams[it].phase[VI] }
-        val coord = DoubleArray(2) { i -> teams[i].players.sumOf { it.p.attrs[COORDINATION] } / maxOf(1, teams[i].players.size) }
+        val coord = DoubleArray(2) { i -> teams[i].players.sumOf { it.attr(COORDINATION) } / maxOf(1, teams[i].players.size) }
         val igl = DoubleArray(2) { teams[it].phase[Phase.IGL.ordinal] }
         val econ = DoubleArray(2) { teams[it].phase[Phase.ECONOMY.ordinal] }
 
@@ -231,7 +231,7 @@ object TacticalEngine {
                 book.add(killer.p.id, K, 1.0)
                 book.add(victim.p.id, D, 1.0)
                 book.add(killer.p.id, DMG, 100.0 + rng.int(0, 60))
-                if (rng.chance(clamp(0.25 + killer.p.attrs[CROSSHAIR] / 100 * 0.45, 0.2, 0.75))) book.add(killer.p.id, HS, 1.0)
+                if (rng.chance(clamp(0.25 + killer.attr(CROSSHAIR) / 100 * 0.45, 0.2, 0.75))) book.add(killer.p.id, HS, 1.0)
                 roundKills[killer.p.id] = (roundKills[killer.p.id] ?: 0) + 1
                 if (first) { book.add(killer.p.id, FK, 1.0); book.add(victim.p.id, FD, 1.0); first = false }
                 val mates = alive[ks].filter { it !== killer }

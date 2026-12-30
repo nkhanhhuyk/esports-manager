@@ -81,6 +81,8 @@ object Expansion {
      */
     internal fun sells(w: World, t: Team, to: Org, x: Scene): Boolean {
         val s = w.orgs[t.orgId]
+        // A team its organisation gives up at the end of the year is for sale, whoever asks.
+        if (senior(t) && s.id != to.id && Exits.leaving(w, t.id)) return true
         if (!senior(t) || s.id == to.id || s.id == w.userOrg || s.id in x.owners || s.ownerOrg >= 0 || s.rep >= to.rep || s.teams.count { senior(w.teams[it]) } > 1) return false
         // (Whoever has only just come up plays a season there first.)
         if (t.history.none { it.leagueId == t.leagueId && it.compId < 0 }) return false
@@ -94,6 +96,9 @@ object Expansion {
     internal fun price(w: World, t: Team, l: League, mean: Double) =
         tidy(Economy.divisionValue(w, t) * (if (l.tier == 1) 2.5 else 1.0) * clamp(1 + (t.elo - mean) / 500, .75, 1.6) * (1 + .1 * min(3, t.trophies.size)))
 
+    /** What a buyer pays: the [price], less for a team that has to go now. */
+    internal fun asks(w: World, t: Team, l: League, mean: Double) = price(w, t, l, mean).let { if (Exits.leaving(w, t.id)) tidy(it * Exits.CHEAPER) else it }
+
     /** Every way into a game the organisation has no team in, whatever it costs. */
     fun offers(w: World, o: Org, titleId: String): List<Offer> = if (free(w, o, titleId)) ways(w, o, titleId, Scene(w)) else emptyList()
 
@@ -105,7 +110,7 @@ object Expansion {
             val clubs = l.teamIds.map { w.teams[it] }
             if (clubs.isEmpty()) continue
             val mean = clubs.sumOf { it.elo } / clubs.size
-            for (t in clubs) if (sells(w, t, o, scene)) out.add(Offer(titleId, Way.CLUB, l, t, cc, price(w, t, l, mean), Economy.wages(w, t)))
+            for (t in clubs) if (sells(w, t, o, scene)) out.add(Offer(titleId, Way.CLUB, l, t, cc, asks(w, t, l, mean), Economy.wages(w, t)))
             if (l.tier == 2 && clubs.size < SMALL) out.add(Offer(titleId, Way.PLACE, l, null, cc, place(l), clubs.map { Economy.wages(w, it) }.sorted()[clubs.size / 2]))
         }
         homes.firstOrNull { cc -> Amateur.scene(w, titleId, cc).let { it >= 0 && w.amScenes[it].status == AmScene.AMATEUR } }
@@ -176,8 +181,21 @@ object Expansion {
         val leagues = HashSet<Int>(); val gone = HashSet<Int>()
         fun open(offers: List<Offer>) = offers.filter { x -> x.league == null || x.league.id !in leagues }
         fun take(a: Able, x: Offer, into: Team? = null) { x.league?.let { leagues.add(it.id) }; gone.add(a.o.id); tell(w, x, start(a.o, x, go, into), into) }
-        // Still in the amateur leagues after two seasons: some buy a place now.
         val byOrg = able.associateBy { it.o.id }
+        // Teams their organisations give up look for a new one, in a top league more often than not.
+        for (m in Exits.open(w)) {
+            val from = w.teams[m.teamId]
+            val l = w.leagues.getOrNull(from.leagueId)?.takeIf { it.until == 0 && it.id !in leagues } ?: continue
+            if (!rng.chance(if (l.tier == 1) .75 else .45)) continue
+            val cost = asks(w, from, l, l.teamIds.sumOf { w.teams[it].elo } / l.teamIds.size); val wages = Economy.wages(w, from)
+            val near = able.filter { a -> a.o.id !in gone && a.o.id != from.orgId && !Exits.leaves(w, a.o) && free(w, a.o, from.titleId) && cost + wages * .5 <= a.spare * .7 && a.homes.any { PastPlaces.fits(l, it) } }
+                .map { it to wish(w, it, from.titleId) }.filter { it.second > 0 }
+            if (near.isEmpty()) continue
+            val a = rng.weighted(near) { it.second }.first
+            take(a, Offer(from.titleId, Way.CLUB, l, from, a.homes.first { PastPlaces.fits(l, it) }, cost, wages))
+            yield(Unit)
+        }
+        // Still in the amateur leagues after two seasons: some buy a place now.
         for (t in w.teams.toList()) {
             if (t.foundedDay < 0 || t.parentId >= 0 || !AmateurJobs.amateur(t) || w.day - t.foundedDay < PATIENCE) continue
             val a = byOrg[t.orgId] ?: continue
@@ -187,7 +205,7 @@ object Expansion {
         }
         val wishes = ArrayList<Triple<Able, String, Double>>()
         for ((i, a) in able.withIndex()) {
-            for (id in w.titles) if (free(w, a.o, id)) wishes.add(Triple(a, id, wish(w, a, id)))
+            for (id in w.titles) if (free(w, a.o, id) && !Exits.left(w, a.o, id)) wishes.add(Triple(a, id, wish(w, a, id) * (if (Exits.wants(w, a.o) == id) 12.0 else 1.0)))
             if (i % 100 == 99) yield(Unit)
         }
         val aim = (rng.int(FEWEST, MOST) * w.titles.size / 7.0).roundToInt().coerceAtLeast(1)
@@ -247,18 +265,21 @@ object Expansion {
         when (x.way) {
             Way.CLUB -> {
                 val from = x.club!!; val seller = w.orgs[from.orgId]
+                val given = Exits.of(w, from.id)
                 PastPlaces.giveOver(w, l!!, from, team)
-                Economy.ledger(w, seller, "ownership", x.cost, "Club sold")
-                o.fans += seller.fans * .5
-                o.sponsors.addAll(seller.sponsors.filter { s -> o.sponsors.none { it.name == s.name } }); seller.sponsors.clear()
+                Economy.ledger(w, seller, "ownership", x.cost, if (given != null) "${t.short} team sold" else "Club sold")
                 team.dataNote = "$since: it took over ${whose(from.name)} place in ${l.name}, with players and staff"
-                val sold = "It sold its place in ${l.name} to ${team.name} before the ${w.season} season"
-                if (from.real) {
-                    Circuits.begin(w, go.makers, from, rng)
-                    from.dataNote = "$sold and plays on in the amateur leagues"
-                } else {
-                    from.dataNote = "Made-up club. $sold"
-                    if (PastTeams.small(w, seller)) seller.closedSeason = w.season
+                if (given != null) Exits.sold(w, given, team, l, x.cost) else {
+                    o.fans += seller.fans * .5
+                    o.sponsors.addAll(seller.sponsors.filter { s -> o.sponsors.none { it.name == s.name } }); seller.sponsors.clear()
+                    val sold = "It sold its place in ${l.name} to ${team.name} before the ${w.season} season"
+                    if (from.real) {
+                        Circuits.begin(w, go.makers, from, rng)
+                        from.dataNote = "$sold and plays on in the amateur leagues"
+                    } else {
+                        from.dataNote = "Made-up club. $sold"
+                        if (PastTeams.small(w, seller)) seller.closedSeason = w.season
+                    }
                 }
                 go.moved[from.id] = team.id
             }
@@ -279,6 +300,7 @@ object Expansion {
             }
         }
         team.country = x.country
+        w.orgMoves.add(OrgMove(w.season, w.day, o.id, team.id, t.id, false, l?.id ?: -1, x.country, x.way.ordinal, x.club?.id ?: -1, amount = x.cost))
         return team
     }
 
@@ -299,11 +321,13 @@ object Expansion {
         // A second team in a game they play: where the others are.
         val sisters = if (into != null) emptyList() else Abroad.teams(w, o, t.id).filter { it.id != team.id }.map { GameData.countryInText(Amateur.home(w, it)) }.distinct()
         val how = when (x.way) {
-            Way.CLUB -> "${team.name} take over ${whose(x.club!!.name)} place in ${l!!.name} for ${formatMoney(x.cost)}: the players and the staff stay, ${if (x.club.real) "${x.club.name} go on in the amateur leagues" else "the old club closes"}."
+            Way.CLUB -> "${team.name} take over ${whose(x.club!!.name)} place in ${l!!.name} for ${formatMoney(x.cost)}: the players and the staff stay, ${if (Exits.gone(w, x.club)) "${w.orgs[x.club.orgId].name} leave the game" else if (x.club.real) "${x.club.name} go on in the amateur leagues" else "the old club closes"}."
             Way.PLACE -> "${l!!.name} grows to ${l.teamIds.size} clubs and ${team.name} get the new place for ${formatMoney(x.cost)}. The first players come from free agents and transfers."
             Way.AMATEUR -> "${team.name} start from the bottom, with unsigned players in the amateur league of ${GameData.countryInText(x.country)}. The Amateur Championship is the way up."
         }
+        val gaveUp = Exits.gaveUp(w, o)
         val why = when {
+            gaveUp != null && gaveUp.want == t.id -> "They gave up their ${Catalogue.get(gaveUp.titleId).short} team for it."
             into != null -> "Two seasons in the amateur leagues were not enough to win a place."
             back && last != null -> "They last played the game ${if (sisters.isEmpty()) "" else "there "}in $last."
             teams(w, o).any { tm -> tm.id != team.id && tm.trophies.any { it.season == w.season - 1 } } -> "A title last season gave them the means."

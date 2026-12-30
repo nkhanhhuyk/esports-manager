@@ -62,7 +62,7 @@ object Divisions {
 
     fun reserve(w:World,t:Team) = maxOf(50000.0, Economy.divisionValue(w,t)*.65)
     private fun sale(w:World,o:Org):Team? {
-        if (o.id==w.userOrg || o.ownerOrg>=0 || o.closedSeason>0) return null
+        if (o.id==w.userOrg || o.ownerOrg>=0 || o.closedSeason>0 || Exits.leaves(w,o)) return null
         val clubs=o.teams.map { w.teams[it] }.filter { senior(it) }
         val weakest=clubs.minByOrNull { it.elo } ?: return null
         val weak=clubs.size>1 && weakest.elo<1380 && weakest.history.takeLast(2).count { it.l>it.w }==2

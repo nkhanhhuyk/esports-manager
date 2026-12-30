@@ -131,6 +131,29 @@ The owner's screenshots: MrLance came up from Beijing JDG's academy on 4 July 20
 kept somebody only within three points of the regular's ability. `CallUpStarsTest` (four tests) has this case: Jaehyuk covers for Siwoo at Dplus KIA, 9.2 points behind, with the same numbers; they stay
 and start. Somebody with an average rating goes back, two good games are not enough, and at your own club a star stays when you say nothing.
 
+## Organisations that give teams up (RQ35)
+
+The owner: "the computer can also start their own teams or expand on their own … orgs can also pull out their teams from certain games and keep their teams for other games". Starting teams, other games and
+second countries existed since the morning (RQ5, RQ32: 9 to 16 a winter and 1 to 4 more); giving a team up was new.
+
+* What teams of organisations with at least two professional teams earn and cost was measured first: the median brings in 77 to 94 % more than it costs; 14 of 243 (December 2028) and 20 of 287
+  (December 2031) cost more than they bring in. So money alone would hardly ever be a reason, and it is one of seventeen.
+* A career of December 2031 played over New Year (30 days): 113 organisations with two or more professional teams, 104 teams with some reason, 34 with enough, ten given up. G2 Esports sold their Wild
+  Rift place to Virtus.pro, RSG their Mobile Legends place to Alliance, GAM their Wild Rift place to Orange Esports, JC their League of Legends place to Trace Esports, Galions and EDward Gaming their
+  Valorant places to GenOne and Team Tidebound; four places had no buyer. Results were the first reason in 29 of 38 cases, so the reasons were weighted anew: in three draws of the same winter there are now 9 to 11
+  leavers with five to seven kinds of first reason each.
+* The review in November takes 0.2 to 0.6 seconds in a career of six years, in parts of at most 54 ms, so no frame waits for it.
+* Two odd entries on rosters found by the check were older faults (a player who had stopped and one who had changed games were called up again by an amateur club); both ways are closed.
+
+## A farewell match (RQ18)
+
+* The first version worked out who had played with whom for every retired player of the world: 1.2 seconds on 1 January. Now only for those with enough games and years: 0.17 seconds.
+* A side of people who stopped years ago cannot win against today's team: 35 % in League of Legends, 0 % in the shooters on the full engine, because aim fades first. Lifting the whole side by one factor
+  did not help there. Now each of them plays that evening nearly as in their best years, in every part of the game, and the rest is evened out: 51 to 55 % in the quick model, 50 and 66 % of twelve series on the
+  full engine for Counter-Strike and League of Legends.
+* An evening earned between $328K and $956K at first. Now a dearer ticket keeps more people away and big crowds are harder to reach: between $155K and $259K for Vitality, G2 and Sentinels in the trial
+  career.
+
 ## A cup of one's own (RQ17)
 
 `OwnCupsTest` (three tests) and `OwnCupPageTest` (one, from the plan to the accounts, with pictures) pass. Four cups were then held for four years by the staff alone:

@@ -1,6 +1,7 @@
 package dev.uem.em.mgmt
 
 import dev.uem.em.comp.Season
+import dev.uem.em.core.Rng
 import dev.uem.em.core.counted
 import dev.uem.em.core.whose
 import dev.uem.em.data.GameData
@@ -183,6 +184,22 @@ object PastPlaces {
             for (sid in a.staffIds) w.staff.getOrNull(sid)?.orgId = to.orgId
         }
         from.active = false
+    }
+
+    /**
+     * A team of the past, at home where the league is, takes over what an organisation gives up ([Exits]): the place, the players and the staff, who stay
+     * together under its name. The league helps with the first months. Null when nobody waits there.
+     */
+    internal fun inherit(w: World, l: League, from: Team, rng: Rng): Team? {
+        val (to, e) = PastTeams.waiting(w, l.titleId).filter { (t, e) -> t.orgId != from.orgId && fits(l, e.country) }.take(6).let { if (it.isEmpty()) return null else rng.pick(it) }
+        val buyer = w.orgs[to.orgId]
+        giveOver(w, l, from, to)
+        buyer.balance = maxOf(buyer.balance, 0.0)
+        Economy.ledger(w, buyer, "expansion", maxOf(150_000.0, Economy.payroll(w, to) * .8), "Backing for ${to.name}")
+        buyer.closedSeason = 0; buyer.distress = 0
+        to.country = e.country
+        to.dataNote = "${PastTeams.note(e)}. It took over ${whose(from.name)} place in ${l.name}, with players and staff, before the ${w.season} season"
+        return to
     }
 
     /** One sale to a team of the past: the club ([giveOver]) and the organisation's means. */

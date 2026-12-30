@@ -1942,6 +1942,8 @@ object Progress {
         val order = ArrayList<Int>()
         for (i in c.stages.indices.reversed()) for (t in c.stages[i].placements) if (t !in order) order.add(t)
         for (t in c.teamIds) if (t !in order) order.add(t)
+        // A farewell match has a result, but no champion: no title, no award, no prize money (mgmt.Farewells).
+        if (dev.uem.em.mgmt.Farewells.isMatch(c)) { c.status = 2; dev.uem.em.mgmt.Farewells.onFinished(w, c); c.packStats(); return }
         c.placements = order
         c.status = 2
         dev.uem.em.mgmt.Expectations.review(w,c)

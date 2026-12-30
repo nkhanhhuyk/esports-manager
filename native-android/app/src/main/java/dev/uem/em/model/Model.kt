@@ -243,6 +243,10 @@ class World(
     val drafts: MutableList<dev.uem.em.mgmt.LeagueDraft> = ArrayList(),
     /** Cups organisations hold themselves, yours above all (see [dev.uem.em.mgmt.OwnCups]). */
     val ownCups: MutableList<dev.uem.em.mgmt.OwnCup> = ArrayList(),
+    /** Organisations that went into a game or left one, the oldest first (see [dev.uem.em.mgmt.Exits]). */
+    val orgMoves: MutableList<dev.uem.em.mgmt.OrgMove> = ArrayList(),
+    /** Farewell matches for players who stopped (mgmt.Farewells): planned, played and called off. */
+    val farewells: MutableList<dev.uem.em.mgmt.Farewell> = ArrayList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }

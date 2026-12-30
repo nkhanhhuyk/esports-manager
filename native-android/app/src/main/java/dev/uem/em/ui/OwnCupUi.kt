@@ -160,14 +160,15 @@ private fun Money(w: World, c: OwnCup, page: CupPage?) {
     Card(if (set) "The money so far" else "What to expect") {
         val lines = if (set) c.book else page?.sums?.lines
         if (lines == null) { Muted("Working it out…"); return@Card }
-        Lines(lines)
+        AccountLines(lines)
         if (!set) page?.let { Note("About ${"%,d".format((it.sums.visitors / 50).roundToInt() * 50)} visitors in ${OwnCups.days(c)} days, with ${if (OwnCups.places(c) > 0) "clubs the staff would ask" else "these clubs"}.") }
         KV("Your balance", formatMoney(w.orgs[c.orgId].balance))
     }
 }
 
+/** What an event cost and brought in, line by line, and what is left. */
 @Composable
-private fun Lines(lines: List<CupLine>) {
+internal fun AccountLines(lines: List<CupLine>) {
     for (x in lines) KV(x.what, signed(x.sum), if (x.sum < 0) Ui.text else Ui.win)
     val sum = lines.sumOf { it.sum }
     KV("Result", signed(sum), if (sum < 0) Ui.loss else Ui.win)
@@ -289,7 +290,7 @@ private fun Years(vm: GameVm, w: World, c: OwnCup) {
                     Pill(if (on) "Close" else "Accounts") { open = if (on) -1 else y.compId }
                 }
                 if (on) {
-                    Lines(y.lines)
+                    AccountLines(y.lines)
                     if (y.won > 0) Note("${formatMoney(y.won)} of the prize money came back with your own team.")
                     KV("New supporters", "%,d".format(y.fans.roundToInt()))
                     Row { Facts("They played: "); TeamNames(w, y.clubs) }

@@ -26,7 +26,7 @@ preset. For the Original and Arena editions; version 3 stays with Codex.
 | RQ15 The clubs' meeting (9) | P2 | Claude Code | planned | |
 | RQ16 Expansion draft (10) | P2 | Claude Code | done | `mgmt/ExpansionDraft.kt`, `ui/ExpansionDraftUi.kt`, `Leagues.grow`; `ExpansionDraftTest`, `ExpansionDraftPageTest` |
 | RQ17 A cup of your own (11) | P2 | Claude Code | done | `mgmt/OwnCups.kt`, `ui/OwnCupUi.kt`; `OwnCupsTest`, `OwnCupPageTest` |
-| RQ18 Farewell match (12) | P2 | Claude Code | planned | |
+| RQ18 Farewell match (12) | P2 | Claude Code | done | `mgmt/Farewells.kt`, `ui/FarewellUi.kt`; `FarewellsTest`, `ui.FarewellPageTest` |
 | RQ19 This season's shirt (13) | P2 | Claude Code | planned | |
 | RQ20 Widget for the home screen (15) | P2 | Claude Code | done | `widget/CareerWidget.kt`, `widget/WidgetFacts.kt`; `WidgetTest` |
 | RQ21 Written commentary in a tab of the match page (16; read aloud later) | P2 | Claude Code | done | `sim/MatchStory.kt`, `ui/CommentaryUi.kt`; `MatchStoryTest`, `CommentaryPageTest` |
@@ -58,7 +58,7 @@ The owner's fourth message of 30 Dec 2026 (three screenshots: a support won the 
 | Task | Priority | Agent | Status | Evidence |
 | --- | --- | --- | --- | --- |
 | RQ34 Somebody from the academy who plays well stays with the first team | P1 | Claude Code | done | `Lineups.merit`, `Academies.keepsCallUp`; `CallUpStarsTest` |
-| RQ35 Organisations run by the computer also leave games, each for its own reason, and keep the others | P1 | Claude Code | in progress | |
+| RQ35 Organisations run by the computer also leave games, each for its own reason, and keep the others | P1 | Claude Code | done | `mgmt/Exits.kt`, `ui/OrgMovesUi.kt`; `ExitsTest`, `ui.OrgMovesPageTest` |
 
 Not chosen from that list: fantasy league (3), try it out (5), two managers on one phone (6), share it (14).
 

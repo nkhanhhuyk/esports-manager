@@ -129,17 +129,19 @@ private fun Ways(vm: GameVm, w: World, o: Org, key: String, offers: List<Expansi
     var way by rememberSaveable(key) { mutableIntStateOf(0) }
     Tabs(ways.map { when (it) { Expansion.Way.CLUB -> "Take over a club"; Expansion.Way.PLACE -> "New place"; Expansion.Way.AMATEUR -> "From the bottom" } }, way.coerceIn(ways.indices)) { way = it }
     val pick = ways[way.coerceIn(ways.indices)]
-    val list = offers.filter { it.way == pick }.sortedByDescending { it.cost }
+    // (Teams their organisations give up first: they have to go before New Year.)
+    fun given(x: Expansion.Offer) = x.club != null && dev.uem.em.mgmt.Exits.leaving(w, x.club.id)
+    val list = offers.filter { it.way == pick }.sortedWith(compareByDescending<Expansion.Offer> { given(it) }.thenByDescending { it.cost })
     var index by rememberSaveable(key, pick) { mutableIntStateOf(0) }
     val x = list.getOrElse(index) { list.first() }
     when (pick) {
         Expansion.Way.CLUB -> {
-            SearchSelect("Club", list.map { "${it.club!!.name} · ${it.league!!.short}" }, list.indexOf(x)) { index = it }
+            SearchSelect("Club", list.map { "${it.club!!.name} · ${it.league!!.short}" + if (given(it)) " · given up" else "" }, list.indexOf(x)) { index = it }
             TeamLink(w, x.club!!.id)
             LeagueLink(w, x.league!!)
             x.club.history.lastOrNull()?.takeIf { it.position > 0 }?.let { KV("Last season", "${dev.uem.em.core.ordinal(it.position)}, ${it.w}–${it.l}") }
             KV("Players' wages a year", formatMoney(x.wages))
-            Instructions("You get its league place, players, staff and second team, and the team takes your name. ${if (x.club.real) "${x.club.name} play on in the amateur leagues." else "The old club closes."}")
+            Instructions("You get its league place, players, staff and second team, and the team takes your name. ${if (given(x)) "${w.orgs[x.club.orgId].name} leave the game." else if (x.club.real) "${x.club.name} play on in the amateur leagues." else "The old club closes."}")
         }
         Expansion.Way.PLACE -> {
             Select("League", list.map { it.league!!.name }, list.indexOf(x)) { index = it }

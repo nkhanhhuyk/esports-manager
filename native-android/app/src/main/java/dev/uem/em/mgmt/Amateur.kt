@@ -1127,7 +1127,7 @@ object Amateur {
             val p = materialize(w, pool, i, ctx) ?: continue
             // The team holds the roster from now on (registrations, not contracts).
             pool.club[i] = -1
-            if (p.retired || p.teamId >= 0 || p.id in elsewhere || team.roster.size >= t.teamSize + 1) continue
+            if (p.retired || p.teamId >= 0 || p.titleId != s.titleId || p.id in elsewhere || team.roster.size >= t.teamSize + 1) continue
             team.roster.add(p.id)
             p.career.add(CareerEntry(w.season, w.day, team.id, Circuits.COUNTRY))
         }
@@ -1233,14 +1233,14 @@ object Amateur {
     /** Everyone registered with a development club that is a full team (community, amateur, university, Game Changers). */
     private fun registered(w: World): Set<Int> = w.teams.filter { it.active && it.kind.isNotEmpty() && it.nationalOf.isEmpty() }.flatMapTo(HashSet()) { it.roster }
 
-    /** Full players who signed for a club, joined another development club or retired leave their amateur club's roster, and clubs left without a line-up find others. */
+    /** Full players who signed for a club, joined another development club, play another game now or retired leave their amateur club's roster, and clubs left without a line-up find others. */
     private fun sync(w: World) {
         val elsewhere = registered(w)
         for (pool in w.prospects) for (i in 0 until pool.size) {
             val pid = pool.pid[i]
             if (pid < 0 || pool.club[i] < 0) continue
             val p = w.players[pid]
-            if (p.retired || p.teamId >= 0 || pid in elsewhere) {
+            if (p.retired || p.teamId >= 0 || p.titleId != pool.titleId || pid in elsewhere) {
                 val s = w.amScenes[pool.scene[i]]
                 s.clubs.getOrNull(pool.club[i])?.let { c -> c.roster = c.roster.filter { it != i }.toIntArray() }
                 pool.club[i] = -1
@@ -1548,6 +1548,8 @@ object Amateur {
             Season.moveTeam(w, team, league)
             // The league's founding backing: enough for a first season of contracts.
             Economy.ledger(w, w.orgs[team.orgId], "expansion", t.baseSalary * t.teamSize * 2.0, "Founding backing: ${team.name} (${league.name})")
+            // (Somebody who retired or agreed with another club at New Year is not signed.)
+            team.roster.removeAll { w.players[it].let { p -> p.retired || p.titleId != team.titleId || (p.teamId < 0 && p.preContractTeam >= 0 && p.preContractTeam != team.id) } }
             for (pid in team.roster) { val p = w.players[pid]; if (p.teamId < 0 && !p.retired) { p.teamId = team.id; p.amateur = false; p.contractEnd = w.season + 1; p.salary = Economy.expectedSalary(p, region = team.region) * 0.35; Contracts.record(w, p, "signed (league turned professional)"); p.career.add(CareerEntry(w.season, w.day, team.id, "signed (league turned professional)")) } }
             team.lineup = Lineups.auto(w, team)
             if (w.isUserTeam(team.id)) AmateurJobs.wentUp(w, team, league, t.baseSalary * t.teamSize * 2.0)

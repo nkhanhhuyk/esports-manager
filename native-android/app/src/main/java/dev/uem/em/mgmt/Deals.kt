@@ -141,7 +141,7 @@ object Deals {
             p.preContractTeam >= 0 || !salary.isFinite() || salary <= 0)
             return Market.Reply(false, "This pre-contract is unavailable.")
         if (p.teamId < 0) return Market.Reply(false, "${p.handle} is a free agent: offer a contract instead.")
-        if (!mayAgree(w, p)) return Market.Reply(false, "Pre-contracts are possible from September with players whose contract ends this season.")
+        if (!mayAgree(w, p)) return Market.Reply(false, "Pre-contracts are possible from September with players whose contract ends this season or whose team is given up.")
         full(w, team)?.let { return Market.Reply(false, it) }
         val ask = Market.asking(w, team, p) * 1.05
         if (Clauses.ratio(w, p, team, salary, years, ask, terms) < 1.0) return Market.Reply(false, "${p.handle} wants about ${formatMoney(ask)} to commit now.")
@@ -150,8 +150,12 @@ object Deals {
         return Market.Reply(true, "${p.handle} agrees to join ${team.name} on 1 January, until the end of ${w.season + years}.")
     }
 
-    /** Whether a player under contract may agree terms with another club now: from 1 September of the contract's last year. */
-    fun mayAgree(w: World, p: Player): Boolean = p.teamId >= 0 && p.preContractTeam < 0 && p.contractEnd == w.season && w.day >= Dates.day(w.season, 9, 1)
+    /**
+     * Whether a player under contract may agree terms with another club now: from 1 September of the contract's last year, and at once when the team is
+     * given up at the end of the year ([Exits]).
+     */
+    fun mayAgree(w: World, p: Player): Boolean = p.teamId >= 0 && p.preContractTeam < 0 && p.contractEnd >= w.season && w.day >= Dates.day(w.season, 9, 1) &&
+        (p.contractEnd == w.season || Exits.leaving(w, p.teamId))
 
     internal fun agree(p: Player, team: Team, salary: Double, years: Int, terms: Clauses.Terms) {
         p.preContractTeam = team.id
@@ -183,6 +187,7 @@ object Deals {
      * contract signed before a new cap, and a club over a new import limit has its season of grace (until 30 Dec 2026 a cap decided for the new season undid it).
      */
     internal fun limits(w: World, team: Team, p: Player, salary: Double, season: Int): String? {
+        if (Exits.leaving(w, team.id)) return "${team.name} are given up at the end of the year."
         if (team.leagueId < 0 || team.nationalOf.isNotEmpty() || team.kind.isNotEmpty()) return null
         val others = squadOf(w, team, season).filter { it.id != p.id }
         val now = SalaryCap.rules(w, team.leagueId, season) ?: SalaryCap.current(w, team)
@@ -206,7 +211,7 @@ object Deals {
             // Rollover has advanced the season and returned loans. Respect contracts signed since September.
             val why = when {
                 p.retired || p.loanFrom >= 0 || !team.active || p.titleId != team.titleId -> "Player or team unavailable."
-                p.teamId >= 0 && p.contractEnd >= w.season -> "They are still under contract."
+                p.teamId >= 0 && p.contractEnd >= w.season && !Exits.leaving(w, p.teamId) -> "They are still under contract."
                 p.teamId == team.id || p.id in team.roster -> "They have already joined."
                 else -> limits(w, team, p, p.preContractSalary, w.season)
             }

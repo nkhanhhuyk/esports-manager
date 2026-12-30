@@ -36,8 +36,8 @@ import dev.uem.em.model.Team
 import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
 
-/** The three parts of World → Transfers. */
-internal val MOVERS = listOf("Players", "Coaches", "Under pressure")
+/** The parts of World → Transfers. */
+internal val MOVERS = listOf("Players", "Coaches", "Under pressure", "Organisations")
 
 private val WHO = listOf("Head coaches", "All coaches", "General managers", "Everybody")
 private fun of(who: Int, role: String) = when (who) { 0 -> role == "head-coach"; 1 -> role in Staffing.COACHING; 2 -> role == "general-manager"; else -> true }

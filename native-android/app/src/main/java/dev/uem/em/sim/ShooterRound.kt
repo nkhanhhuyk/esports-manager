@@ -117,7 +117,7 @@ class ShooterRound(
         val util get() = utility[side][i]
         fun z(p: Phase) = ((pc.phase[p.ordinal] - 68.0) / 14.0 * skillOf(t.id)).toFloat().coerceIn(-3f, 3f)
         val aim = 0.5f + 0.08f * z(Phase.AIM)
-        val hsSkill = ((pc.p.attrs.getOrElse(74) { 60.0 } - 60.0) / 100.0).toFloat()
+        val hsSkill = ((pc.attr(74) - 60.0) / 100.0).toFloat()
         val move = 0.04f * z(Phase.MOVEMENT)
         val utilSkill = 1f + 0.1f * z(Phase.UTILITY)
         val entry = 0.05f * z(Phase.ENTRY)

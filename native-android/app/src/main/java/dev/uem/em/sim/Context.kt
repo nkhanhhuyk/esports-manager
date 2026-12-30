@@ -39,7 +39,24 @@ class PlayerCtx(val p: Player, val role: RoleDef, val charId: String?, val char:
     }
 
     fun ph(p: Phase) = phase[p.ordinal]
+
+    /** For one evening as good as this (mgmt.Farewells: somebody who has stopped comes back as they were); 0: as they are. */
+    var best = 0.0
+        private set
+    /** An attribute, for what the engines read beside the phases. */
+    fun attr(i: Int): Double = p.attrs.getOrElse(i) { 60.0 }.let { if (it < best * .9) best * .9 else it }
+    /**
+     * Everything rises to the level of [level]. What they lose with the years is not the same everywhere (aim goes first, the eye for the game last), so the
+     * phases move close to each other again; a trace of today's strengths stays.
+     */
+    fun revive(level: Double) {
+        best = level
+        val mean = phase.average().coerceAtLeast(1.0)
+        for (i in phase.indices) phase[i] = maxOf(phase[i], level * LIKE_NOW * mult * Math.pow(maxOf(1.0, phase[i]) / mean, 0.1))
+    }
 }
+/** A player's phases average this much of their ability in matches. */
+private const val LIKE_NOW = 1.0
 
 class TeamCtx(val team: Team, val idx: Int, val players: List<PlayerCtx>, val phase: DoubleArray, val overall: Double, val aggression: Double, val calls:Map<String,String> = emptyMap()) {
     fun ph(p: Phase) = phase[p.ordinal]
@@ -145,6 +162,7 @@ object TeamContexts {
             val fit = chars?.get(pid)?.let { t.charIndex[it] }?.let { c -> if (lanes == null || dev.uem.em.titles.LaneFit.called(t, calls, role, c)) 1.0 else lanes.of(c, role) } ?: 1.0
             player(w, t, pid, role, chars?.get(pid), mapId, pressure, rng, fit)
         }
+        if (dev.uem.em.mgmt.Farewells.isSide(team)) for (pc in players) dev.uem.em.mgmt.Farewells.level(pc.p).let { if (it > pc.p.ca) pc.revive(it) }
         // The staff: head coach, preparation (analysts, assistant, draft coach), positional coaches (see Staffing).
         // It works through every player (the engines play from the players' ratings), centred on a typical
         // staff so the overall level, and the kill and death calibration, stay where they were.

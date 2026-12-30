@@ -144,6 +144,8 @@ object Supporters {
     // ------------------------------------------------------------------ registration
 
     fun register(w: World, c: Competition) {
+        // (Nobody is registered for a farewell match: players who have stopped take part.)
+        if (Farewells.isMatch(c)) return
         val t = Catalogue.get(c.titleId)
         for (tid in c.teamIds) {
             val team = w.teams[tid]
