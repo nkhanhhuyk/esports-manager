@@ -1,4 +1,11 @@
 # Testing V3 independently
+## Painted 3D stage · 30 December 2026
+
+The Kotlin host change was included in a JDK 21 and SDK 36 run of StudioHostTest, StudioTest, MotionTest and VisorTest. All 15 passed with zero skips. The JS was being refined during this run. Compared all eight freshly exported recordings against the previous files byte for byte. All eight matched. Reran StudioHostTest against the final 66ab5959 asset tree. Both tests passed and the tested directory matched the checkout. These tests do not render WebGL on a device.
+
+Godot 4.7.2 verified all ten 49-sample clips. Offline Chromium with software WebGL ran studio-check.py against the final self-contained file with the startup and capture timeouts extended for the shared host. The test checked the decoded sheet and the use of the plaster texture in both player lenses, 6,090 label layouts, 55,380 actor observations, 230 bomb meters, 47,440 camera probes, 2,544 synthetic rig cases and 16,470 motion positions. It passed playback, bounds and controls and captured 33 frames. The earlier preflight was stopped to include the last roof changes. The 12-pair comparison was checked for image decoding, navigation and sizing at 400 × 920, 920 × 400, 860 × 946 and 946 × 860 CSS pixels.
+
+The [gallery](PREVIEW.md) uses frames from the five-second offline capture. The 704 × 396 MP4 decoded successfully with 120 frames. The 24 fps is the encoded playback rate. It gives no measure of sustained phone performance. WebView memory, GPU frame time, heat and touch on a physical device remain unverified. The complete test suite was not run. No APK was built.
 
 ## Character motion · 30 December 2026
 

@@ -1,4 +1,15 @@
 # V3 · Watch week
+## Painted 3D review · 30 December 2026
+
+Choose **3D** inside a compatible V3 match or open the new standalone viewer offline in a WebGL browser. Previously downloaded HTML files include their own renderer and never update. **Moments** in the HTML review jumps straight to these players and actions. Switch to **Fit map** to inspect tower placement and the roof cutaways. Camera controls do not change recorded inputs or outcomes.
+
+| Sundertide | Breachwire |
+| --- | --- |
+| ![Willow's arc attack](screens/paint-seal-overview.webp) | ![Flint returning fire over the rifle](screens/paint-sight-overview.webp) |
+| ![A wave beside the winged sentinel](screens/paint-wave-overview.webp) | ![Gaze in the harbour street](screens/paint-roof-overview.webp) |
+| ![Armour and cloth at the river](screens/paint-melee-overview.webp) | ![The reload in first person](screens/paint-reload-overview.webp) |
+
+The pictures above are WebGL captures using the Kotlin recordings. The sheets in earlier sections show previous passes. See [asset sources](ASSET_MANIFEST.md), [rendering](STUDIO.md) and [verification](TESTING.md).
 
 ## Motion review · 30 December 2026
 

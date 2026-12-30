@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Painted viewer review · 30 December 2026
+
+V3 only at 66ab5959. Both 3D replays now use original painted environments and revised silhouettes, equipment and effects. Open the new offline viewer and select Moments, or enter 3D on Android. See docs/V3/PREVIEW.md for the actual frames. Passed 15 targeted JVM tests and a final 2/2 StudioHostTest rerun, eight identical recording exports, Godot clip check and Chromium offline controls on four viewport sizes. No APK or device benchmark. Costumes still share body meshes and names can crowd at full map. Next review the hero and Operative close-ups and profile WebView on hardware before adding higher-density art.
+
 ## Costumes, optics and spell trails · 30 December 2026
 
 V3 3D. Added flowing capes and hair, new armour and harnesses, an inset optic and rifle finishes, split health bars, an arc seal and branched lightning. The port cutaways now match the street palette. Retained the old terrain resolution caps. Node checked 2,544 synthetic model combinations and 16,470 motion positions. Reviewed both lineups plus follow, first-person and chase frames. The first browser preflight was restarted to include the final roof and foliage work. Android host and full replay checks are pending. Original and Arena unchanged.

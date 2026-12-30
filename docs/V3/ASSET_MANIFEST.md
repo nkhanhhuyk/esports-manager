@@ -48,7 +48,7 @@ Diorama.kt projects coloured blocks at eight headings for the Match book, overhe
 
 Reviewed the owner's fourteen screenshots, the [League of Legends play guide](https://www.leagueoflegends.com/en-us/how-to-play/) and its jungle footage, [Mobile Legends store images](https://apps.apple.com/sg/app/mobile-legends-bang-bang/id1160056295), the [VALORANT arsenal](https://playvalorant.com/en-us/arsenal/) and [an ability demonstration](https://playvalorant.com/en-us/agents/sova/). The owner's gameplay stills were the most useful reference for Mobile Legends. The store also featured event promotions. General references included light against foliage, readable silhouettes, restrained weapon finishes and strong ability highlights.
 
-Only original geometry recipes, procedural surface marks and effects are included. The existing Three.js distribution and licence are unchanged. External art, footage, overlays, audio, character identities and gun assets are excluded.
+This pass originally used code-built geometry, surface marks and effects. The 30 December revision below adds original painted materials. The existing Three.js distribution and licence are unchanged. External art, footage, overlays, audio, character identities and gun assets are excluded.
 
 ## Cloth and equipment · 29 December 2026
 
