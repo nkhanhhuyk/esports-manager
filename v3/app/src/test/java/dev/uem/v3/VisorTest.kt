@@ -21,19 +21,23 @@ class VisorTest {
         val w=Universe(Geography { context.assets.open(it).bufferedReader().use { it.readText() } },"rally",2027)
         val d=District.CINNABAR
         val m=Engine.play(w,Fixture(Sport.WIRE,2027,1,12,13,d.name),Orders(),Orders(Plan.CONTROL),true)
-        val scene=m.scenes.first { it.index==5 }
+        // Shot placement can change the winning round and its timing. Locate the
+        // same recorded Cinnabar retake as the 3D studio via its terminal events.
+        val scene=m.scenes.filter { it.casts.any { e->e.type==Effect.DISARM } }.maxBy { it.casts.size }
+        val planted=scene.casts.single { it.type==Effect.PLANT }.tick
+        val defused=scene.casts.single { it.type==Effect.DISARM }.tick
         val field=ArtBook(context.resources,Sport.WIRE,true,d)
         val pov=Visor(field,m.lineup(w))
         val tactical=PixelStage(field,false,m.lineup(w))
         val image=Bitmap.createBitmap(800,450,Bitmap.Config.ARGB_8888)
         val out=File("build/screens").apply { mkdirs() }
-        for ((tick,task,color) in listOf(Triple(63,BombStatus.PLANTING,0xffffd16b.toInt()),
-            Triple(91,BombStatus.DEFUSING,0xff80edbe.toInt()))) {
+        for ((tick,task,color) in listOf(Triple(planted-2,BombStatus.PLANTING,0xffffd16b.toInt()),
+            Triple(defused-3,BombStatus.DEFUSING,0xff80edbe.toInt()))) {
             val f=scene.frames[tick]
             val id=task.actor(f,-1)
             assertEquals(task,scene.bombStatus(f))
             assertEquals(.5f,scene.bombProgress(tick.toFloat(),id/6),.0001f)
-            assertEquals(if (tick==63) .625f else 3.5f/6,scene.bombProgress(tick+.5f,-1),.0001f)
+            assertEquals(if (task==BombStatus.PLANTING) .625f else 3.5f/6,scene.bombProgress(tick+.5f,-1),.0001f)
             val hidden=f.copy(field=f.field!!.copy(vision=listOf(0,0)))
             assertEquals(0f,scene.copy(frames=listOf(hidden)).bombProgress(0f,0),0f)
             for (first in listOf(true,false)) {
@@ -47,8 +51,10 @@ class VisorTest {
                 File(out,"$mode-${task.name}.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG,100,it) }
             }
         }
-        for (k in listOf(0,65,88,94)) assertEquals(0f,scene.bombProgress(k.toFloat(),-1),0f)
-        val interrupted=m.scenes.first { it.index==13 }
+        for (k in listOf(0,planted,defused-6,defused)) assertEquals(0f,scene.bombProgress(k.toFloat(),-1),0f)
+        val interrupted=m.scenes.first { s->
+            s.frames.zipWithNext().any { (a,b)->a.cut>0 && b.cut==0 }
+        }
         val k=interrupted.frames.indices.first { it>0 && interrupted.frames[it-1].cut>0 && interrupted.frames[it].cut==0 }
         assertEquals(interrupted.frames[k-1].cut/6f,interrupted.bombProgress(k-.5f,-1),.0001f)
         assertEquals(0f,interrupted.bombProgress(k.toFloat(),-1),0f)
