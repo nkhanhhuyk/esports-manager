@@ -72,6 +72,33 @@ function arcStroke(points,c,w,level){
   arcStroke([[x,y],[u,v],[u-sign*w*3,v+sign*w],[xx,yy+sign*w*5]],c,w*.313,false);
  }
 }
+// A tilted seal at the caster's hand and an ionised channel along the
+// logged strike. Neither is a target marker or an area-of-effect radius.
+function conduit(x,y,u,v,r,c,p,w,storm){
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ const d=Math.hypot(u-x,v-y),a=Math.atan2(v-y,u-x);
+ ctx.translate(x,y);ctx.rotate(a);
+ const light=ctx.createLinearGradient(0,0,d,0);
+ light.addColorStop(0,c+'77');light.addColorStop(.38,c+'24');light.addColorStop(1,c+'97');
+ for(const s of [-1,1]){
+  ctx.beginPath();ctx.moveTo(0,0);
+  const h=r*s*(.91-.47*p);
+  ctx.bezierCurveTo(.32*d,h,.56*d,-h,d,0);
+  ctx.bezierCurveTo(.56*d,-h*.51,.36*d,h*.61,0,0);
+  ctx.fillStyle=light;ctx.fill();
+ }
+ if(!storm){
+  ctx.scale(.51,1);ctx.rotate(p*2.66);
+  const size=r*(.48+.24*sin(p*PI));
+  shock(0,0,size,size,c,w*.55);
+  for(let j=0;j<6;j++){
+   ctx.rotate(PI/3);
+   shock(0,0,size*.764,size*.764,'#ddefff',w*.26,.15,.72);
+   shard(size,0,0,size*.312,w*.517,c);
+  }
+ }
+ ctx.restore();
+}
 // Each family has a different motion and silhouette. Screen radii here are
 // cosmetic strokes, not new hitboxes. AoE recipients are in the cast log.
 function castEffect(e,t,from,to){
@@ -87,6 +114,10 @@ function castEffect(e,t,from,to){
  if(kind==='SLASH'){
   const reach=r*(.92+.56*p),a=angle+1.35*(p-.5);
   ctx.save();ctx.translate(u,v);ctx.rotate(a);
+  for(let n=0;n<6;n++){
+   const rot=-1.11+n*.371;
+   streak(reach*.37*cos(rot),reach*.89*sin(rot),reach*1.137*cos(rot),reach*1.22*sin(rot),w*.398,c);
+  }
   ctx.beginPath();ctx.moveTo(0,-reach*1.32);
   ctx.bezierCurveTo(reach*1.48,-reach*.6,reach*1.14,reach*.96,-.32*reach,reach*1.31);
   ctx.quadraticCurveTo(reach*1.05,0,0,-reach*1.32);
@@ -129,14 +160,21 @@ function castEffect(e,t,from,to){
   }
  }else if(kind==='ARC'||kind==='STORM'){
   const startX=kind==='STORM'?u-r*.65:x,startY=kind==='STORM'?v-r*2.35:y;
+  conduit(startX,startY,u,v,r,c,p,w,kind==='STORM');
   const points=[[startX,startY]];
-  for(let n=1;n<8;n++){
-   const d=(rnd(n+i+Math.floor(dt*6)*31)-.5)*r*.9;
-   points.push([lerp(startX,u,n/8)+d,lerp(startY,v,n/8)+(n%2?-.24:.24)*r]);
+  const span=Math.hypot(u-startX,v-startY),dx=(v-startY)/max(1,span),dy=(startX-u)/max(1,span);
+  const steps=clip(Math.floor(span/18),5,21);
+  for(let n=1;n<steps;n++){
+   const f=n/steps,seed=n+i+Math.floor(dt*6)*31;
+   const d=(rnd(seed)-.5)*r*.56+r*.37*sin(f*6.28+p*7)*sin(f*PI);
+   points.push([lerp(startX,u,f)+dx*d,lerp(startY,v,f)+dy*d]);
   }
   points.push([u,v]);
   arcStroke(points,c,w,true);
-  spark(startX,startY,r*.52,c,.86);
+  spark(startX,startY,r*.73,c,.79);
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  shard(u,v,angle-.41,r*.856,w*.797,'#f2d8ff');
+  shard(u,v,angle+1.16,r*.668,w*.469,c);ctx.restore();
   spark(u,v,r*(.58+.238*sin(dt*11)),c,.94);
   pulse(u,v,r,c,p,i);
   if(kind==='STORM')shock(u,v,r*(1+burst),r*.72,c,w,p*4,p*4+5.1);

@@ -50,7 +50,7 @@ function plaster(){
 // Pavement, facing wall, coping, roof, service detail. The renderer only
 // decorates existing collision cells, leaving every firing lane unobstructed.
 const cities={
- 'Keelwater':['#817e72',0x5e7171,0x394c55,0x526970,0xc9904f,'port'],
+ 'Keelwater':['#968c79',0xc78460,0x4f3944,0x376879,0xf2be6d,'port'],
  'Cinnabar':['#b89871',0x8c5b44,0x713f36,0xa7593b,0xe3bc7e,'bazaar'],
  'Lantern Row':['#77796b',0x755548,0x273d3e,0x416159,0xd17a4a,'garden'],
  'Helix':['#858981',0x5b6372,0x384452,0x687788,0x82bec4,'works'],
@@ -87,8 +87,17 @@ function roofDetail(n,x,z,r,city,map){
    ball(0x77844d,-.126,.131,.176,.491,.621,.515);
   }
  }else if(style==='port'){
-  piece('slab',edge,0,.022,0,1.026,.063,.14);
-  if(r<.32){
+  // Overhead cutaway of the same waterfront blocks as the player lens.
+  const district=Math.floor(x/5)+29*Math.floor(z/5);
+  if(rnd(district+4)>.31){
+   const tiles=rnd(district+69)>.35?0xb95c45:0x466874;
+   for(const s of [-1,1]){
+    piece('slab',tiles,0,.129,.265*s,1.015,.124,.66,s*.281);
+    piece('slab',edge,0,.012,.556*s,1.029,.064,.076);
+   }
+   piece('rod',edge,0,.247,0,.103,1.024,.103,0,0,PI/2);
+   if(r>.89)piece('shale',0x578051,.165,.199,.367,.899,.565,.662,0,0,.293);
+  }else if(r<.32){
    for(let i=-1;i<=1;i++)piece('slab',accent,.221*i,.059,0,.13,.049,.632,0,-.42);
   }else if(r>.87){
    piece('cap',edge,0,.109,0,.486,.301,.49);
@@ -113,7 +122,7 @@ function shoreline(map){
  return keep;
 }
 function ground(map,f){
- const a=document.createElement('canvas'),size=min([22,42,64,80][quality],
+ const a=document.createElement('canvas'),size=min([20,34,44,54][quality],
   Math.floor(min(4096,gfx.capabilities.maxTextureSize)/max(W,H)));
  a.width=W*size;a.height=H*size;
  const g=a.getContext('2d');g.scale(size,size);
@@ -305,12 +314,23 @@ function landscape(f){
     piece('rock',0x28373c,x,-.53,z,1.78,1.9+r,1.66,.14,r,.1);
     piece('shale',0x39404a,x,.36,z,1.55,1.51+r*.48,1.59,.03,r,.1);
     piece('shale',0x667368,x-.12,.693,z,1.34,.896,1.15,r*.11,r,.14);
-    if(r>.44){
+    // Alternate dense fir stands and taller deciduous clusters.
+    if(r>.804){
+     piece('cap',0x4a3b31,x,1.312,z,.484,1.437,.429);
+     for(let i=0;i<5;i++){
+      const a=2.4*i+r*11,w=1.061-.082*i;
+      const dx=x+sin(a)*.439,dz=z+cos(a)*.432,y=1.25+i*.195;
+      piece('shale',0x154740,dx,y,dz,w*1.346,1.14,w*1.331,-.26,a,.24);
+      piece('rock',i%2?0x498548:0x74953c,dx-.122,y+.284,dz,w*1.274,.885,w*1.244,a,.188,.181);
+      if(px>21&&quality)for(let j=0;j<3;j++)piece('kite',j?0x3c7034:0x99b348,
+       dx+.307*sin(j*2),y+.366,dz+.342*cos(j*2),.34,.754,.257,-.288,j*2,.57);
+     }
+    }else if(r>.44){
      piece('cap',0x644533,x,.891,z,.27,.896,.31);
      for(let k=0;k<3;k++)piece('pine', [0x143434,0x25514a,0x36715b][k],x,.957+k*.396,z,1.72-k*.252,1.486,1.67-k*.288,.09,r*3,.061);
      if(quality>0&&px>26)for(let k=0;k<4;k++)piece('rock',k<2?0x354f36:0x506349,x+.441*sin(k*1.63),1.151+.29*k,z+.374*cos(k*1.63),.651,.794,.714,.31,r,.13);
      piece('pine',0x588451,x,2.231,z,.745,.714,.694);
-     if(r>.71)for(let i=-1;i<=1;i++){
+     if(r>.68)for(let i=-1;i<=1;i++){
       ball(0x385339,x+.31*i,1.48,z-.18,.937,.92,.996);
       ball(0x789249,x+.31*i,1.79,z-.14,.741,.57,.667);
      }

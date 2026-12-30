@@ -85,7 +85,7 @@ function headpiece(p,mark,detail=true){
  const mask=['scout','lynx','wraith','rigger','ghillie'].includes(f);
  const metal=tide?0x665540:0x293542;
  const shade=beast?0x693932:skin;
- const mane=beast?f==='wolf'?0x7d7291:0x5a3727:f==='medusa'?0xd5ead5:hair;
+ const mane=beast?f==='wolf'?0x7d7291:0x5a3727:f==='medusa'?0xc9f6ee:f==='falcon'?0x321739:f==='rigger'?0x4d183e:f==='warden'?0xe4e4d3:hair;
  piece('face',helm?ink:shade,0,0,.003,.243+(id%4)*.009,.319,.291);
  if(!helm){
   if(detail){
@@ -110,6 +110,15 @@ function headpiece(p,mark,detail=true){
    if(long||f==='courier'||f==='falcon'){
     piece('lock',mane,.112*sin(angle),-.064,-.127*cos(angle)-.038,.103,.352+.085*cos(k),.122,.533,-.231*k,.13*k);
    }
+  }
+  if(!hood&&!beast&&detail){
+   const cascade=f==='rigger'||f==='medusa'||f==='falcon'||f==='manta';
+   if(cascade)for(let j=-3;j<=3;j++){
+    const d=.068*j;
+    piece('sash',j%3?mane:f==='medusa'?0x5fbdc6:f==='falcon'?0x873870:0xa65b79,
+     d*.633,-.175,-.198-.028*cos(j),.135,.669+.131*cos(j*1.7),.179,-.55,-1.2*d,d*1.79);
+   }
+   for(let j=-2;j<=2;j++)piece('crest',mane,j*.049,.145,-.053,.095,.276-.034*abs(j),.186,-.854,j*.32,.416);
   }
   if(beast){
    piece('face',mane,0,-.077,.122,.156,.114,.17);
@@ -147,6 +156,16 @@ function headpiece(p,mark,detail=true){
     piece('plate',c,.164*s,-.027,-.023,.071,.156,.171,.083);
     band(ink,.169*s,-.061,-.043,.073,.026,.143);
    }
+  }
+  if(!tide){
+   const glass=f==='welder'?0xffb64b:f==='diver'?0x5cf4da:0x82dffa;
+   for(let side of [-1,1]){
+    piece('shroud',iron,.144*side,.012,-.025,.074,.138,.188);
+    piece('slab',glass,.076*side,-.009,.177,.117,.018,.016,0,.153*side,-.145*side,sun);
+    band(b,.137*side,.069,-.077,.039,.054,.091);
+   }
+   piece('shroud',ink,0,.023,-.173,.276,.154,.112);
+   band(glass,0,.033,-.228,.181,.016,.013);
   }
   if(tide){
    enamel(b,0,.099,.148,.075,.252,.041);
@@ -196,6 +215,7 @@ const barrels=[.32,.57,.82,1.09,.77];
 function gun(model,t,trim,close=false,removeMag=0){
  const len=barrels[model],pistol=model===0,marksman=model===3,pump=model===4;
  const shell=[0x465364,0x455563,0x3f4957,0x596066,0x645047][model],dark=0x171c26;
+ const inlay=[0xc5a777,0x58c5bd,0xe96f47,0xe4b062,0xb9bad3][model];
  const rear=pistol?-.064:-.136,fore=pistol?.25:len*.566;
  band(dark,0,.022,.053,.097,.101,pistol?.201:.286);
  band(shell,0,.068,(rear+fore)/2,pistol?.097:.134,.088,fore-rear);
@@ -223,6 +243,19 @@ function gun(model,t,trim,close=false,removeMag=0){
   const lens=marksman?-.099:-.037;
   piece('rod',0x286073,0,.192,lens-.003,.099,.009,.099,PI/2,0,0,jewel);
   if(close){
+   // Machined lens housing with concentric rings, glass, and reflection.
+   for(const d of [lens+.014,.122,marksman?.194:.141]){
+    piece('flute',d===.122?inlay:0x495067,0,.192,d,.153,.028,.153,PI/2,0,0,steel);
+   }
+   piece('rod',ink,0,.192,lens-.012,.138,.036,.138,PI/2);
+   piece('rod',inlay,0,.192,lens-.031,.116,.01,.116,PI/2,0,0,steel);
+   piece('rod',0x12233c,0,.192,lens-.039,.103,.013,.103,PI/2,0,0,jewel);
+   piece('rod',0x1485a6,0,.19,lens-.047,.086,.006,.086,PI/2,0,0,steel);
+   piece('rod',0x163760,0,.198,lens-.051,.071,.006,.069,PI/2,0,0,steel);
+   piece('brow',0x85edff,.017,.214,lens-.055,.047,.008,.006,0,0,-.36,sun);
+   piece('rod',dark,0,.265,.073,.057,.034,.057);
+   piece('rod',inlay,0,.276,.073,.06,.008,.06);
+   piece('rod',iron,0,.286,.073,.066,.015,.066);
    piece('halo',0x627586,0,.192,lens-.009,.112,.112,.112,PI/2,0,0,steel);
    band(0x72d4ce,0,.158,lens-.01,.039,.003,.009);
   }
@@ -237,10 +270,21 @@ function gun(model,t,trim,close=false,removeMag=0){
   band(0xffc464,0,.153,fore-.064,.012,.022,.006);
  }
  if(close){
+  if(!pistol){
+   for(const side of [-1,1]){
+    piece('shroud',0x33415c,side*.067,.065,.129,.037,.104,.318,.071,0,0,steel);
+    for(let j=0;j<3;j++){
+     piece('slab',j===2?0x82efff:inlay,side*.089,.067,.046+j*.031,.009,.064,.017,.516,0,0,sun);
+    }
+    piece('slab',0x9caab1,side*.072,.094,.214,.029,.014,.147,.047,0,0,steel);
+    band(inlay,side*.072,.053,fore-.026,.019,.011,.239);
+    band(iron,side*.048,.093,-.194,.031,.031,.146);
+   }
+  }
   for(let j=0;j<9;j++)band(0x353a47,0,.119,.136-j*.027,.085,.012,.012);
   for(const s of [-1,1]){
    band(dark,s*.067,.071,.079,.01,.044,.131);
-   band(trim,s*.073,.078,.041,.009,.014,.046);
+   band(inlay,s*.073,.078,.041,.009,.014,.046);
    for(let j=0;j<4;j++)band(dark,s*(pistol?.049:.067),.067,-.034-j*.017,.009,.056,.009,0,-.26);
    if(!pistol){
     band(trim,.059*s,.062,-.206,.008,.014,.139);
@@ -315,20 +359,9 @@ function regalia(p,mark,t,run,phase,detail){
  for(const s of [-1,1]){
   const roll=.28*s+swing;
   joint(.079*s,.514,-.128,-.35-run*.52+swing,.15*s,roll);
-  const h=robes?1.206:f==='lynx'?.788:.988;
+  const h=robes?.843:f==='lynx'?.612:.788;
   piece('pennon',c,0,-h*.51,-.078,.415,h,.126);
   piece('pennon',b,.145*s,-h*.47,-.13,.023,h*.739,.04);end();
-  if(f==='falcon'||f==='manta'||f==='fan'||f==='keep'){
-   const n=f==='keep'?2:f==='fan'?5:3;
-   for(let j=0;j<n;j++){
-    const angle=s*(.54+j*.329+.098*sin(.39*t));
-    joint(.146*s,.431,-.114,-.62,s*-.19,-angle);
-    const h=f==='keep'?.339:f==='falcon'?.645-.108*j:.787-.067*j;
-    piece('saber',j%2?b:c,0,h*.43,-.125,.175,h,.134,-.338,0,0,steel);
-    if(detail)piece('saber',b,.031*s,h*.468,-.183,.043,h*.856,.074,-.338);
-    end();
-   }
-  }
   if(f==='bear'||f==='wolf'||f==='crab'){
    for(let j=0;j<4;j++)piece('quill',f==='crab'?b:j%2?c:0x8d6956,
     s*(.169+j*.054),.504-.026*j,-.097,.149,.327,.201,-.23,-s*.41,-s*(.67+j*.364));
@@ -497,12 +530,130 @@ function layers(p,mark,detail,time,run,phase){
  }
 }
 
+// Dress the camera-facing back as carefully as the front. Each assembly
+// follows the moving spine, with a second clock for the hanging cloth.
+function mantle(p,time,run,phase,detail){
+ const {form:f,coat:c,trim:b}=p;
+ const wind=.075*sin(time*.42+p.id)+.166*run*sin(phase-.79);
+ if(tide){
+  const water=f==='manta'||f==='medusa',hunter=f==='lynx'||f==='ranger';
+  const crest=f==='falcon'||f==='fan',shell=f==='keep'||f==='crab';
+  if(water){
+   // A suspended crescent, seed pearls and a veil that streams out
+   // behind the shoulders. Its colour stays separate from team marks.
+   const sea=f==='manta'?0x4630a4:0x126578,foam=f==='manta'?0x70cafa:0x77f5d0;
+   joint(0,.649,-.241,-.21,0,wind);
+   for(const s of [-1,1]){
+    for(let j=0;j<3;j++){
+     const base=1.66-.64*j;
+     joint(.367*s*sin(base),.379*cos(base),-.052,-.41,s*.091,s*(1.66-base));
+     piece('crest',j===1?foam:b,0,.009,0,.077,.344,.11,0,0,0,jewel);
+     if(detail)piece('gem',sea,0,.029,-.039,.047,.201,.063);
+     end();
+    }
+    piece('gem',foam,s*.406,.033+.05*sin(phase+time*.5),.04,.106,.183,.112,0,time*.26,0,jewel);
+   }
+   end();
+   for(let j=-2;j<=2;j++){
+    const a=.47*j+wind,h=1.12-.093*abs(j);
+    joint(.026*j,.53,-.184,-.483-.352*run+.141*cos(time*.453+j),a*.29,a*.66);
+    piece('sash',j===0?b:j%2?sea:c,0,-h*.51,-.052,.327,h,.159);
+    if(detail)piece('sash',foam,0,-h*.526,-.106,.079,h*.873,.108);
+    end();
+   }
+  }else if(shell){
+   // Raised overlapping fossil shell with a crest along the spine.
+   for(let j=0;j<4;j++){
+    const h=.49-.121*j,w=.614-.056*j;
+    piece('kite',b,0,h,-.164,w,.416,.241,-.23,0,0,steel);
+    piece('kite',c,0,h+.043,-.192,w*.92,.389,.228,-.231);
+    if(detail)piece('gem',0x98edff,0,h+.098,-.32,.081,.138,.05,0,0,0,jewel);
+   }
+   for(const s of [-1,1]){
+    joint(.304*s,.548,-.036,-.321,.061,-.752*s);
+    piece('crest',b,0,.113,0,.21,.493,.292,0,0,0,steel);
+    piece('crest',c,0,.14,-.038,.168,.43,.303);
+    end();
+   }
+  }else if(crest){
+   for(const s of [-1,1])for(let j=0;j<4;j++){
+    const len=(f==='falcon'?.872:1.014)-j*.067;
+    joint(.138*s,.429,-.177,-.61-.42*run+wind,s*-.17,-s*(.51+.366*j+.09*sin(time*.43)));
+    piece('vane',j%2?c:b,0,len*.377,0,.187,len,.147,0,s>0?0:PI,0,steel);
+    if(detail)piece('saber',j%2?b:ivory,.03*s,len*.39,-.097,.041,len*.88,.046,-.197);
+    end();
+   }
+  }else if(hunter){
+   for(let j=0;j<3;j++){
+    joint(-.107,.519,-.179,-1.07-.321*run+.119*cos(time*.5+j),-.36,.249*j+.174+wind);
+    piece('sash',j===1?b:0xb52849,0,-.54,0,.18,1.161-.14*j,.073);end();
+   }
+  }else{
+   const fur=f==='wolf'||f==='bear';
+   for(let s of [-1,1]){
+    joint(.179*s,.46,-.105,-.508-.582*run+wind,s*.08,s*.331);
+    piece('sash',fur?0x542635:c,0,-.377,-.085,.446,1.022,.168);
+    if(detail)piece('sash',b,-.131*s,-.398,-.142,.045,.986,.161);
+    end();
+    for(let j=0;j<3;j++){
+     const mane=f==='wolf'?0xadb5d1:f==='bear'?0xe6ab6d:b;
+     piece('crest',j===0?ivory:mane,s*(.196+j*.076),.53-j*.036,-.136,.167,.447,.168,-1.08-j*.39,0,-s*.651);
+    }
+   }
+  }
+ }else{
+  const tech=f==='sapper'||f==='bulwark'||f==='diver'||f==='welder';
+  const cape=f==='scout'||f==='wraith'||f==='warden'||f==='marshal';
+  if(tech){
+   const stripe=f==='bulwark'?0xf4b955:f==='diver'?0x4df6df:b;
+   piece('shroud',ink,0,.493,-.088,.562,.249,.449);
+   for(const s of [-1,1]){
+    joint(.269*s,.447,-.038,.128,0,-s*.32);
+    piece('shroud',iron,0,0,0,.214,.25,.37);
+    piece('shroud',c,0,.031,0,.226,.214,.374);
+    piece('shroud',stripe,0,.071,0,.192,.044,.377);
+    end();
+    band(stripe,s*.102,.319,-.281,.038,.169,.026,0,.402*s);
+   }
+   band(c,0,.197,-.28,.297,.083,.046);
+   if(f==='sapper')for(let j=0;j<3;j++)piece('flute',j===1?iron:b,.188,.236+j*.102,-.261,.088,.202,.088,0,0,.94);
+  }else if(cape){
+   const lining={wraith:0xacebe0,warden:0xfdd386,marshal:0xe19057,scout:0x80dabc}[f];
+   const long=f==='warden'||f==='wraith';
+   joint(-.119,.531,-.18,-.173-.36*run+wind,.26,-.298);
+   piece('sash',lining,0,-.36,-.058,.466,long?1.208:.786,.137);
+   piece('sash',c,0,-.326,-.093,.415,long?1.154:.722,.136);
+   end();
+   piece('fold',ink,0,.523,-.009,.494,.197,.419,-.097,0,.207);
+   piece('fold',lining,0,.574,-.009,.496,.104,.414,-.091,0,.209);
+   for(let j=0;j<3;j++)band(lining,-.209,.49-j*.045,.105,.081,.023,.039,-.23,.311);
+   if(f==='marshal'){
+    piece('fold',0x803238,0,.557,.013,.361,.156,.404,-.044,0,-.244);
+    piece('sash',0xa73b3d,-.143,.422,.146,.143,.392,.158,-.013,0,-.249);
+   }
+  }else if(f==='ghillie'){
+   for(let j=-4;j<=4;j++){
+    const a=j*.293;
+    piece('sash',j%2?0x455638:0x83833a,.358*sin(a),.323,-.241*cos(a),.213,.48+.211*cos(j*4),.099,-.41,-a,a*.5);
+   }
+  }else{
+   const scarf=f==='courier'?0xff6237:f==='climber'?0xde4169:0x97bdff;
+   piece('fold',scarf,0,.532,0,.419,.196,.378,-.19,0,-.247);
+   for(const s of [-1,1]){
+    joint(.099*s,.508,-.153,-.628-.331*run+wind,.278*s,.325*s);
+    piece('sash',scarf,0,-.312,-.077,.152,s>0?.566:.918,.123);
+    end();
+   }
+  }
+ }
+}
+
 // One phase clock per athlete. The foot cycle is distance-driven, the
 // spine balances above the planted leg, and the arms can independently
 // interrupt their swing with a recorded play.
 function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,spawn,travel=0,reloadPhase=0,lean=0){
  const mark=team[i<6?0:1],{coat:c,trim:b,form:f,weapon:k}=p;
- const w=lerp(1,p.w,tide?.9:.7),h=lerp(1,p.h,.73);
+ const w=lerp(1,p.w,tide?.87:.66)*(tide?.914:.831),h=lerp(1,p.h,.773)*1.036;
  const heavy=p.w>1.1,detail=quality>0&&(groundView()||px*scale>=24||opts.mode==='lineup');
  const kind=action?.type,t=action?.phase??action?.release??0;
  const slash=kind==='SLASH',arrow=kind==='ARROW',dash=kind==='DASH';
@@ -548,14 +699,24 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
   const motion=floating?.33*run:run,progress=lerp(advance,short*.6,walk)*motion*strideLength/w;
   const footLift=lerp(up,low,walk)*motion;
   const heel=lerp(toe,flat,walk)*motion*forward;
-  const width=heavy?.192:ready?.166:.14;
+  const width=heavy?.175:ready?.153:.117;
   const spread=lerp(width,.1+.124*lateral*lateral,run);
-  const stance=tide?(ready?.163:tank?.135:.105):.175;
+  const stance=tide?(ready?.213:tank?.131:bow?.192:.107):.154+(p.id%3)*.023;
   const ankle=[s*spread-lateral*progress,.087+footLift+(floating?rise:0)+.042*abs(heel),
    progress*forward+s*stance*(1-run)+s*.108*channel];
   const pelvis=[s*.107+sway,hip,drive-s*.04*step];
   const knee=hinge(pelvis,ankle,[s*.24-.34*lateral*run,.04,1],.414,.405);
-  limb(pelvis,knee,ankle,heavy?.117:.105,tide?0x353141:0x383d49,tide?c:0x252b37,detail);
+  const trouser=tide?0x322535:({courier:0x334870,rigger:0x5a3854,warden:0x71554a,scout:0x205357,
+   ghillie:0x4b5c3b,wraith:0x555877,marshal:0x253651,sapper:0x64442a,climber:0x432854}[f]||0x2c3141);
+  limb(pelvis,knee,ankle,heavy?.109:.092,trouser,tide?c:0x222538,detail);
+  if(detail&&!tide){
+   const a=pelvis.map((q,j)=>lerp(q,knee[j],.52)),b=pelvis.map((q,j)=>lerp(q,knee[j],.624));
+   bone(ink,a,b,heavy?.24:.212);
+   if(s>0){
+    piece('shroud',0x202538,a[0]+.079,a[1]+.043,a[2]-.018,.117,.237,.169,.064);
+    band(c,a[0]+.136,a[1]+.083,a[2],.019,.063,.157);
+   }
+  }
   joint(...ankle,heel,.17*s-.386*lateral*run);
   piece('shoe',0x292430,0,-.003,.049,.15,.146,.293);
   if(detail){
@@ -575,12 +736,13 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
  joint(sway,hip,drive,pitchBody,waist,bank);
  piece('cuirass',c,0,.241,0,.456,.652,.331);
  layers(p,mark,detail,time,run,phase);
+ mantle(p,time,run,phase,detail);
  piece('flute',ink,0,.015,0,.389,.104,.325);
  band(tide?b:iron,0,.024,.153,.104,.072,.037);
  if(tide)regalia(p,mark,time,run,phase,detail);else webbing(p,mark,detail);
  piece('rod',ink,0,.561,.012,.169,.146,.162);
  joint(0,.723,.052,-pitchBody*.67+.54*channel+.12*cc+.014*cos(time*.41+p.id),
-  -.78*waist+.067*breath-.049*step,-.65*bank,1/w,1,1/w);
+  -.78*waist+.067*breath-.049*step,-.65*bank,.904/w,.943,.904/w);
  headpiece(p,mark,detail);end();
  // Weapon placement relative to the relaxed shoulder, including the
  // support hand on a rifle. Do not rotate the fired barrel with the gait.

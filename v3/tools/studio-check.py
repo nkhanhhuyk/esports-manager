@@ -42,6 +42,10 @@ with sync_playwright() as p:
         if out:
             page.screenshot(path=out/(name+'.png'), timeout=180000)
 
+    page.wait_for_function("paintReady", timeout=120000)
+    assert run("""return paintSheet.naturalWidth===1254 && paintSheet.naturalHeight===1254 &&
+        floor.material.map.image.width>=D.width && floor.material.map.image.height>=D.height &&
+        floor.material.map.colorSpace===T.SRGBColorSpace""")
     if run("return openAtPlant"):
         assert run("const f=D.frames[current];return D===replays[7] && f.bomb==='PLANTING' && taskBar(f,current,bombInfo(f)).fraction===.5")
         capture("start-plant")
@@ -93,6 +97,8 @@ with sync_playwright() as p:
                     eyes.isPerspectiveCamera && !hard(D.maps[0],eyes.position.x,eyes.position.z) &&
                     actorsAt[6] && actorsAt.every((a,i)=>!a||(D.frames[26].vision[0]&(1<<i))) &&
                     (opts.mode==='first'?!actorsAt[2]:actorsAt[2]&&shoulderDistance>0)""")
+                assert run("""return stucco && stucco.map.image.width===512 &&
+                    Object.values(land.list).some(m=>m.visible && m.material===stucco && m.count>0)""")
                 capture("wire-"+lens)
             run("by('vision').selectedIndex=2;update()")
             assert run("return following>=6 && by('focus').options[2].disabled && opts.vision===1")

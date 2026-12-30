@@ -486,13 +486,19 @@ function overview(f,t,names){
 // health line follows the text when a crowded fight pushes a label aside.
 function nameplate({info,x,y,w,h}){
  const {i,u,name}=info,mid=x+w/2;
- const len=min(w-3,34),left=mid-len/2,base=y+h-3;
+ const len=min(w-3,49),left=Math.round(mid-len/2),base=Math.round(y+h-3);
  ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
  ctx.font='750 '+clip(sw*.016,11.5,14)*opts.font+'px system-ui';
  ctx.lineWidth=3.4;ctx.strokeStyle='#0a1119';ctx.fillStyle='#fff8ed';
  ctx.strokeText(name,mid,y+h*.37,w-5);ctx.fillText(name,mid,y+h*.37,w-5);
- ctx.fillStyle='#101821';ctx.fillRect(left-1,base-1,len+2,4.5);
- ctx.fillStyle=css(team[i<6?0:1]);ctx.fillRect(left,base,len*u[2]/u[3],2.5);
+ ctx.fillStyle='#07101b';ctx.fillRect(left-1,base-1,len+2,5);
+ const life=len*clip(u[2]/u[3]);
+ ctx.fillStyle=css(team[i<6?0:1]);ctx.fillRect(left,base,life,3);
+ ctx.fillStyle='#ffffff75';ctx.fillRect(left,base,life,1);
+ if(len>=31){
+  ctx.fillStyle='#07101b80';
+  for(let n=1;n<4;n++)ctx.fillRect(left+Math.floor(len*n*.25),base,1,3);
+ }
  if(u[4]){ctx.fillStyle='#b3ecff';ctx.fillRect(left,base-1,len*min(1,u[4]/60),1.5)}
  ctx.restore();
 }

@@ -12,7 +12,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · V3 3D only. Added a bundled original painted material sheet, dressed the lanes and streets, rebuilt the watchtowers and minion armour and added cooler shading. Checked offline replay frames in Chromium and exercised rigs and motion in Node. Android host test and final visual checks pending. Next is costume and weapon work. No changes to rules, saves or the original editions.
+V3 · Reinforcements and team tactics · V3 3D. Added flowing capes and hair, new armour and harnesses, an inset optic and rifle finishes, split health bars, an arc seal and branched lightning. The port cutaways now match the street palette. Retained the old terrain resolution caps. Node checked 2,544 synthetic model combinations and 16,470 motion positions. Reviewed both lineups plus follow, first-person and chase frames. The first browser preflight was restarted to include the final roof and foliage work. Android host and full replay checks are pending. Original and Arena unchanged.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 
