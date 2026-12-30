@@ -308,7 +308,7 @@ private fun Studio(vm: GameVm, w: World, o: Org, s: Shirt, show: (Int) -> Unit) 
                 }
             } else Card("In the shops") { Note("${Roles.denyReason(w, "finance")} They choose the company, the price and how many are made on ${Dates.format(Shirts.latest(s.season))}. The design is yours.") }
             Card("Later") {
-                Note("Once it is out, the design stands for the season. If nothing is out by ${Dates.format(Shirts.latest(s.season))}, the staff bring out your draft.")
+                Note("When it is out, the design stands for the season. If nothing is out by ${Dates.format(Shirts.latest(s.season))}, the staff bring out your draft.")
                 Pill("The shirt of ${s.season - 1}") { show(s.season - 1) }
             }
             Gap(16)

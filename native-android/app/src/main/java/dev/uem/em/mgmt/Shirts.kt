@@ -121,7 +121,7 @@ object Shirts {
         Cloth("As the players wear it", "The shirt from the stage. Your most loyal supporters want it, others find it dear.", 42.0, 100.0),
     )
     /** The first batch, as a part of what the staff expect to sell in the season. */
-    val BATCHES = listOf(.4 to "Careful", .7 to "Rather few", 1.0 to "As expected", 1.4 to "Bold", 2.0 to "Very bold")
+    val BATCHES = listOf(.4 to "Careful", .7 to "A little less", 1.0 to "As expected", 1.4 to "Bold", 2.0 to "Very bold")
     /** What a company pays for its place, and what the place costs in sales. */
     private val PAYS = doubleArrayOf(2.5, 1.4, .8)
     private val LOSES = doubleArrayOf(.90, .96, .99)
