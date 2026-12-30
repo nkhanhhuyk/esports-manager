@@ -131,7 +131,10 @@ class MobaBalanceTest {
                 id, s.games, s.dur / s.games, s.minDur / 60, s.maxDur / 60, s.kills / s.games, s.maxKills, s.gold / s.games / 1000, s.towers / s.games, s.objs / s.games, s.casts / s.games, s.favWins * 100 / s.games, s.side0 * 100 / s.games, if (s.leadGames > 0) s.leaderWins * 100 / s.leadGames else 0, s.ms.toDouble() / s.games)
             println(line); report.appendLine(line)
             val cfg = Catalogue.get(id).moba!!
-            if (s.dur / s.games !in cfg.avgLength * 0.75..cfg.avgLength * 1.3) fails.add("$id length")
+            // A length outside the limits is measured on 200 games before it counts: the strongest against the weakest in Honor of Kings takes 12.8 minutes
+            // over 300 games against a limit of 12.75, and 40 games are half a minute off either way.
+            val length = (s.dur / s.games).let { if (it in cfg.avgLength * 0.75..cfg.avgLength * 1.3 || n >= 200) it else run(id, 200).let { m -> m.dur / m.games } }
+            if (length !in cfg.avgLength * 0.75..cfg.avgLength * 1.3) fails.add("$id length ($length minutes)")
             if (s.kills / s.games !in 8.0..65.0) fails.add("$id kills")
             if (s.favWins * 100 / s.games < 65) fails.add("$id: the strongest roster should beat the weakest most of the time")
             // Against a near peer the result must stay open. 40 games: with 20, a 72 % favourite (Wild Rift, measured

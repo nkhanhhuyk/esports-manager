@@ -13,7 +13,8 @@ import org.junit.Test
 /**
  * Opt-in (UEM_QTABLE=series per game): measures the full engines' box scores to build the quick model's tables
  * (sim/QuickTables.kt): game length, kills per game, each position's share of kills and deaths, assist rate, and every
- * other statistic per minute (MOBAs) or per round (shooters) for winners and losers. Writes build/quick-tables.kt.
+ * other statistic per minute (MOBAs) or per round (shooters) for winners and losers. The MOBAs' first leagues only (since 30 Dec 2026: with the second
+ * leagues in it, League of Legends had 24 kills a game instead of 28). Writes build/quick-tables.kt.
  */
 class QuickTableProbeTest {
     /** Lines of [n] full-engine games where every position gets a random hero that can play it (MOBAs, Valorant). */
@@ -66,7 +67,7 @@ class QuickTableProbeTest {
             val t = Catalogue.get(id)
             val keys = t.stats.map { it.key }
             val ki = keys.indexOf("k"); val di = keys.indexOf("d"); val ai = keys.indexOf("a")
-            val comps = w.comps.filter { it.season == w.season && it.titleId == id && it.tier == CompTier.LEAGUE && it.split > 0 }
+            val comps = w.comps.filter { it.season == w.season && it.titleId == id && it.tier == CompTier.LEAGUE && it.split > 0 && (w.leagues[it.leagueId].tier == 1 || !t.isMoba) }
             val pairs = ArrayList<Pair<Int, Int>>()
             for (c in comps) { val teams = w.leagues[c.leagueId].teamIds.filter { w.teams[it].active }; for (i in teams.indices) for (j in i + 1 until teams.size) pairs.add(teams[i] to teams[j]) }
             val pick = dev.uem.em.core.Rng.of("qt-$id").shuffle(pairs.toMutableList()).take(per!!)

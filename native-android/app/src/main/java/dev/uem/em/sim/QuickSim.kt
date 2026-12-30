@@ -7,6 +7,7 @@ import dev.uem.em.titles.Phase
 import dev.uem.em.titles.TitleDef
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -32,6 +33,11 @@ object QuickSim {
      */
     val SLOPE = HashMap(mapOf("mlbb" to 0.85, "hok" to 1.9, "dota2" to 0.9, "lol" to 1.1, "wildrift" to 0.8, "valorant" to 0.36, "cs2" to 0.18))
     fun slope(titleId: String) = SLOPE[titleId] ?: 1.0
+    /**
+     * Kills of an average game where the full engine's number moves with the patches: League of Legends has 23 in a new career and 28 in its third season
+     * (31 in 211 professional games of 2024 and 2025), Honor of Kings 20 and 24. The other games stay within one kill of QuickTables.
+     */
+    private val KILL_LEVEL = mapOf("lol" to 26.0, "hok" to 21.0)
 
     /** Typical kills per game in the full engines (both teams). */
     private val KILLS = mapOf("mlbb" to 28.0, "wildrift" to 30.0, "hok" to 27.0, "lol" to 30.0, "dota2" to 42.0)
@@ -42,6 +48,8 @@ object QuickSim {
      * the tables' winner and loser rates.
      */
     const val FARM_SHARE = 0.656
+    /** Honor of Kings' winners end a little less far ahead in gold for their share of the kills than its table says (59 % in the middle third of the full engine's games). */
+    private val GOLD_LEAD = mapOf("hok" to 0.88)
     /** Gold a minute (as shown) that few players of the full engines' games pass; a quarter more is the most they reach, there and here. */
     private val GOLD_PACE = mapOf("lol" to 520.0, "dota2" to 850.0, "mlbb" to 740.0, "hok" to 840.0, "wildrift" to 540.0)
 
@@ -49,12 +57,14 @@ object QuickSim {
      * Creep score and gold per minute for one side, by how one-sided the game was (December 2026): the full engines'
      * winners out-farm the losers little in close games and by far in stomps, since the team behind gives up last hits to
      * the side that controls the map (MobaEngine.MAP_PRESSURE). [lead]: relative lead in kills for gold, or in gold for creep score
-     * (0: even kills, 1: as one-sided as most games, 2: twice as much). The two sides' total stays the tables'.
+     * (0: even kills, 1: as one-sided as most games, 2: twice as much). The two sides' total stays the tables', and the winners' lead over the losers
+     * grows evenly with [lead].
      */
     fun farmRate(r: QuickTables.Rate, winner: Boolean, lead: Double): Double {
-        val mid = (r.win + r.lose) / 2
-        val half = maxOf(0.0, r.win - r.lose) / 2 * lead
-        return if (winner) mid + minOf(half, mid) else maxOf(0.0, mid - half)
+        val both = r.win + r.lose
+        if (r.lose <= 0.0) return if (winner) both else 0.0
+        val gap = maxOf(0.0, r.win / r.lose - 1) * lead
+        return both * (if (winner) 1 + gap else 1.0) / (2 + gap)
     }
 
     /**
@@ -117,8 +127,10 @@ object QuickSim {
         // Game length and kills as the full engines play them (QuickTables), a lopsided game a little shorter.
         val tab = QuickTables.T[t.id]
         val dur = ((tab?.len?.times(1.05) ?: (cfg.avgLength * 60.0)) * clamp(rng.normal(1.0, 0.15) * (1 - dominance * 0.12), 0.6, 1.6)).roundToInt()
-        val total = max(6, ((if (bloody > 0) bloody else tab?.kills ?: KILLS[t.id] ?: 28.0) * rng.normal(1.0, 0.22)).roundToInt())
-        val share = clamp(0.62 + dominance * 0.12 + rng.normal(0.0, 0.06), 0.5, 0.9)
+        // How bloody and how one-sided games are varies as on the full engines and in professional games (211 games of 2024 and 2025: 31 kills give or take
+        // 8.6, a gap of 15 kills or more in a quarter of them; now and then the winners have fewer kills than the losers).
+        val total = max(6, ((if (bloody > 0) bloody else KILL_LEVEL[t.id] ?: tab?.kills ?: KILLS[t.id] ?: 28.0) * min(1.9, lognormal(if (bloody > 0) 0.22 else 0.26, rng))).roundToInt())
+        val share = clamp(0.61 + dominance * 0.1 + rng.normal(0.0, 0.085), 0.44, 0.86)
         val kills = IntArray(2)
         kills[winner] = (total * share).roundToInt(); kills[1 - winner] = total - kills[winner]
         val sk = Phase.SKIRMISH.ordinal; val tf = Phase.TEAMFIGHT.ordinal; val sv = Phase.SURVIVAL.ordinal
@@ -154,7 +166,14 @@ object QuickSim {
             // The weights hold for the whole game: worked out once, not for every kill.
             val us = mine.indices.toList(); val them = theirs.indices.toList()
             val kw = DoubleArray(mine.size) { maxOf(0.001, killW(mine[it])) }
+            // (No player is worth more than twice their share of the kills, however strong the hero, the position and the hands on it.)
+            val fair = kw.average(); for (i in kw.indices) kw[i] = min(kw[i], fair * 2.1)
             val dw = DoubleArray(theirs.size) { maxOf(0.001, deathW(theirs[it])) }
+            // Position, hero and skill together: nobody is caught more than 1.7 times as often as the average of their team.
+            val even = dw.average(); for (i in dw.indices) dw[i] = dw[i].coerceIn(even * 0.5, even * 1.7)
+            // Who has died often plays safer, as on the full engines (MobaEngine.Rules.safer): a losing team's deaths spread over it.
+            val died = IntArray(theirs.size); val often = max(2.0, kills[side] * 0.7 / theirs.size)
+            fun exposed(i: Int) = dw[i] * (if (died[i] <= often) 1.0 else max(0.2, Math.pow(if (bloody > 0) 0.88 else if (t.id == "dota2") 0.68 else 0.76, died[i] - often)))
             val ap = DoubleArray(mine.size) { assistP(mine[it]) }
             val own = IntArray(mine.size)
             repeat(kills[side]) { n ->
@@ -167,14 +186,15 @@ object QuickSim {
                     if (had > 0.38 && rng.chance(((had - 0.38) * 2.2 + 0.12).coerceAtMost(0.7))) { val first = k; k = rng.weighted(us.filter { it != first }) { kw[it] } }
                 }
                 own[k]++
-                val v = rng.weighted(them) { dw[it] }
+                val v = rng.weighted(them) { exposed(it) }
+                died[v]++
                 book.add(mine[k].p.id, K, 1.0); book.add(theirs[v].p.id, D, 1.0)
                 for (i in us) if (i != k && rng.chance(ap[i])) book.add(mine[i].p.id, A, 1.0)
             }
         }
         val minutes = dur / 60.0
         // How one-sided the game was: the farm and gold follow it (farmRate).
-        val lead = clamp((share - 0.5) / (FARM_SHARE - 0.5), 0.0, 2.5)
+        val lead = clamp((share - 0.5) / (FARM_SHARE - 0.5), 0.0, 1.7) * (GOLD_LEAD[t.id] ?: 1.0)
         // Every other statistic per minute by position, for a winning or a losing team, as on the full engines.
         val tabled = tab != null && teams.all { tc -> tc.players.all { tab.roles.containsKey(it.roleId) } }
         val objCount = IntArray(2)
@@ -199,15 +219,15 @@ object QuickSim {
                 if (i == OBJ) objCount[side] += v.roundToInt()
             }
         }
-        // Split access to waves by simulated economy. The closest third of quick
-        // games have about a 20% gold gap, the middle third about 46%. Keep each
-        // player's individual roll above, without another draw or a forced lane win.
+        // Split access to waves by simulated economy: in a game with two fifths of the usual gold gap (the tables') neither side gives up any, with the
+        // usual gap as much as usual. Keep each player's individual roll above, without another draw or a forced lane win.
         if (tabled && CS >= 0 && GOLD >= 0) {
             fun economy(side: Int) = teams[side].players.sumOf { book.value(it.p.id, GOLD) }
             val gap = economy(winner) / maxOf(1.0, economy(1 - winner)) - 1.0
-            val pressure = clamp((gap - 0.24) / 0.22, 0.0, 2.5)
+            val usual = tab!!.roles.values.sumOf { it.stats["gold"]?.win ?: 0.0 } / maxOf(1.0, tab.roles.values.sumOf { it.stats["gold"]?.lose ?: 0.0 }) - 1.0
+            val pressure = clamp((gap - usual * 0.4) / maxOf(0.05, usual * 0.6), 0.0, 2.0)
             for (side in 0..1) for (pc in teams[side].players) {
-                val rate = tab!!.roles.getValue(pc.roleId).stats["cs"] ?: continue
+                val rate = tab.roles.getValue(pc.roleId).stats["cs"] ?: continue
                 val base = farmRate(rate, side == winner, 0.0)
                 if (base > 0) {
                     val factor = farmRate(rate, side == winner, pressure) / base
