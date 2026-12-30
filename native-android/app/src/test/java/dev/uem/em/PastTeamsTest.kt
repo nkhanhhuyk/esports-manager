@@ -175,7 +175,7 @@ class PastTeamsTest {
         val s = w.amScenes[si]
         val clubs = Amateur.active(s).size
         // It gets a professional place: from the next season on it plays no amateur league, on the same page.
-        Leagues.revive(w, team, lck, w.season, 1500.0, Rng.of("past-rise"))
+        Leagues.revive(w, team, lck, w.season, 1500.0)
         Amateur.enroll(w)
         assertTrue("${team.name} plays the LCK", team.active && team.leagueId == lck.id && team.kind.isEmpty())
         assertTrue("and left the amateur league", s.clubs[ci].folded != 0 && s.clubs[ci].roster.isEmpty())

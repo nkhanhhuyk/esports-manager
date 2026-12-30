@@ -160,7 +160,7 @@ object Leagues {
     }
 
     /** A former team returns for a league's expansion: on the page it always had, without players (see [dev.uem.em.mgmt.ExpansionDraft]). */
-    private fun revive(w: World, team: Team, l: League, season: Int, elo: Double) {
+    internal fun revive(w: World, team: Team, l: League, season: Int, elo: Double) {
         val last = team.history.lastOrNull()?.season
         // A real team of the past usually plays its country's amateur league until then (it leaves it, see Amateur.enroll).
         val amateur = dev.uem.em.mgmt.Amateur.placeOf(w, team)?.let { (si, _) -> dev.uem.em.mgmt.Amateur.name(w, w.amScenes[si]) }
