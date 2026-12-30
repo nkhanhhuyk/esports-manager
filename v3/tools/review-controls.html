@@ -302,8 +302,10 @@ function listMoments(){
    const fresh=d.frames.findIndex(f=>f.p.filter(p=>p[10]&&p[4]>0).length===4);
    if(fresh>=0){
     const buffs=d.frames[fresh].p.filter(p=>p[10]);
-    look(fresh,buffs[0][3],'Top buff & camps',3.2);
-    look(fresh,buffs[1][3],'Bottom buff & camps',3.2);
+    look(fresh,buffs[0][3],'Top buff',2.65);
+    look(fresh,buffs[1][3],'Bottom buff',2.65);
+    const packs=d.frames.findIndex(f=>f.p.some(p=>p[1]===3&&!p[10]&&p[4]>0));
+    look(packs,buffs[0][3],'Buff & smaller camps',2.32);
     look(fresh,Math.floor(d.width*d.height/2),'Mirrored jungle',1);
    }
    const k=d.frames.findIndex(f=>f.wards.every(n=>n>=0));

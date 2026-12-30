@@ -122,7 +122,17 @@ function blocked(f,x,z,xx,zz,wallsOnly=false){
  for(let n=1;n<steps;n++)if(hard(map,x+dx*n/steps,z+dz*n/steps))return true;
  return false;
 }
-function aimCamera(f,m,third){
+// End-of-tick vision contains survivors. Preserve just the shooter's direct
+// contact on the firing tick, at the recorded impact, even if it was lethal.
+// No look-ahead, live position tracking, team-wide reveals or sight through smoke.
+function lensHit(f,k,id){
+ if(opts.vision>=0&&Math.floor(id/6)!==opts.vision)return null;
+ const e=D.events.find(e=>e[0]===k&&e[1]===id&&e[3]==='FIRE'&&(e[4]||e[5]));
+ if(!e||e[6]<0||e[7]<0||!sent(f,id)||(!e[14]&&!sent(f,e[2])))return null;
+ const [a,b]=cell(e[6]),[x,z]=cell(e[7]);
+ return blocked(f,a,b,x,z)?null:e;
+}
+function aimCamera(f,m,third,hit=null,age=0){
  const {x,z,yaw}=m,dx=cos(yaw),dz=sin(yaw),map=D.maps[f.map];
  const target=f.u[following][9];
  const range=target>=0&&sent(f,target)?clip(Math.hypot(f.u[target][0]/32-x,f.u[target][1]/32-z),1.1,18):6;
@@ -152,8 +162,14 @@ function aimCamera(f,m,third){
   h=2.56+.38*clip(1-shoulderDistance/2);
  }
  const dist=third?min(range,shoulderDistance*1.75):range;
+ // Use the impact height at the shot, then ease back onto the held angle.
+ let atX=x+dx*dist,atY=(third&&dist<range?.56:.91)-.59*m.channel,atZ=z+dz*dist;
+ if(hit&&hit[13]){
+  const [u,v]=cell(hit[7]),w=1-smooth(clip((age-.22)/.78));
+  atX=lerp(atX,u,w);atZ=lerp(atZ,v,w);atY=lerp(atY,1.48,w);
+ }
  eyes.aspect=sw/sh;eyes.fov=clip(63/Math.sqrt(eyes.aspect),51,82);
- eyes.position.set(a,h,b);eyes.lookAt(x+dx*dist,(third&&dist<range?.56:.91)-.59*m.channel,z+dz*dist);
+ eyes.position.set(a,h,b);eyes.lookAt(atX,atY,atZ);
  eyes.updateProjectionMatrix();eyes.updateMatrixWorld();
 }
 function screen(x,z,h){
@@ -282,7 +298,7 @@ function device(x,z,t,planted){
  ring(gold,0,0,planted?1+.159*sin(t*1.5):1.19);
  end();
 }
-function streetProps(f,t){
+function streetProps(f,t,hit){
  for(const [n,face,hp,,owner,carried] of f.walls){
   if(hp<=0||owner>=0&&!sent(f,owner)||carried&&owner===following)continue;
   const [x,z]=cell(n),[xx,zz]=cell(face),c=owner<0?gold:team[owner<6?0:1];
@@ -324,8 +340,9 @@ function streetProps(f,t){
     for(let j=0;j<7;j++)piece('gem',color,xx+.44*sin(j),.29+.58*rnd(j),zz+.44*cos(j),.086,.36,.086,0,t,j,sun);
    }
   }
-  const age=t-start;
-  if(age<0||age>1||kind!=='FIRE'||!sent(f,i)||!sent(f,j)||!sent(D.frames[start],i)||!sent(D.frames[start],j))continue;
+  const age=t-start,contact=hit&&hit[0]===start&&hit[1]===i&&hit[2]===j;
+  if(age<0||age>1||kind!=='FIRE'||!sent(f,i)||!sent(D.frames[start],i))continue;
+  if(!contact&&(!sent(f,j)||!sent(D.frames[start],j)))continue;
   const [a,b]=cell(n),[x,z]=cell(m),dist=Math.hypot(x-a,z-b);
   const near=clip(.14+age*.82),far=clip(.57+age*1.85);
   if(dist>.2&&near<far){
@@ -341,16 +358,26 @@ function streetProps(f,t){
   }
  }
 }
-function playerHud(f,t,m,id,third){
+function playerHud(f,t,m,id,third,hit){
  const u=f.u[id],alive=u[2]>0,tint=css(team[id<6?0:1]);
  const task=bombInfo(f),gear=captionData(id,u,latest(f,t)[id],true);
  const dark='#0a1422eb';
  ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineCap='round';
+ // A second agent behind the fallen target must not lend them a nameplate.
+ const finish=hit?.[14]&&opts.names&&t-hit[0]<.76?cell(hit[7]):null;
+ const label=finish&&screen(...finish,1.91*rigs[hit[2]].h);
+ if(label&&label[1]>70&&label[1]<sh-70){
+  ctx.font='bold '+clip(12*opts.font,10,19)+'px system-ui';
+  ctx.lineWidth=3;ctx.strokeStyle='#091524';ctx.fillStyle='#ffdc89';
+  const text=titleOf(hit[2])+' · Out';
+  ctx.strokeText(text,label[0],label[1]);ctx.fillText(text,label[0],label[1]);
+ }
  for(const [i,v] of actorsAt.entries()){
   if(!v||i===id||!f.u[i][2]||!opts.names)continue;
   const pos=screen(...v,1.83*rigs[i].h);
   if(!pos||pos[0]<30||pos[0]>sw-30||pos[1]<68||pos[1]>sh-70)continue;
   const [x,y]=pos;
+  if(label&&abs(x-label[0])<89&&abs(y-label[1])<min(sh*.29,145))continue;
   ctx.font='bold '+clip(12*opts.font,10,19)+'px system-ui';
   ctx.lineWidth=3;ctx.strokeStyle='#091524';ctx.fillStyle='#fffcf2';ctx.strokeText(titleOf(i),x,y-8);ctx.fillText(titleOf(i),x,y-8);
   ctx.fillStyle='#10131b';ctx.fillRect(x-22,y+1,44,5);
@@ -368,8 +395,7 @@ function playerHud(f,t,m,id,third){
    const line=[[x+cos(a)*gap,y+sin(a)*gap],[x+cos(a)*(gap+7),y+sin(a)*(gap+7)]];
    strokePath(line,'#16212acb',4);strokePath(line,'#fff8e8',1.75);
   }
-  const hit=D.events.find(e=>e[1]===id&&e[3]==='FIRE'&&t>=e[0]&&t-e[0]<.94&&(e[4]||e[5])&&sent(f,e[2])&&sent(D.frames[e[0]],e[2]));
-  if(hit)for(const s of [-1,1])for(const j of [-1,1])
+  if(hit&&t-hit[0]<.94)for(const s of [-1,1])for(const j of [-1,1])
    strokePath([[x+7*s,y+7*j],[x+12*s,y+12*j]],hit[13]?'#ffe080':hit[4]?'#ffad69':'#7dddfa',2.6);
  }
  const wide=sw>sh*1.35,width=min(wide?264:337,sw-16),left=wide?10:(sw-width)/2,y=sh-59;
@@ -403,14 +429,23 @@ function perspective(f,b,k,t){
  const side=Math.floor(id/6),third=opts.mode==='third';
  following=id;opts.vision=side;
  const m=movement(f,b,k,t,id),u=f.u[id];
- cx=m.x;cz=m.z;az=0;px=47;aimCamera(f,m,third);
+ const hit=lensHit(f,k,id);
+ cx=m.x;cz=m.z;az=0;px=47;aimCamera(f,m,third,hit,t-k);
  actorsAt.fill(null);overviewCards=[];overviewTags=[];lastLayout=null;
  landscape(f);
  const old=world.background;
  world.background=streetSky();world.fog=stage.fog=dynamic.fog=air;
  dynamic.background=null;
- actors.begin();streetProps(f,t);actors.flush();
+ actors.begin();streetProps(f,t,hit);actors.flush();
  people.begin();
+ if(hit?.[14]){
+  const i=hit[2],[x,z]=cell(hit[7]),age=t-k;
+  if(!f.u[i][2]&&!blocked(f,eyes.position.x,eyes.position.z,x,z)&&screen(x,z,.87)){
+   // One quarter second of the fall. Do not add a live label or a target.
+   const pose={...movement(f,b,k,t,i),x,z,fallen:smooth(clip((age-.13)/.87))};
+   perform(rigs[i],i,f.u[i],pose,.89,t);
+  }
+ }
  for(let i=0;i<12;i++){
   if(!sent(f,i)||!f.u[i][2])continue;
   const pose=i===id?m:movement(f,b,k,t,i);
@@ -432,6 +467,6 @@ function perspective(f,b,k,t){
  if(!third&&u[2])heldGear(m,u,rigs[id],t);
  world.background=old;world.fog=stage.fog=dynamic.fog=null;
  ctx.clearRect(0,0,sw,sh);
- playerHud(f,t,m,id,third);
+ playerHud(f,t,m,id,third,hit);
  opts.vision=prior;
 }

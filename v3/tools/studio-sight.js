@@ -1,7 +1,7 @@
 // Lens geometry for every live Operative, including halfway between ticks.
 // Exercise the thin-wall check in addition to selected WebGL captures.
 ()=>{
- let samples=0,retracted=0,smoke=0,blockedViews=0;
+ let samples=0,retracted=0,smoke=0,blockedViews=0,finishes=0,aimed=0;
  for(const d of replays.filter(d=>!d.tide)){
   D=d;W=d.width;H=d.height;tide=false;
   for(const [k,f] of D.frames.entries()){
@@ -14,7 +14,14 @@
    for(const [i,u] of f.u.entries()){
     if(u[2]<=0)continue;
     following=i;opts.vision=Math.floor(i/6);
-    const v=b.u[i];
+    const hit=lensHit(f,k,i),v=b.u[i];
+    if(hit){
+     if(lensHit({...f,smoke:[hit[7]]},k,i))throw Error('Shot exposed through smoke');
+     opts.vision=1-opts.vision;
+     if(lensHit(f,k,i))throw Error('Opposing camera learned a shot position');
+     opts.vision=1-opts.vision;
+     if(hit[14]&&!sent(f,hit[2]))finishes++;
+    }
     for(const alpha of [0,.5]){
      const blend=!v[2]||!sent(b,i)||abs(u[0]-v[0])+abs(u[1]-v[1])>192?0:alpha;
      const x=lerp(u[0],v[0],blend)/32,z=lerp(u[1],v[1],blend)/32;
@@ -22,7 +29,12 @@
      for(const [w,h] of [[400,703],[920,299],[860,756],[946,715]]){
       sw=w;sh=h;
       for(const third of [false,true]){
-       aimCamera(f,pose,third);
+       aimCamera(f,pose,third,hit,alpha);
+       if(hit?.[13]&&!alpha){
+        const p=screen(...cell(hit[7]),1.48);
+        if(!p||abs(p[0]-w/2)>.01||abs(p[1]-h/2)>.01)throw Error('Lens missed head impact');
+        aimed++;
+       }
        const eye=eyes.position;
        const context=d.venue+' tick '+k+' operator '+i+' mix '+alpha+' '+w+'x'+h;
        if(!eyes.matrixWorld.elements.every(Number.isFinite))throw Error('Non-finite view '+context);
@@ -37,6 +49,6 @@
    }
   }
  }
- if(!retracted||!samples||!smoke)throw Error('Missing camera fixtures');
- return {samples,retracted,smoke,blockedViews};
+ if(!retracted||!samples||!smoke||!finishes||!aimed)throw Error('Missing camera fixtures');
+ return {samples,retracted,smoke,blockedViews,finishes,aimed};
 }

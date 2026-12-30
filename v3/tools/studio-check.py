@@ -59,6 +59,9 @@ with sync_playwright() as p:
     run("moments.value=cuts.findIndex(c=>c.game===6&&c.center!==undefined);moments.onchange()")
     assert run("return !running&&opts.mode==='free'&&D.frames[current].p.filter(p=>p[10]&&p[4]>0).length===4")
     capture("buff-camp")
+    run("moments.value=cuts.findIndex(c=>c.game===6&&c.center!==undefined&&c.zoom===2.32);moments.onchange()")
+    assert run("""const packs=D.frames[current].p.filter(p=>p[1]===3&&p[4]>0);
+        return !running && packs.some(p=>p[10]) && packs.some(p=>!p[10])""")
     run("moments.value=cuts.findIndex(c=>c.game===6&&c.start===48&&c.center!==undefined);moments.onchange()")
     capture("ward-bank")
     run("launch(6)")
@@ -127,11 +130,22 @@ with sync_playwright() as p:
                 assert run("""return stucco && stucco.map.image.width===512 &&
                     Object.values(land.list).some(m=>m.visible && m.material===stucco && m.count>0)""")
                 capture("wire-"+lens)
+            run("moments.value=cuts.findIndex(c=>c.game===1&&c.actor===9&&c.start===23);moments.onchange();toggle(false)")
+            assert run("return opts.mode==='first'&&following===9&&current===23")
+            run("slider.value=25.18;update()")
+            assert run("""const f=D.frames[25],e=lensHit(f,25,9);
+                if(e?.[2]!==4||e[10]!=='ONE TAP'||actorsAt[4])return false;
+                const p=screen(...cell(e[7]),1.48);
+                return p&&Math.abs(p[0]-sw/2)<.01&&Math.abs(p[1]-sh/2)<.01""")
+            capture("one-tap")
             run("by('vision').selectedIndex=2;update()")
             assert run("return following>=6 && by('focus').options[0].disabled && opts.vision===1")
             run("by('vision').selectedIndex=0;fitMap()")
             run("slider.value=0;update()")
-            assert run("const u=D.frames[0].u;return project(u[0][0]/32,u[0][1]/32)[1]>project(u[6][0]/32,u[6][1]/32)[1]")
+            # Attackers spawn south. Round 15 starts after the side switch.
+            assert run("""const f=D.frames[0],south=6*Math.floor(f.relay[0]/6);
+                const y=i=>project(f.u[i][0]/32,f.u[i][1]/32)[1];
+                return f.relay[0]>=0&&[0,1,2,3,4,5].every(i=>y(south+i)>y(6-south+i))""")
             capture("wire-start")
             run("slider.value=29.2;update()")
             run("by('details').checked=false;update()")

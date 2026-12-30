@@ -1,5 +1,11 @@
 # V3 match studio · prototype
 
+## Jungle and headshots · 30 December 2026
+
+Open **Moments** on the offline review page with spectator vision. **Mirrored jungle** starts with all four keepers alive. **Buff & smaller camps** starts a little later so you can see the pack sizes together. **Live wards** and **Ward sweep** jump to recorded positions. Use **Settings → Aim & ward range** for outlines, then return to team vision to check fog. The two pit shortcuts open on actual spawns. The older 6v6 chapter keeps its historical terrain.
+
+**Arc · ONE TAP · Wrath** jumps to Keelwater just before the shot on Wisp. Select half speed to see the fall. In either player camera the confirmed impact is taken from the shooter's own firing event. The living vision mask may already exclude the victim. For a lethal shot, draw the victim's reaction for one tick at that impact, without adding a live contact. Check smoke and walls again. Centre head hits on the recorded contact, then ease back onto the held angle. Suppress an overlapping nameplate behind the hit. The kill ribbon identifies the shooter and the victim for longer than the reaction lasts. The viewer never requests another simulation roll.
+
 ## Match pose · 30 December 2026
 
 Use **Model** to pause, then **Next action** to jump to a recorded move for this character. Use the speed selector and **Play** for motion. Scrubbing from the standing view also switches to **Match pose**. The Android **Stand** button or the offline camera menu restores the equipment inspection pose. **Rotate** and **Close up** (offline **+**) work in both modes. **Back to map** restores the field. An empty action list is normal for some players in short excerpts.

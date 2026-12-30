@@ -2,7 +2,7 @@
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · V3 only on codex/v3-foundation. Engine at 9997b379. Offline Moments now jumps to the mirrored camps, ward sight and sweeps, river pits and recorded first-person headshots. See docs/V3/MATCH_BENCHMARKS.md for the two 16-map samples. The targeted wave and replay rerun passed 6/6 after checking a same-tick hook and refreshing pit fixtures. Inspected map, ward, objective and gun captures. Gradle and WebGL navigation checks still running. No APK or phone run.
+V3 · Reinforcements and team tactics · V3 only. A confirmed kill removed its target from the living visibility mask before the player camera could draw the hit. The shooter now sees a short reaction at the recorded impact. Fixed overlapping labels and added a camp-size comparison in Moments. Verified 41,584 camera samples, 128 head-impact projections and 31 finishing hits outside the living mask, including smoke and team restrictions. See docs/V3/PREVIEW.md for captures. Keelwater round 15 exposed a fixed-side assumption in the orientation test. Rechecking using the actual attacking team. Android test batch pending. No device run or APK.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 

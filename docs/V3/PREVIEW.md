@@ -1,5 +1,15 @@
 # V3 · Watch week
 
+## Riverlands and first shots · 30 December 2026
+
+These are frames from recorded V3 matches. In the offline viewer use **Moments → Buff & smaller camps** to compare sizes and **Live wards** to see a ward up close. **Settings → Aim & ward range** draws the sight boundary. For the shot below, try **Arc · ONE TAP · Wrath** at half speed. It jumps to half a second before the hit.
+
+| Replay | Second angle |
+| --- | --- |
+| ![The two banks and the river](screens/banks-map-overview.webp) | ![Contesting the upper pit](screens/banks-river-overview.webp) |
+| ![Ember buff and smaller packs](screens/banks-keepers-overview.webp) | ![Ward at a side lane with remaining time and its sight boundary](screens/banks-ward-overview.webp) |
+| ![Arc's rifle shot on Wisp in first person](screens/banks-tap-overview.webp) | ![The same recorded shot over the shoulder](screens/banks-tap3-overview.webp) |
+
 ## Recorded actions · 30 December 2026
 
 Open **3D → Model**, select a player and press **Next action**. Use **Play** at half speed or drag through the timeline to watch their motion. Use **Stand** to compare with the neutral equipment pose. **Rotate** changes the viewing angle. For targets and impact effects, switch back to the field.
