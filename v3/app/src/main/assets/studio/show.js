@@ -189,36 +189,50 @@ function retinue(bow,march,t,i,hit,mix,hue,kick,size){
    bone(iron,boot,knee,.147,'greave');
    piece('shoe',hide,...boot,.162,.145,.234,.389*up);
   }
-  piece('skirt',bright,0,.345,0,.51,.413,.406);
-  piece('plate',0x3b4758,0,.533,.015,.521,.227,.395);
-  piece('flute',gold,0,.469,0,.437,.052,.377);
-  piece('kite',bright,0,.426,-.208,.393,.505,.117,-.29);
-  if(detail){
-   piece('kite',brass,0,.401,-.271,.131,.214,.052,-.29);
-   piece('flute',bow?hide:brass,0,.737,-.014,.505,.053,.515);
-   if(bow){
-    joint(.118,.466,-.212,0,0,.381);
-    piece('rod',hide,0,-.037,0,.115,.299,.115);
-    piece('rod',gold,0,.112,0,.126,.036,.123);
+  // A folded coat, scale mantle, and a contrasting crest read from the
+  // lane camera. Rear rank wears a pointed hood and a trailing veil.
+  const dark=hue===team[0]?0x1b3358:0x56283a;
+  const rim=hue===team[0]?0xbde8ff:0xffd097;
+  piece('fold',dark,0,.362,0,.423,.369,.354);
+  piece('cuirass',bow?bright:iron,0,.501,.01,.424,.405,.348);
+  piece('flute',brass,0,.387,0,.433,.056,.377);
+  for(const s of [-1,1]){
+   joint(.087*s,.595,-.132,-.284-.18*sin(t*.747+i),.163*s,.315*s);
+   piece('pennon',bright,0,-.252,-.023,.283,.552,.104);
+   if(detail)piece('pennon',rim,s*.071,-.239,-.079,.035,.461,.037);
+   end();
+   piece('kite',bow?bright:iron,.195*s,.551,0,.203,.292,.292,0,0,-.39*s);
+   if(detail)piece('plate',brass,.188*s,.569,0,.232,.077,.305,0,0,-.39*s,steel);
+  }
+  piece('face',ink,0,.744,.061,.344,.343,.334);
+  piece('plate',bow?dark:0x405476,0,.798,-.002,.397,.349,.445,-.21);
+  piece('flute',bow?bright:brass,0,.881,.007,.381,.062,.413,.149);
+  if(bow){
+   piece('quill',bright,0,.971,-.059,.392,.384,.386,-.66);
+   piece('quill',rim,0,.986,-.069,.117,.376,.398,-.684);
+   piece('kite',brass,0,.691,-.236,.197,.334,.067,-.21);
+   if(detail){
+    joint(.156,.477,-.212,0,0,.381);
+    piece('rod',hide,0,-.037,0,.115,.32,.115);
     for(const j of [-1,0,1])piece('fin',ivory,.044*j,.181,.025,.039,.193,.074);
     end();
-   }else{
-    piece('kite',iron,0,.665,-.216,.243,.229,.099,-.245);
-    piece('gem',gold,0,.697,-.272,.086,.111,.064);
    }
+  }else{
+   piece('plate',bright,0,.920,-.023,.361,.139,.394,-.166);
+   for(const s of [-1,1]){
+    piece('kite',brass,s*.108,.766,-.161,.177,.358,.105,-.23,s*-.64,s*.163,steel);
+    piece('quill',rim,s*.149,.916,-.071,.091,.247,.086,-.35,0,-s*.558);
+   }
+   piece('kite',dark,0,.721,-.208,.171,.226,.07,-.21);
+   piece('gem',rim,0,.71,-.253,.087,.134,.058);
   }
-  piece('face',ink,0,.721,.055,.436,.449,.432);
-  piece('plate',bow?bright:0x687b8c,0,.829,-.009,.505,.371,.526,-.28);
   for(const d of [-1,1]){
-   piece('brow',0xffedbe,d*.078,.724,.258,.114,.028,.031,0,.23*d,d*.206,sun);
-   if(detail){
-    piece('plate',bright,d*.25,.538,0,.211,.19,.294,0,0,-.313*d);
-    piece('kite',bow?bright:iron,d*.163,.711,.168,.116,.32,.118,0,.461*d,-.183*d);
-   }
+   piece('brow',0xffedbe,d*.077,.739,.219,.108,.035,.03,0,.23*d,d*.241,sun);
+   if(detail)piece('kite',bow?bright:brass,d*.141,.741,.156,.107,.257,.114,0,.461*d,-.183*d);
   }
   if(bow){
    piece('quill',bright,0,.941,-.113,.319,.429,.258,-1.21+.06*sin(t*.72+i));
-   if(detail)piece('fold',hide,0,.811,-.04,.477,.044,.495,-.235);
+   if(detail)piece('flute',rim,0,.867,-.012,.403,.026,.432,.152);
    bone(hide,[.233,.487,0],[.315,.48,.426],.101);
    for(const d of [-1,1]){
     bone(brass,[.312,.49,.456],[.347,.495+d*.34,.333],.046,'greave');

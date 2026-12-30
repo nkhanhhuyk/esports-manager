@@ -53,3 +53,7 @@ Only original geometry recipes, procedural surface marks and effects are include
 ## Cloth and equipment · 29 December 2026
 
 The Godot editor is an optional authoring tool for changes to v3/motion/bake.gd. The exported poses, garment profiles, equipment geometry and joint logic are original. No Game Studios scripts, Godot engine libraries, external art or motion-capture files are packaged. See [STUDIO.md](STUDIO.md) for the rebake command. The default designs intentionally share clothing across related roles. The eight Android replays and the source reader are separate from any Android APK.
+
+## Painted grounds · 30 December 2026
+
+The optional 3D stage uses a new original image generated for V3 with OpenAI image generation. No reference-game assets are included. `studio/pigment.js` contains one 1254 × 1254 WebP sheet compressed at quality 93. In row order the materials are meadow, lane stone, worn plaster and paving slabs. The sheet is stored as a data URL so the offline review and the Android host share the same bytes without allowing an external image origin. The first three-dimensional frames can use local flat fills while decoding. On load the paused frame redraws too. The sheet costs about 6 MiB decoded, separate from the single active field texture and the 512² wall tile. The rest of the costumes, spell artwork, street components and equipment remain original code-built geometry and shading.

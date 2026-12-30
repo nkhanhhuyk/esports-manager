@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Original painted environments · 30 December 2026
+
+V3 3D only. Added a bundled original painted material sheet, dressed the lanes and streets, rebuilt the watchtowers and minion armour and added cooler shading. Checked offline replay frames in Chromium and exercised rigs and motion in Node. Android host test and final visual checks pending. Next is costume and weapon work. No changes to rules, saves or the original editions.
+
 ## Verify Godot motion and add Moments to the offline viewer · 30 December 2026
 
 V3 only on codex/v3-foundation · app 7cf749a. The 3D spectator uses Godot-authored animation, blended movement, continuous limb surfaces and differentiated equipment. The offline Moments menu opens casts, reloads, gunfights and bomb tasks. JDK 21 debug tests passed 15/15 twice. All eight recordings matched. Chromium checked 16,470 movement samples and seven shortcuts, with five header sizes and both team filters. No APK, device or full suite. See docs/V3/PREVIEW.md. Next review foot contact and frame pacing on a phone.

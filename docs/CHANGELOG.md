@@ -12,7 +12,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · V3 only on codex/v3-foundation · app 7cf749a. The 3D spectator uses Godot-authored animation, blended movement, continuous limb surfaces and differentiated equipment. The offline Moments menu opens casts, reloads, gunfights and bomb tasks. JDK 21 debug tests passed 15/15 twice. All eight recordings matched. Chromium checked 16,470 movement samples and seven shortcuts, with five header sizes and both team filters. No APK, device or full suite. See docs/V3/PREVIEW.md. Next review foot contact and frame pacing on a phone.
+V3 · Reinforcements and team tactics · V3 3D only. Added a bundled original painted material sheet, dressed the lanes and streets, rebuilt the watchtowers and minion armour and added cooler shading. Checked offline replay frames in Chromium and exercised rigs and motion in Node. Android host test and final visual checks pending. Next is costume and weapon work. No changes to rules, saves or the original editions.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 

@@ -1,4 +1,50 @@
 'use strict';
+// Shared by the WebView and the offline review. Only the active ground
+// texture is retained. Wall paint is a small UV tile used in street view.
+const paintSheet=typeof Image==='undefined'?null:new Image();
+let paintReady=false,stucco=null;
+if(paintSheet){
+ paintSheet.onload=()=>{
+  paintReady=true;
+  // Covers an already paused frame, including the cached overview.
+  if(D&&gfx){mapKey='';landKey=null;stampKey=null;draw(current)}
+ };
+ paintSheet.src=pigmentURL;
+}
+function swatch(index,size,mirror){
+ const tile=document.createElement('canvas'),s=paintSheet.naturalWidth/2;
+ tile.width=tile.height=size*(mirror?2:1);
+ const g=tile.getContext('2d');
+ for(let j=0;j<tile.height;j+=size)for(let i=0;i<tile.width;i+=size){
+  g.setTransform(i?-1:1,0,0,j?-1:1,i*2,j*2);
+  g.drawImage(paintSheet,index%2*s+5,(index>>1)*s+5,s-10,s-10,0,0,size,size);
+ }
+ return tile;
+}
+function paving(g,index,units,fallback){
+ if(!paintReady)return fallback;
+ const tile=swatch(index,256,true),pattern=g.createPattern(tile,'repeat');
+ pattern.setTransform(new DOMMatrix().scale(units/256));
+ return pattern;
+}
+function plaster(){
+ if(!paintReady)return clay;
+ if(!stucco){
+  // Mirror at the edges of each multi-cell facade. Texture coordinates
+  // continue along world axes instead of restarting on each grid cell.
+  const map=new T.CanvasTexture(swatch(2,512,false));
+  map.wrapS=map.wrapT=T.MirroredRepeatWrapping;map.colorSpace=T.SRGBColorSpace;
+  stucco=new T.MeshLambertMaterial({map});
+  stucco.onBeforeCompile=shader=>{
+   shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
+    #include <uv_vertex>
+    vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
+    vMapUv=vec2(dot(p.xz,vec2(1.)),p.y)*vec2(.18,.235);
+   `);
+  };
+ }
+ return stucco;
+}
 // One procedural ground texture per active grid. The path centres, pits,
 // river cuts, sites, barrier cells and wall footprints come from Kotlin.
 // Pavement, facing wall, coping, roof, service detail. The renderer only
@@ -67,7 +113,7 @@ function shoreline(map){
  return keep;
 }
 function ground(map,f){
- const a=document.createElement('canvas'),size=min([20,34,44,54][quality],
+ const a=document.createElement('canvas'),size=min([22,42,64,80][quality],
   Math.floor(min(4096,gfx.capabilities.maxTextureSize)/max(W,H)));
  a.width=W*size;a.height=H*size;
  const g=a.getContext('2d');g.scale(size,size);
@@ -86,38 +132,23 @@ function ground(map,f){
    const v=g.createRadialGradient(x,z,0,x,z,r);
    v.addColorStop(0,c);v.addColorStop(1,c.slice(0,7)+'00');g.fillStyle=v;g.fillRect(x-r,z-r,r*2,r*2);
   }
-  for(let i=0;i<W*H/5;i++){
+  g.fillStyle=paving(g,0,5.77,'#446832');g.fillRect(0,0,W,H);
+  g.fillStyle='#1244405a';g.fillRect(0,0,W,H);
+  for(let i=0;i<W*H/8;i++){
    const x=rnd(i+201)*W,z=rnd(i+214)*H;
-   wash(x,z,1+rnd(i+52)*4.53,i%3?'#7592435b':'#102e40c2');
+   wash(x,z,1+rnd(i+52)*4.53,i%3?'#b6a6403b':'#09283ec2');
   }
-  for(let i=0;i<W*H*3;i++){
-   const x=rnd(i+84)*W,z=rnd(i+45)*H;
-   for(let k=0;k<4;k++)oval(x+.079*k,z+.043*sin(i*k),.091,.023,k%2?'#b9be5537':'#162e3546',-.661+k*.422);
-  }
+  const blocks=paving(g,1,4.46,'#958363');
   for(const path of D.sites){
    const pts=path.map(cell);
-   line(pts,'#91a04a33',4.34);line(pts,'#94995159',3.64);line(pts,'#77804c',3.166);
-   line(pts,'#8e8762',2.71);line(pts,'#938763',2.13);
-   // Two offset courses with chips and bevels, aligned to each lane.
+   line(pts,'#9ba93840',4.27);line(pts,'#b2aa5666',3.59);line(pts,'#887c50b3',3.11);
+   line(pts,blocks,2.92);line(pts,'#edc97d38',2.76);line(pts,'#ffda8729',1.98);
    for(let i=0;i<pts.length;i++){
     const [x,z]=pts[i],[ax,az]=pts[max(0,i-1)],[bx,bz]=pts[min(pts.length-1,i+1)];
     g.save();g.translate(x,z);g.rotate(Math.atan2(bz-az,bx-ax));
-    for(let j=-1;j<=1;j++){
-     const n=i*37+j*19,k=rnd(n);
-     if(k>.81)continue;
-     g.save();g.translate(j*.13,.754*j);g.rotate(k*.181-.1);
-     const w=.419+rnd(n-5)*.106,h=.236+rnd(n+5)*.159;
-     const face=[[-w,-h+.087],[-w+.118,-h],[w-.061,-h+.023],[w,-h+.145],[w-.034,h-.119],[w-.161,h],[-w+.078,h-.062]];
-     g.beginPath();for(const q of face)g.lineTo(...q);g.closePath();
-     g.fillStyle=['#76775dd1','#85866dd8','#aa9f78a6','#99977b8c'][i%4];g.fill();
-     line(face.slice(3),'#504d4470',.034);
-     line(face.slice(0,3),'#f0e4ac67',.027);
-     if(k<.37)line([face[2],[.17,-.074],[.187,.033],[-.098,.121]],'#3945377e',.019);
-     g.restore();
-    }
     for(const sign of [-1,1]){
      const s=i+sign*45;
-     wash(0,sign*1.419,.81+rnd(s)*.368,'#5b803fc9');
+     wash(0,sign*(1.39+rnd(s+15)*.27),.72+rnd(s)*.42,'#486929f3');
      for(let j=0;j<11;j++)oval(j*.09-.52,sign*(1.199+.421*rnd(s+j)),.078,.023,j%3?'#bfd75e61':'#1a3c3587',sign*(.282+j*.184));
     }
     g.restore();
@@ -126,7 +157,7 @@ function ground(map,f){
   // Harbour courts and nested masonry, centred on the actual hearts.
   for(const p of f.p)if(p[1]===2){
    const [x,z]=cell(p[3]);
-   oval(x,z,4.41,4.41,'#414b46');oval(x,z,4.12,4.12,'#857c68');
+   oval(x,z,4.41,4.41,'#414b46');oval(x,z,4.12,4.12,blocks);
    for(const j of [1.56,2.36,3.65,3.92]){
     g.strokeStyle=j>3.9?'#cdac71':'#635f4d';g.lineWidth=.087;
     g.beginPath();g.arc(x,z,j,0,tau);g.stroke();
@@ -138,7 +169,7 @@ function ground(map,f){
    }
   }
   const forge=f.river==='FORGE';
-  for(const [width,c] of [[1.265,'#344a43'],[1.117,forge?'#83553f':'#33827a'],[.994,forge?'#653f32':'#21656e'],[.79,forge?'#5c3e39':'#1e6269']]){
+  for(const [width,c] of [[1.322,'#163b35ad'],[1.117,forge?'#83553f':'#62b497bb'],[.994,forge?'#653f32':'#247976'],[.79,forge?'#5c3e39':'#12636d']]){
    for(let i=0;i<map.length;i++)if(map[i]==='~'){
     const [x,z]=cell(i);
     oval(x,z,width,width*.962,c,-.451);
@@ -146,17 +177,32 @@ function ground(map,f){
   }
   for(let i=0;i<map.length;i++)if(map[i]==='~'){
    const [x,z]=cell(i);
-   wash(x,z,1.234,rnd(i)<.56?'#11345174':forge?'#ffa03c5e':'#4ecab745');
-   for(let n=0;n<5;n++){
+   wash(x,z,1.659,rnd(i)<.61?'#09294699':forge?'#ffa03c5e':'#30c2bb61');
+   // Sand bars and long strands of light, strongest in the shallows.
+   if(!forge&&rnd(i+88)>.56){
+    g.save();g.translate(x,z);g.rotate(-.46+sin(i)*.245);
+    for(let j=0;j<4;j++){
+     const w=.37+rnd(i+6*j)*.552;
+     g.beginPath();g.moveTo(-w,.088*j);
+     g.bezierCurveTo(-.22,.054*j,.21,.078*j+.18,w,.076*j);
+     g.quadraticCurveTo(.1,.093*j+.033,-w,.088*j);
+     g.fillStyle=j%2?'#91eddb26':'#369fbe32';g.fill();
+    }
+    g.restore();
+   }
+   for(let n=0;n<4;n++){
     const u=x+rnd(i*7+n)-.5,v=z+rnd(i*7+n+33)-.5;
     line([[u,v],[u+.109,v-.072],[u+.153,v-.076],[u+.204,v-.12]],forge?'#ffc96955':'#8ae1cf4f',n%3?.014:.023);
    }
    for(const [offset,angle] of [[W,0],[1,PI/2],[-W,PI],[-1,-PI/2]])if(map[i+offset]!=='~'){
     g.save();g.translate(x,z);g.rotate(-angle);
-    line([[-.459,.783],[-.136,.92],[.135,.934],[.418,.81]],'#abf9d889',.032);
+    line([[-.459,.783],[-.136,.92],[.135,.934],[.418,.81]],'#98fcdc62',.022);
     for(let j=0;j<6;j++){
      const n=i*7+j,h=rnd(n)*.38;
-     oval(.17*j-.42,1.11+h,.061+h*.3,.058+h*.163,j%2?'#476255':'#6d864c',n);
+     const dx=.17*j-.42;
+     oval(dx,1.17+h,.147,.063,'#132c3485',n);
+     oval(dx,1.13+h,.134,.073,j%2?'#3b6248':'#708540',n);
+     oval(dx-.037,1.09+h,.081,.031,j%2?'#73a051':'#a1b858',n);
     }
     g.restore();
    }
@@ -167,10 +213,11 @@ function ground(map,f){
    for(let i=0;i<12;i++)oval(x+sin(i*PI/6)*1.65,z+cos(i*PI/6)*1.65,.126,.055,'#c3ad78',-i*PI/6);
   }
  }else{
+  g.fillStyle=paving(g,3,3.22,city[0]);g.fillRect(0,0,W,H);
   for(let z=0;z<H;z+=2)for(let x=0;x<W;x+=2){
    const seed=x+z*W;
-   g.fillStyle=city[0];g.fillRect(x,z,2,2);g.fillStyle=['#1818180a','#ece0b90a','#121a2106','#fff8db0a','#e2d7ca12'][Math.floor(rnd(seed)*5)];
-   g.fillRect(x,z,2,2);g.strokeStyle='#434b5059';g.lineWidth=.026;g.strokeRect(x,z,2,2);
+   g.fillStyle=city[0]+'46';g.fillRect(x,z,2,2);g.fillStyle=['#1818180a','#ece0b90a','#121a2106','#fff8db0a','#e2d7ca12'][Math.floor(rnd(seed)*5)];
+   g.fillRect(x,z,2,2);
    for(let k=0;k<2;k++)oval(x+rnd(seed)*1.8,z+rnd(seed+k)*2,.32,.12,'#434b501c',k*2);
   }
   // Drain strips and hazard paint follow walls, including the added wings.
@@ -193,7 +240,7 @@ function ground(map,f){
    g.restore();
   }
  }
- for(let j=0;j<W*H*6;j++)oval(rnd(j)*W,rnd(j+23)*H,.028+rnd(j+77)*.092,.032,j%3?'#15181823':'#ffffca29',j);
+ for(let j=0;j<W*H;j++)oval(rnd(j)*W,rnd(j+23)*H,.028+rnd(j+77)*.092,.032,j%3?'#15181823':'#ffffca29',j);
  for(let n=0;n<map.length;n++)if(map[n]==='#'){
   const [x,z]=cell(n);g.fillStyle='#0c192739';g.fillRect(x-.544,z-.48,1.27,1.25);
   g.fillStyle='#0e1c2929';g.fillRect(x-.653,z-.55,1.43,1.39);
@@ -209,7 +256,7 @@ function ground(map,f){
  brush.putImageData(dust,0,0);
  g.save();g.resetTransform();g.globalCompositeOperation='overlay';
  g.fillStyle=g.createPattern(grain,'repeat');
- for(const [s,alpha] of [[1,.081],[3,.068],[13,.089]]){
+ for(const [s,alpha] of [[1,.051],[4,.047],[14,.052]]){
   g.setTransform(s,0,0,s,0,0);g.globalAlpha=alpha;g.fillRect(0,0,a.width/s,a.height/s);
  }
  g.restore();
@@ -222,7 +269,7 @@ function ground(map,f){
    // Sunlit paving. Shadows fall across the street from solid walls only.
    g.beginPath();g.moveTo(x-.5,z+.5);g.lineTo(x+.5,z+.5);g.lineTo(x+2.05,z-.503);
    g.lineTo(x+2.05,z-1.521);g.lineTo(x+1.053,z-1.521);g.lineTo(x-.5,z-.5);g.closePath();
-   g.fillStyle='#18203532';g.fill();
+   g.fillStyle='#19294a41';g.fill();
   }
  }
  // Only the visible wall shell remains. Courtyards and the cliffs have
@@ -230,7 +277,7 @@ function ground(map,f){
  g.globalCompositeOperation='destination-in';g.beginPath();
  for(let i=0;i<map.length;i++)if(rimMask[i])g.rect(i%W,Math.floor(i/W),1.004,1.004);
  g.fillStyle='#fff';g.fill();
- const texture=new T.CanvasTexture(a);texture.colorSpace=T.SRGBColorSpace;
+ const texture=new T.CanvasTexture(a);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=quality>0?min(4,gfx.capabilities.getMaxAnisotropy()):1;
  if(floor){world.remove(floor);floor.geometry.dispose();floor.material.map.dispose();floor.material.dispose()}
  floor=new T.Mesh(new T.PlaneGeometry(W,H),new T.MeshBasicMaterial({map:texture,alphaTest:.45}));
  floor.rotation.x=-PI/2;floor.position.set(W/2,0,H/2);world.add(floor);
@@ -309,20 +356,37 @@ function garrison(k,color,t){
  piece('flute',base,0,.303,0,1.257,.166,1.257);
  piece('flute',trim,0,.37,0,1.255,.056,1.254,0,0,0,steel);
  if(sentry){
-  piece('flute',stone,0,.85,0,.81,.989,.81);
-  piece('flute',base,0,1.22,0,.97,.285,.97);
-  piece('plate',trim,0,1.317,0,1.041,.097,1.041,0,0,0,steel);
+  // The watch is a carved winged oracle. The crystal is suspended between
+  // the vanes, with a distinct metal silhouette around the team colour.
+  const pale=color===team[0]?0xb2ccd2:0xe3baa4;
+  piece('flute',stone,0,.75,0,.886,.92,.886);
+  piece('bell',base,0,1.116,0,.92,.321,.92);
+  piece('flute',trim,0,1.188,0,1.064,.099,1.064,0,0,0,steel);
   for(let i=0;i<4;i++){
-   joint(0,0,0,0,i*PI/2+.36);
-   piece('plate',base,0,.663,.389,.483,.834,.509,-.28);
-   piece('kite',stone,0,.937,.444,.432,.968,.312,-.167);
-   enamel(trim,0,1.128,.577,.236,.681,.141);
-   enamel(color,0,1.166,.635,.162,.437,.088);
-   piece('quill',stone,0,1.578,.382,.353,.827,.241,.132,0,0);
-   piece('saber',trim,0,1.588,.494,.149,.783,.081,.047,0,0,steel);
+   joint(0,0,0,0,i*PI/2+.056);
+   piece('plate',base,0,.649,.446,.56,.804,.495,-.28);
+   piece('kite',pale,0,.756,.552,.476,.844,.23,-.246);
+   enamel(trim,0,.812,.654,.341,.606,.121);
+   enamel(base,0,.855,.687,.281,.479,.127);
+   piece('gem',color,0,.925,.766,.154,.298,.081,0,0,0,sun);
    end();
   }
-  crystal(color,1.714+pulse,.514,t);
+  for(const s of [-1,1]){
+   for(let j=0;j<3;j++){
+    joint(s*(.32+.079*j),1.39-.052*j,.076-.165*j,-.23,0,-s*(.31+j*.348));
+    const h=.967-j*.12;
+    piece('quill',j===1?trim:pale,0,h*.296,0,.331,h,.289,0,0,0,steel);
+    piece('saber',base,0,h*.27,.089,.153,h*.887,.091,-.37);
+    piece('saber',color,0,h*.29,.148,.063,h*.619,.067,-.37,0,0,sun);
+    end();
+   }
+   piece('saber',pale,.249*s,1.334,.412,.328,.683,.178,-.06,.19*s,-.92*s);
+   piece('brow',color,s*.136,1.339,.49,.209,.067,.075,0,.24*s,s*.36,sun);
+  }
+  enamel(trim,0,1.294,.502,.188,.5,.19);
+  crystal(color,1.828+pulse,.582,t);
+  piece('halo',trim,0,1.779,0,1.103,1.103,1.103,1.32,.19*sin(t*.16),0,steel);
+  piece('halo',color,0,1.779,0,.938,.938,.938,1.32,.19*sin(t*.16),0,sun);
  }else{
   piece('plate',base,0,.411,0,1.137,.241,1.133);
   for(let i=0;i<(home?6:4);i++){

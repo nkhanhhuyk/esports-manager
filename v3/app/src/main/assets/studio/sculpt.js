@@ -75,3 +75,32 @@ function band(c,x,y,z,w,h,d,ry=0,rz=0){
 // Flared cloth panels with a folded hem and ambient shade under the belt.
 sculpt('fold',[[-.5,.958,.965,0,0,.42],[-.456,1,1],[-.378,.969,.99,0,0,.83],[-.19,.947,.959],[.25,.806,.876],[.5,.791,.813,0,0,.71]],12,.895);
 sculpt('lock',[[-.5,.025,.04,.36],[-.26,.57,.42,.093],[.033,1,.77,-.096],[.31,.95,1,-.1],[.5,.362,.29,0,0,.48]],8,.82);
+
+// Sculpted light with a broad cool shadow terminator. Keep authored colours
+// in the shadow instead of tinting everything the colour of the key light.
+// Runs after the standard lights, before output conversion and distance fog.
+function brushLight(material,metal){
+ material.customProgramCacheKey=()=>metal?'hammered':'woven';
+ material.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 eyeDir=normalize(vViewPosition);
+    vec3 sunDir=mat3(viewMatrix)*normalize(vec3(-.68, .88, .36));
+    float light=dot(normal,sunDir);
+    float gate=smoothstep(-.14, .14,light);
+    float bounce=smoothstep(-.88,.66,light);
+    float rimLight=1.-max(0.,dot(normal,eyeDir));
+    rimLight=rimLight*rimLight*smoothstep(-.84,.35,normal.y);
+    vec3 shade=mix(vec3(.25,.27,.46),vec3(.68,.72,.89),bounce);
+    vec3 lit=vec3(1.08,.98,.83)+.42*max(0.,light);
+    vec3 wash=diffuseColor.rgb*mix(shade,lit,gate);
+    outgoingLight=mix(outgoingLight,wash,.61);
+    outgoingLight+=vec3(.24,.38,.56)*rimLight*(.19+diffuseColor.rgb);
+    ${metal?`
+      float glint=dot(reflect(-eyeDir,normal),normalize(vec3(-.5,.9,.16)));
+      outgoingLight+=vec3(.54,.75,.93)*smoothstep(.84,.93,glint)*.36;
+      outgoingLight+=vec3(1.,.82,.48)*smoothstep(.98,1.,glint)*.48;
+    `:''}
+    #include <opaque_fragment>`);
+ };
+}
+brushLight(clay,false);brushLight(steel,true);brushLight(jewel,true);
