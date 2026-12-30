@@ -107,7 +107,7 @@ class FaceShotTest {
         rule.runOnIdle { vm.tab(Screen.Home) }; rule.waitForIdle()
         rule.runOnIdle { vm.go(Screen.Staff(staff.id)) }
         shot("faces-staff")
-        rule.runOnIdle { vm.tab(Screen.Settings) }; rule.waitForIdle()
+        rule.runOnIdle { vm.tab(Screen.Settings); vm.openAt(Screen.Settings, "Look") }; rule.waitForIdle()
         // The page's list (the tab rows scroll sideways too).
         rule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasText("Faces"))
         shot("faces-settings")

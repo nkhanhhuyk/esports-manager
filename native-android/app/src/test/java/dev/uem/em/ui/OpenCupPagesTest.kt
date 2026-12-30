@@ -51,7 +51,8 @@ class OpenCupPagesTest {
         while (x != null) { if (x.config.contains(SemanticsActions.OnClick)) return true; x = x.parent }
         return false
     }
-    private fun link(text: String) = assertTrue("$text is a link", nodes(text).any { tappable(it) })
+    /** (A club's name can stand behind its country's flag.) */
+    private fun link(text: String) = assertTrue("$text is a link", nodes(text, true).any { tappable(it) })
     private fun tap(text: String) { rule.onAllNodes(hasText(text), useUnmergedTree = true)[0].performClick(); rule.waitForIdle() }
     private fun tab(name: String) { rule.onNodeWithTag("tab:$name").performScrollTo().performClick(); rule.waitForIdle() }
     private fun wait(text: String, sub: Boolean = false) { rule.waitUntil(30_000) { shown(text, sub) }; rule.waitForIdle() }

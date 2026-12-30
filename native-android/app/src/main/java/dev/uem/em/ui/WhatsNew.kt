@@ -60,7 +60,7 @@ internal object WhatsNew {
         Release("30 December", listOf(
             Thing("Found your own club", "Your name, your crest, your colours and a first five of friends, at the bottom of your country's amateur league. In a new career, or leave your job for it. No board can dismiss you there.",
                 Icons.Rounded.Home, "Plan a club") { vm, w -> if (dev.uem.em.mgmt.OwnClub.mine(w)) vm.go(Screen.Org(w.userOrg)) else vm.openFounding(); true },
-            Thing("Leagues split and join", "A country with enough strong clubs and an audience of its own can leave the league it shares and start its own, which counts for the coefficient by itself. Two weak leagues can become one, and part again when both have grown. The Teams tab of a league shows how close it is.",
+            Thing("Leagues split and join", "A country with enough strong clubs can leave the league it shares and start its own, which counts for the coefficient by itself. Two weak leagues can become one, and part again when both have grown. The Teams tab of a league shows how close it is.",
                 Icons.Rounded.Refresh, "Events", where = page(Screen.Comps)),
             Thing("Pro or amateur, and from where", "A label under the name of every team and organisation says whether it is professional or amateur, and flags show where the clubs of a competition come from.",
                 Icons.Rounded.Star, "Teams", where = page(Screen.Teams)),
@@ -77,8 +77,8 @@ internal object WhatsNew {
             Thing("A widget for the home screen", "Your next match, your last result and the messages that wait, without opening the game. A tap leads to the match.",
                 Icons.Rounded.Home, "Settings", where = part(Screen.Settings, "Look")),
             Thing("Clubs start more teams", "Organisations with the money and the wish build a team in a game they do not play. The strong and the popular also have a second one in a game they play, in another country, like ONIC PH. So can you, on your organisation's page.",
-                Icons.Rounded.AddCircle, "Your organisation", "Once you run a club.") { vm, w -> if (w.userOrg >= 0) { vm.go(Screen.Org(w.userOrg)); true } else false },
-            Thing("Shorter pages", "Settings, training and the match overview are split into tabs, region standings fold.", Icons.Rounded.Menu, "Training", "Once you run a club.") { vm, w ->
+                Icons.Rounded.AddCircle, "Your organisation", "When you run a club.") { vm, w -> if (w.userOrg >= 0) { vm.go(Screen.Org(w.userOrg)); true } else false },
+            Thing("Shorter pages", "Settings, training and the match overview are split into tabs, region standings fold.", Icons.Rounded.Menu, "Training", "When you run a club.") { vm, w ->
                 if (w.userOrg >= 0) { vm.openAt(Screen.Squad, "Training"); true } else false },
         )),
     )

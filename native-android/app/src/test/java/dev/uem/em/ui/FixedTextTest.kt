@@ -22,7 +22,7 @@ class FixedTextTest {
     private val lists = setOf("MapForge.kt", "Meta.kt", "Neutrals.kt", "Runes.kt", "Items.kt", "GameData.kt", "Weapons.kt", "Words.kt", "Cities.kt", "ClubHomes.kt", "RealNames.kt", "NameBank.kt",
         "AiArt.kt", "GenLogos.kt", "Abilities.kt", "Plays.kt", "ShooterRound.kt", "Formats.kt", "WorldGen.kt", "Catalogue.kt", "PastTeams.kt", "LibraryUi.kt", "Links.kt")
     /** Clubs that a sentence really means. */
-    private val meant = setOf("NAVI", "Team Liquid", "SK Telecom T1", "Moscow Five")
+    private val meant = setOf("NAVI", "Team Liquid", "SK Telecom T1", "Moscow Five", "ONIC PH")
 
     @Test
     fun sentencesOfTheAppNameNobody() {

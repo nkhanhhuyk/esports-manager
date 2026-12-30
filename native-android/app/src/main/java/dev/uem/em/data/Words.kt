@@ -72,7 +72,9 @@ object Words {
             "allies arena been bite book break browser bytes carries claim comms cooler denies diaries does drama duo fair fees gain gonna " +
             "hangs hear hint holder hour index knew lobby look manager merger metas parties penta person plants plus points poor pour " +
             "prior rhinos roam rotate rotates safely salary series skill slows smaller sorry study sustain their times victory waits weak " +
-            "well with word zoom"
+            "well with word zoom " +
+            // 30 Dec 2026: coaches "on the brink", dragon "soul", a written match ("dies to a tower"), a club of your own, What's new.
+            "bit brain brink dies door fear soul tabs"
         ).split(' ').toHashSet()
 
     /** Teams of the past whose name in one word reads as an ordinary word or a place in a sentence, or is half of a made-up club's name ("Harbour Vipers"). */
