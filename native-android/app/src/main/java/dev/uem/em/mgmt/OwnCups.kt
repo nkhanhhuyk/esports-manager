@@ -135,6 +135,8 @@ object OwnCups {
     fun of(w: World, id: Int): OwnCup? = w.ownCups.firstOrNull { it.id == id }
     /** The cups of the organisation you run. */
     fun mine(w: World): List<OwnCup> = if (w.userOrg < 0) emptyList() else w.ownCups.filter { it.orgId == w.userOrg }
+    /** Whether a competition is such a cup (a farewell match has numbers of its own above them). */
+    fun isCup(c: Competition): Boolean = c.customId >= BASE && !Farewells.isMatch(c)
     fun cupOf(w: World, c: Competition): OwnCup? = if (c.customId < BASE) null else of(w, c.customId - BASE)
 
     private fun econ(o: Org) = 0.4 + GameData.economy(o.region)

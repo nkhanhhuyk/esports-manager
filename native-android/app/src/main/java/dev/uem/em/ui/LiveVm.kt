@@ -17,9 +17,10 @@ import dev.uem.em.sim.VetoSession
  * (the same AI as for any other match, so watching never changes the result) and every veto and
  * draft step is shown one at a time. Progress is kept in `World.live` after each game, so an
  * unfinished series resumes where it stopped (also after the app is closed). `rev` changes whenever
- * the screen should redraw.
+ * the screen should redraw. On a wide screen a second series can run beside the first ([second]): it is kept in `World.beside`,
+ * and players who are in the first ([taken]) cannot stand in for anybody in it.
  */
-class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, private val onProgress: () -> Unit = {}) {
+class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, var second: Boolean = false, taken: Set<Int> = emptySet(), private val onProgress: () -> Unit = {}) {
     val f = w.fixtures[fixtureId]
     // Both sides' preparation is fixed when the series starts (no-op when resuming a series).
     init { dev.uem.em.mgmt.Prep.lock(w, f) }
@@ -27,7 +28,7 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
     val series = LiveSeries(w, f, Array(2) { si ->
         val team = w.teams[if (si == 0) f.a else f.b]
         val c = w.comps[f.compId]
-        dev.uem.em.sim.Subs.standIns(w, c, team, dev.uem.em.mgmt.Supporters.lineupFor(w, c, team, dev.uem.em.mgmt.Playbooks.lineup(w,f,team,Lineups.ensure(w, team).toList())), emptySet(), si).let { standIns.addAll(it.second); it.first }
+        dev.uem.em.sim.Subs.standIns(w, c, team, dev.uem.em.mgmt.Supporters.lineupFor(w, c, team, dev.uem.em.mgmt.Playbooks.lineup(w,f,team,Lineups.ensure(w, team).toList())), taken, si).let { standIns.addAll(it.second); it.first }
     }, notes0 = standIns)
     /** Watching only: neither team is yours (or you chose to watch). */
     val spectator = spectatorWanted || (!w.isMine(f.a) && !w.isMine(f.b))
@@ -41,6 +42,8 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
     var draft: DraftSession? = null
     var game: GameRecord? = null
     var rev by mutableIntStateOf(0)
+    /** Everybody who plays or sits on a bench in this series. */
+    val people: Set<Int> get() = (series.lineups.flatMap { it.toList() } + series.bench.flatMap { it.toList() }).filterTo(HashSet()) { it >= 0 }
     // (Above the block below: a series without a draft that goes on from a saved state starts its next map there at once.)
     /** Rounds before which you called a tactical timeout in the current map (shooters, your matches). */
     val myTimeouts = ArrayList<Int>()
@@ -51,7 +54,7 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
     val resumed: Boolean
 
     init {
-        val saved = w.live?.takeIf { it.fixtureId == f.id }
+        val saved = w.unfinished(f.id)
         resumed = saved != null && saved.games.isNotEmpty()
         if (saved != null && (saved.games.isNotEmpty() || saved.maps.isNotEmpty())) {
             series.restore(saved)
@@ -67,7 +70,7 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
     private fun bump() { rev++ }
 
     private fun persist() {
-        if (stage != "result") w.live = series.liveState(spectator)
+        if (stage != "result") series.liveState(spectator).let { if (second) w.beside = it else w.live = it }
         onProgress()
     }
 
@@ -248,7 +251,7 @@ class LiveMatch(val w: World, fixtureId: Int, spectatorWanted: Boolean = false, 
     private fun finish() {
         if (stage != "result" && !f.done) Advance.apply(w, series.outcome())
         dev.uem.em.mgmt.Spoilers.reveal(w, f.id)
-        w.live = null
+        if (second) w.beside = null else w.live = null
         stage = "result"
         onProgress()
         bump()

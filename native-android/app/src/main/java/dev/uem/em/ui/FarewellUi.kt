@@ -183,7 +183,7 @@ private fun Result(vm: GameVm, w: World, f: Farewell) {
     Text("${if (won) "Won" else "Lost"} ${max(fx.scoreA, fx.scoreB)}–${min(fx.scoreA, fx.scoreB)}", color = if (won) Ui.win else Ui.loss, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     KV("Played", Dates.format(fx.day))
     Row(verticalAlignment = Alignment.CenterVertically) { Facts("Against "); TeamLink(w, f.otherTeam, weight = FontWeight.SemiBold) }
-    line(w, f, p.id, t)?.let { KV("${whose(p.handle)} last line", it) }
+    line(w, f, p.id, t)?.let { KV("Their last line", it) }
     KV("Visitors", "%,d".format(f.crowd))
     KV("New supporters", "%,d".format(f.fans.roundToInt()))
     CardLink("Match details") { vm.go(Screen.Match(fx.id)) }
@@ -228,7 +228,7 @@ private fun Side(vm: GameVm, w: World, f: Farewell, page: FarewellPage?, against
                 else {
                     Column(Modifier.weight(1f)) {
                         PlayerChip(m.p, vm, 22.dp)
-                        Facts(if (m.p.id == f.playerId) "Their last match" else about(w, m, against))
+                        Muted(if (m.p.id == f.playerId) "Their last match" else about(w, m, against), clubs = listOf(m.p.teamId))
                     }
                     if (f.status >= Farewells.PLAYED) Num(line(w, f, m.p.id, t) ?: "—") else Ovr(Farewells.level(m.p))
                 }

@@ -73,7 +73,8 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
     val ends = remember(g) { ev.filter { it.kind == "roundEnd" } }
     val dur = max(1, g.duration).toFloat()
     val startAt = remember(g) { ReplayJump.seconds.takeIf { it >= 0 }?.toFloat()?.also { ReplayJump.seconds = -1 } ?: (rounds.getOrNull((rounds.size * LiveDefaults.startFraction).toInt())?.t?.toFloat() ?: 0f) }
-    var time by remember(g) { mutableFloatStateOf(startAt) }
+    // (Saved, so that a match put beside another, or shown again on the folded screen, goes on where it was.)
+    var time by androidx.compose.runtime.saveable.rememberSaveable(g) { mutableFloatStateOf(startAt) }
     var playing by remember(g) { mutableStateOf(LiveDefaults.autoplay) }
     var speed by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(2) }
     var names by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
@@ -224,10 +225,11 @@ fun ShooterReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable
             TextButton(onClick = { if (time >= dur) { time = 0f; playing = true } else playing = !playing }) { Text(if (time >= dur) "Replay" else if (playing) "Pause" else "Play", color = Ui.accent) }
             for (sp in listOf(1, 2, 4, 8, 16)) TextButton(onClick = { speed = sp }) { Text("${sp}×", color = if (speed == sp) Ui.accent else Ui.muted, fontSize = 12.sp) }
             TextButton(onClick = { time = dur; playing = false }) { Text("Skip to end", color = Ui.muted, fontSize = 12.sp) }
-            LiveHooks.onTimeout?.let { call ->
-                val left = LiveHooks.timeoutsLeft
+            val hooks = LocalLiveHooks.current
+            hooks?.onTimeout?.let { call ->
+                val left = hooks.timeoutsLeft
                 val next = (round?.n?.takeIf { it >= 0 } ?: ri) + 1
-                TextButton(enabled = left > 0 && time < dur && next < rounds.size && next !in LiveHooks.timeouts, onClick = { playing = false; call(next, Ti) }) {
+                TextButton(enabled = left > 0 && time < dur && next < rounds.size && next !in hooks.timeouts, onClick = { playing = false; call(next, Ti) }) {
                     Text("Tactical timeout ($left left)", color = if (left > 0) Ui.gold else Ui.muted, fontSize = 12.sp)
                 }
             }

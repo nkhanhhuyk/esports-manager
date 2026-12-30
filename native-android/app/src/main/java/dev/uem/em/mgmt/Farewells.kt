@@ -181,7 +181,16 @@ object Farewells {
     /** Everybody who can be asked: old teammates, old rivals, and others who fill a gap. */
     class People(val mates: List<Mate>, val rivals: List<Mate>, val guests: List<Mate>)
 
-    private fun peak(p: Player): Double = max(p.ca, p.caHistory.maxOrNull()?.toDouble() ?: 0.0)
+    /**
+     * How good they were at their best. Of real players who stopped before the career began only what is left of it is known; what
+     * they won in real life says the rest (three world titles and the league's: about 72, one league title: about 58).
+     */
+    private fun peak(p: Player): Double = max(max(p.ca, p.caHistory.maxOrNull()?.toDouble() ?: 0.0), once(p))
+    private fun once(p: Player): Double {
+        if (!p.real) return 0.0
+        val pts = HistoryBook.legend(GameChanges.home(p), p.handle)?.points ?: return 0.0
+        return 55 + 25 * pts / (pts + 25)
+    }
     /** For one evening everybody who has stopped, or has been without a club, plays nearly as in their best years. */
     fun level(p: Player): Double = if (p.retired || p.teamId < 0) max(p.ca, peak(p) * STILL) else p.ca
     /** ... and nobody comes to see them lose: what is left between the two sides, in ability, staff and team play, is evened out almost completely. */
@@ -461,8 +470,8 @@ object Farewells {
         if (b.any { it < 0 }) f.rivals = false
         val t = Catalogue.get(p.titleId)
         val one = squad(w, f, "${p.handle} & Friends", OwnClub.shortOf("${p.handle} Friends").ifEmpty { p.handle.take(4).uppercase() }, "*F${f.id}", a,
-            "${p.handle} and old teammates, for one evening: the farewell match ${team.name} hold.")
-        val two = if (f.rivals) squad(w, f, "${whose(p.handle)} Rivals", "RIV", "*G${f.id}", b, "Players ${p.handle} often played against, for one evening: the farewell match ${team.name} hold.") else team
+            "${p.handle} and old teammates, for one evening: the farewell match ${team.name} hold. Whoever has stopped plays nearly as in their best years.")
+        val two = if (f.rivals) squad(w, f, "${whose(p.handle)} Rivals", "RIV", "*G${f.id}", b, "Players ${p.handle} often played against, for one evening: the farewell match ${team.name} hold. Whoever has stopped plays nearly as in their best years.") else team
         f.sideTeam = one.id; f.otherTeam = two.id
         val stage = Stage("Farewell match", StageType.SINGLE_ELIM, f.start, 3, listOf(0, 1, 2, 3, 4, 5, 6), daysBetween = 1)
         val comp = Season.mk(w, t, Dates.year(f.start), "Farewell to ${p.handle}", "BYE", CompTier.CUSTOM, null, listOf("ids:${one.id},${two.id}"), listOf(stage), 0.0, (6 + f.legacy / 10).roundToInt().coerceAtMost(30), emptyList())

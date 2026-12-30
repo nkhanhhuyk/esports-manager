@@ -47,6 +47,23 @@ class SaveFormatTest {
         return out
     }
 
+    /** A live series that was left after a game (its replay is dropped then): the career opens, and the series goes on from that game. */
+    @Test
+    fun anUnfinishedLiveSeriesOpens() {
+        TestData.init(); BoxStore.clear()
+        val w = WorldGen.create(TestData.source, "fmt-live", "L", Dates.day(2027, 1, 15), titles = listOf("lol"))
+        fun next() = w.fixtures.firstOrNull { !it.done && it.a >= 0 && it.b >= 0 && it.bestOf >= 3 }
+        var days = 0; while (next() == null && days++ < 60) Advance.run(w, 1)
+        val f = next()!!
+        val lineups = arrayOf(w.teams[f.a].lineup.toList(), w.teams[f.b].lineup.toList())
+        val g = dev.uem.em.sim.SeriesSim.run(w, f, lineups, record = true).record.games.first().also { it.replay = null }
+        w.live = dev.uem.em.model.LiveState(f.id, mutableListOf(g))
+        val dir = File("build/savelive").apply { deleteRecursively(); mkdirs() }
+        val x = SaveStore(dir).let { it.save("live", w, "L"); it.load("live") }
+        assertEquals(f.id, x.live!!.fixtureId); assertEquals(g.winner, x.live!!.games.single().winner); assertEquals(g.lines.size, x.live!!.games.single().lines.size)
+        dir.deleteRecursively()
+    }
+
     @Test
     fun roundTripAndMigration() {
         TestData.init(); BoxStore.clear()

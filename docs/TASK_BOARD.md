@@ -21,7 +21,7 @@ preset. For the Original and Arena editions; version 3 stays with Codex.
 | RQ10 Found your own club (list of 29 Dec, 1) | P1 | Claude Code | done | `mgmt/OwnClub.kt`, `ui/OwnClubUi.kt`; `OwnClubTest`, `OwnClubPageTest`; the first two years of clubs in five countries measured |
 | RQ11 Start in an earlier year (2) | P1 | Claude Code | planned | |
 | RQ12 What's new, in the app (4) | P2 | Claude Code | done | `ui/WhatsNew.kt`; a new entry with every new feature; `ui.WhatsNewTest` presses every button |
-| RQ13 Two live matches side by side (7) | P2 | Claude Code | planned | |
+| RQ13 Two live matches side by side (7) | P2 | Claude Code | done | `ui/LiveStage.kt`, `World.beside`; `ui.TwoMatchesTest` |
 | RQ14 A rival manager (8) | P2 | Claude Code | planned | |
 | RQ15 The clubs' meeting (9) | P2 | Claude Code | planned | |
 | RQ16 Expansion draft (10) | P2 | Claude Code | done | `mgmt/ExpansionDraft.kt`, `ui/ExpansionDraftUi.kt`, `Leagues.grow`; `ExpansionDraftTest`, `ExpansionDraftPageTest` |

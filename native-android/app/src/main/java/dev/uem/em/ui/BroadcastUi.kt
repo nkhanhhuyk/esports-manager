@@ -43,7 +43,7 @@ object BroadcastUi {
     /** The series so far for this game: (game number, wins of the series' first and second team before it), or null if unknown. */
     @Composable
     fun seriesContext(w: World, f: Fixture, g: GameRecord): Pair<Int, IntArray>? {
-        val games = (LocalMatchRecord.current ?: dev.uem.em.game.BoxStore.cached(w, f.id))?.games?.takeIf { gs -> gs.any { it === g } } ?: LiveHooks.seriesGames?.takeIf { gs -> gs.any { it === g } }
+        val games = (LocalMatchRecord.current ?: dev.uem.em.game.BoxStore.cached(w, f.id))?.games?.takeIf { gs -> gs.any { it === g } } ?: LocalLiveHooks.current?.seriesGames?.takeIf { gs -> gs.any { it === g } }
         val list = games ?: return null
         val idx = list.indexOfFirst { it === g }
         val wins = IntArray(2)

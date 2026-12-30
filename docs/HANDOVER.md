@@ -6,7 +6,7 @@ The owner's request of 30 Dec is in work: `TASK_BOARD.md` → RQ1 to RQ21, [sess
 opening of a career, the picture links, the rule for who switches games, the ranked matches behind the solo queue ladder, organisations that start teams in
 other games, matches in MOBAs that play more like professional ones, smaller saves that open faster, players who move on when no club wants them, one organisation
 behind every club of a brand, a second world event, the market for coaches, written commentary, fewer absurd stat lines, a notification when simulating is done, shorter
-pages, the What's new page, the home screen widget, a club of one's own, expansion drafts, a cup of one's own, farewell matches, organisations that give single teams up and the shirt of the season. In no APK yet. The owner's second message of 30 Dec is RQ22 to RQ28, the third RQ29 to RQ33, the fourth RQ34 and RQ35.
+pages, the What's new page, the home screen widget, a club of one's own, expansion drafts, a cup of one's own, farewell matches, organisations that give single teams up, the shirt of the season and two live matches at once. In no APK yet. The owner's second message of 30 Dec is RQ22 to RQ28, the third RQ29 to RQ33, the fourth RQ34 and RQ35.
 
 **What to know about the new code:**
 
@@ -31,6 +31,10 @@ pages, the What's new page, the home screen widget, a club of one's own, expansi
   the field), `evening` after them (visitors, tickets), `onFinished` after the final.
 - **Shirts** (`mgmt/Shirts.kt`, `World.shirts`): `Shirts.kit(w, org, season)` is what any club wears; only shirts of the organisation you run are kept. While one is in the shops, `Economy.monthly` counts
   merchandise at `Shirts.share` and has a line "Shirts" of its own. `ShirtPicture` draws one from its `Kit`.
+- **Two live matches** (`ui/LiveStage.kt`): `GameVm.live` and `GameVm.beside`, in the save `World.live` and `World.beside`; whoever asks for an unfinished series of a match calls `World.unfinished(fixtureId)`.
+  The viewers' hooks are no longer global: `LiveHooks` is made for each live screen and comes through `LocalLiveHooks`.
+- **The list of a save's collections** (`ChunkedSave.allCollections`) encodes nothing but collections: protobuf refuses a null when every element is asked for, so one nullable field in the core was enough
+  to keep a career from opening. `SaveFormatTest.anUnfinishedLiveSeriesOpens` holds that.
 - **Farewell matches** (`mgmt/Farewells.kt`, `World.farewells`): a competition with `customId >= 2,000,000` (`Farewells.isMatch(c)`), whose sides are teams made for the evening (`Farewells.isSide(team)`,
   `nationalOf` "*F…" and "*G…"). Players who have stopped can play for them, and `Advance.apply` and `Progress.finish` leave statistics, ratings and Elo alone. Code that adds something
   after every match has to do the same.

@@ -26,7 +26,7 @@ object FearlessPlan {
 
     fun prepare(w: World, f: Fixture, side: Int): Plan {
         val t = Catalogue.get(f.titleId)
-        val state = w.live?.takeIf { it.fixtureId == f.id }
+        val state = w.unfinished(f.id)
         val games = state?.games.orEmpty()
         val played = Array(2) { HashSet<String>() }
         for (g in games) for (line in g.lines) if (line.charId.isNotEmpty()) played[line.team].add(line.charId)

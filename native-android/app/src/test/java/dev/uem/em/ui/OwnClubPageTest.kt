@@ -48,6 +48,8 @@ class OwnClubPageTest {
         for (i in 0 until lists.fetchSemanticsNodes().size) runCatching { lists[i].performScrollToNode(hasText(text, substring = part, ignoreCase = true)); rule.waitForIdle(); return }
         throw AssertionError("not on the page: $text")
     }
+    /** The club is made beside the page (GameVm.foundClub): the test waits for it, on a busy computer too. */
+    private fun founded(vm: GameVm) { rule.waitForIdle(); rule.waitUntil(120_000) { vm.busy == null }; rule.waitForIdle() }
     private fun shot(name: String) = rule.runOnIdle { PageShots.of(rule.activity.window.decorView, "$name${if (dev.uem.em.BuildConfig.ARENA) "-arena" else ""}") }
     @org.junit.After fun tidy() = PageShots.tidy()
 
@@ -88,7 +90,7 @@ class OwnClubPageTest {
         assertTrue(vm.planTouched); shot("own-friend")
         assertNull(OwnClub.problem(w, vm.plan!!))
         tap("Found the club"); assertTrue(shown("Found Merlion Five?")); shot("own-ask")
-        nodes("Found the club").let { all -> all[all.fetchSemanticsNodes().size - 1].performClick() }; rule.waitForIdle()
+        nodes("Found the club").let { all -> all[all.fetchSemanticsNodes().size - 1].performClick() }; founded(vm)
         val club = w.ownClubs.single()
         assertEquals(club.orgId, w.userOrg); assertEquals("Merlion Five", w.orgs[club.orgId].name); assertEquals("Kopi", w.players[club.first[0]].handle)
         assertTrue(OwnClub.mine(w)); assertTrue(AmateurJobs.runs(w, w.teams[w.orgs[club.orgId].teams.single()]))
@@ -116,7 +118,7 @@ class OwnClubPageTest {
         assertTrue(shown("You leave T1 today.")); shot("own-leave")
         nodes("Cancel").let { it[it.fetchSemanticsNodes().size - 1].performClick() }; rule.waitForIdle()
         assertEquals("nothing happened", "T1", w.orgs[w.userOrg].name)
-        tap("Found the club"); nodes("Found the club").let { all -> all[all.fetchSemanticsNodes().size - 1].performClick() }; rule.waitForIdle()
+        tap("Found the club"); nodes("Found the club").let { all -> all[all.fetchSemanticsNodes().size - 1].performClick() }; founded(vm)
         assertEquals(name, w.orgs[w.userOrg].name); assertNull(w.board); assertFalse(vm.founding)
         assertTrue(shown(name, true)); shot("own-after")
     }

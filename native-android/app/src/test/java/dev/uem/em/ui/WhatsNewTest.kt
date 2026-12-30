@@ -85,8 +85,8 @@ class WhatsNewTest {
             if (x.where == null) continue
             rule.runOnIdle { vm.edit(); vm.tab(Screen.Home); vm.go(Screen.New) }; rule.waitForIdle()
             tap(tagged("new:${x.title}"))
-            // (No league takes in clubs in this career's first winter: the button says when there will be a draft.)
-            if (x.title == "Expansion drafts" && w.drafts.isEmpty()) { assertEquals(Screen.New, vm.screen); assertTrue(shown(x.later)); continue }
+            // (No league takes in clubs in this career's first winter, and nobody of the club has stopped: the button says when there will be something.)
+            if (x.title == "Expansion drafts" && w.drafts.isEmpty() || x.title == "Farewell matches" && w.farewells.isEmpty()) { assertEquals(Screen.New, vm.screen); assertTrue(shown(x.later)); continue }
             assertNotEquals("${x.title} opens a page", Screen.New, vm.screen)
             rule.waitForIdle(); assertNull("${x.title}: ${vm.screen} has no tab ${UiDefaults.open}", UiDefaults.open)
         }

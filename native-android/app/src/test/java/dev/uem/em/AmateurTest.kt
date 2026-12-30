@@ -270,6 +270,11 @@ class AmateurTest {
             assertEquals("${league.name}: universities", Circuits.UNIVERSITIES, own.count { it.kind == Circuits.COLLEGIATE })
             assertTrue("${league.name}: community clubs", own.count { it.kind == Circuits.AMATEUR } >= 4)
             for (c in own) assertTrue("${c.name}: ${c.roster.size} players", c.roster.size >= 5)
+            for (c in own.filter { it.dataNote.startsWith("Fictional") }) assertTrue("${c.name} is from the league's country", league.isHome(Amateur.home(w, c)))
+            // ... and it stays at that: four universities for each top league, however often it is looked at.
+            val unis = Circuits.teamsOf(w, "lol", null, Circuits.COLLEGIATE).size
+            assertEquals("universities of all top leagues", Circuits.UNIVERSITIES * Circuits.tops(w, "lol").size, unis)
+            Circuits.plan(w, w.season); assertEquals("no more of them", unis, Circuits.teamsOf(w, "lol", null, Circuits.COLLEGIATE).size)
         } else {
             assertEquals("a second division", 2, league.tier)
             val upper = w.leagues[league.upperId]

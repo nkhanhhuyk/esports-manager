@@ -1291,43 +1291,73 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     /** A series being played live (draft / veto and the 2D view). */
     var live by mutableStateOf<LiveMatch?>(null)
         private set
+    /** A second one beside it, on a wide screen ([LiveStage]). */
+    var beside by mutableStateOf<LiveMatch?>(null)
+        private set
+
+    /** The coaches play a series left unfinished to its end. */
+    private fun byCoaches(w: World, state: dev.uem.em.model.LiveState) {
+        val old = w.fixtures[state.fixtureId]; val second = state === w.beside
+        if (!old.done) {
+            LiveMatch(w, old.id, second = second).simRest()
+            toast = "${w.teams[old.a].short} vs ${w.teams[old.b].short} was finished by the coaches"
+        }
+        if (second) w.beside = null else w.live = null
+    }
+
+    private fun open(w: World, fixtureId: Int, spectate: Boolean, second: Boolean = false, taken: Set<Int> = emptySet()): LiveMatch {
+        if (fixtureId !in w.watched) { w.watched.add(fixtureId); while (w.watched.size > 200) w.watched.removeAt(0) }
+        // Without control of tactics the head coach drafts and plays; you watch.
+        // (A save of the last game that is still being written when the result is entered is simply made again: no "Save failed".)
+        return LiveMatch(w, fixtureId, spectate || !dev.uem.em.mgmt.NationalJobs.mayPlay(w, w.fixtures[fixtureId]), second, taken) { unsaved = true; save(silent = true, auto = true) }
+    }
 
     /**
-     * Play (your match) or watch (any match) a series live. Only one series can be live at a time:
-     * an unfinished one is completed by the coaches first, so no watched game is ever lost.
+     * Play (your match) or watch (any match) a series live. Other unfinished series are completed by the coaches first, so no
+     * watched game is ever lost; of two that were side by side, the one you do not open waits.
      */
     fun startLive(fixtureId: Int, spectate: Boolean = false) {
         val w = world ?: return
         // (One already open: the second of two hurried taps. Opening it again would go on to the next map at once.)
         if (busy != null || live != null || needsReload()) return
         if (sim != null) { toast = "Stop the simulation first"; return }
-        val pending = w.live
-        if (pending != null && pending.fixtureId != fixtureId && !w.fixtures[pending.fixtureId].done) {
-            val old = w.fixtures[pending.fixtureId]
-            LiveMatch(w, pending.fixtureId).simRest()
-            toast = "${w.teams[old.a].short} vs ${w.teams[old.b].short} was finished by the coaches"
-        }
-        if (fixtureId !in w.watched) { w.watched.add(fixtureId); while (w.watched.size > 200) w.watched.removeAt(0) }
-        // Without control of tactics the head coach drafts and plays; you watch.
-        // (A save of the last game that is still being written when the result is entered is simply made again: no "Save failed".)
-        live = LiveMatch(w, fixtureId, spectate || !dev.uem.em.mgmt.NationalJobs.mayPlay(w, w.fixtures[fixtureId])) { unsaved = true; save(silent = true, auto = true) }
+        if (w.beside?.fixtureId == fixtureId) { val x = w.live; w.live = w.beside; w.beside = x }
+        else if (w.live?.fixtureId != fixtureId) for (st in listOfNotNull(w.beside, w.live)) byCoaches(w, st)
+        live = open(w, fixtureId, spectate)
+    }
+
+    /** A second series beside the one on the screen: yours are played, others watched. */
+    fun startBeside(fixtureId: Int) {
+        val w = world ?: return
+        val first = live ?: return
+        val f = w.fixtures.getOrNull(fixtureId) ?: return
+        if (busy != null || sim != null || beside != null || f.done || f.a < 0 || f.b < 0 || first.f.id == fixtureId || needsReload()) return
+        w.beside?.takeIf { it.fixtureId != fixtureId }?.let { byCoaches(w, it) }
+        beside = open(w, fixtureId, spectate = false, second = true, taken = first.people)
     }
 
     /**
      * Leaving a live series (its result screen): its 2D replays are not kept either — the box score, draft and
      * statistics stay; only the frames for the 2D map go (storage and memory). Simulated series never keep one.
+     * A second series on the screen goes on alone.
      */
-    fun endLive() {
-        val fid = live?.f?.id
-        live = null
-        world?.let { w ->
-            if (fid != null) {
-                BoxStore.stripReplays(w, fid)
-                w.live?.takeIf { it.fixtureId == fid }?.games?.forEach { it.replay = null }
-            }
+    fun endLive(which: LiveMatch? = live) {
+        val w = world
+        val other = if (which === beside) live else beside
+        live = other
+        beside = null
+        if (w != null && which != null) {
+            BoxStore.stripReplays(w, which.f.id)
+            w.unfinished(which.f.id)?.games?.forEach { it.replay = null }
+            if (other?.second == true) { val x = w.live; w.live = w.beside; w.beside = x; other.second = false }
         }
         unsaved = true
         touch()
+    }
+
+    /** Leaving the live view with everything in it: what is not over waits on Home. */
+    fun leaveLive() {
+        while (live != null) endLive()
     }
 
     companion object {

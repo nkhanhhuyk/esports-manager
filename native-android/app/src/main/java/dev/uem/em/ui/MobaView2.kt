@@ -83,7 +83,8 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
     val sideNames = if (t.id == "dota2") "Radiant" to "Dire" else "Blue" to "Red"
     val dur = g.duration.toFloat().coerceAtLeast(60f)
     val start = remember(g) { ReplayJump.seconds.takeIf { it >= 0 }?.toFloat()?.coerceIn(0f, dur).also { ReplayJump.seconds = -1 } ?: (dur * LiveDefaults.startFraction) }
-    var time by remember(g) { mutableFloatStateOf(start) }
+    // (Saved, so that a match put beside another, or shown again on the folded screen, goes on where it was.)
+    var time by androidx.compose.runtime.saveable.rememberSaveable(g) { mutableFloatStateOf(start) }
     var playing by remember(g) { mutableStateOf(LiveDefaults.autoplay) }
     var speed by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(8) }
     var names by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
@@ -446,14 +447,15 @@ fun MobaReplayViewer(w: World, f: Fixture, g: GameRecord, after: (@Composable ()
         }
         if (bc) BroadcastUi.Bookmarks(w, f, moments, Ti, { teams[it].short }, { teamCol[mapSide(it)] }) { s -> time = (s - 4).coerceAtLeast(0).toFloat(); playing = false; slate = false }
         // Your live game: coach calls (the rest of the game is played again from now with the call in effect).
-        LiveHooks.onCall?.let { call ->
-            if (time < dur - 5f) Card("Coach calls", right = { Facts("${LiveHooks.callsLeft} left this game", 11) }) {
+        val hooks = LocalLiveHooks.current
+        hooks?.onCall?.let { call ->
+            if (time < dur - 5f) Card("Coach calls", right = { Facts("${hooks.callsLeft} left this game", 11) }) {
                 Facts("A call holds for ${dev.uem.em.sim.MobaEngine.CALL_SECONDS / 60}½ minutes from now and changes how your team plays from here; nothing before this moment changes.", 11)
-                LiveHooks.calls.lastOrNull()?.let { (sec, c) -> Facts("Last call at ${clock(sec)}: ${dev.uem.em.sim.MobaEngine.CALLS.firstOrNull { it.first == c }?.second?.substringBefore(':') ?: c}", 11) }
+                hooks.calls.lastOrNull()?.let { (sec, c) -> Facts("Last call at ${clock(sec)}: ${dev.uem.em.sim.MobaEngine.CALLS.firstOrNull { it.first == c }?.second?.substringBefore(':') ?: c}", 11) }
                 Gap(4)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                    for ((id, desc) in dev.uem.em.sim.MobaEngine.CALLS) Pill(desc.substringBefore(':'), if (LiveHooks.callsLeft > 0) Ui.accentSoft else Ui.card2, if (LiveHooks.callsLeft > 0) Ui.accent else Ui.muted) {
-                        if (LiveHooks.callsLeft > 0) call(id, Ti)
+                    for ((id, desc) in dev.uem.em.sim.MobaEngine.CALLS) Pill(desc.substringBefore(':'), if (hooks.callsLeft > 0) Ui.accentSoft else Ui.card2, if (hooks.callsLeft > 0) Ui.accent else Ui.muted) {
+                        if (hooks.callsLeft > 0) call(id, Ti)
                     }
                 }
                 for ((id, desc) in dev.uem.em.sim.MobaEngine.CALLS) Facts("• ${desc}", 10)

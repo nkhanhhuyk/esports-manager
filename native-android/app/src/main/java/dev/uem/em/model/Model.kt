@@ -249,6 +249,8 @@ class World(
     val farewells: MutableList<dev.uem.em.mgmt.Farewell> = ArrayList(),
     /** The shirts of the clubs you run, one for each season (see mgmt.Shirts; what other clubs wear is worked out). */
     val shirts: MutableList<dev.uem.em.mgmt.Shirt> = ArrayList(),
+    /** A second unfinished live series, played beside [live] on a wide screen. */
+    var beside: LiveState? = null,
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -295,6 +297,8 @@ class World(
 
     /** A team whose matches are yours: one of your club's, or the national team you coach (whose players are not your club's: see [isUserTeam]). */
     fun isMine(teamId: Int) = teamId >= 0 && (isUserTeam(teamId) || teamId == nationalTeam)
+    /** What is kept of a series left unfinished in the live view: it goes on from there. */
+    fun unfinished(fixtureId: Int): LiveState? = live?.takeIf { it.fixtureId == fixtureId } ?: beside?.takeIf { it.fixtureId == fixtureId }
 }
 
 @Serializable

@@ -35,7 +35,7 @@ internal fun PrepDepth(w: World, f: Fixture, side: Int, version: Int) {
     val t = dev.uem.em.titles.Catalogue.get(f.titleId)
     val mode = Fearless.played(t, w.comps[f.compId])
     if (!Fearless.locksPicks(mode) || f.done) return
-    val plan = remember(w, f.id, side, version, w.live) { FearlessPlan.prepare(w, f, side) }
+    val plan = remember(w, f.id, side, version, w.live, w.beside) { FearlessPlan.prepare(w, f, side) }
     Card("Fearless pool planner") { Depth(w, t, mode, plan) }
 }
 

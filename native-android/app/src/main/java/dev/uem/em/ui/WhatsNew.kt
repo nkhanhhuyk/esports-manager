@@ -52,8 +52,12 @@ internal object WhatsNew {
     }
 
     val RELEASES: List<Release> = listOf(
-        Release("Newest", listOf(
-            Thing("This season's shirt", "Design what your club wears: pattern, cut, colours, and a company that pays for its place. You set the price and how many are made. How it sells depends on what supporters think of it and on your season, and in February they vote for the shirt of the year among all clubs.",
+        Release("December 2026", listOf(
+            Thing("Found your own club", "Your name, your crest, your colours and a first five of friends, at the bottom of your country's amateur league. In a new career, or leave your job for it. No board can dismiss you there.",
+                Icons.Rounded.Home, "Plan a club") { vm, w -> if (dev.uem.em.mgmt.OwnClub.mine(w)) vm.go(Screen.Org(w.userOrg)) else vm.openFounding(); true },
+            Thing("Two live matches at once", "On the unfolded screen \"$ANOTHER\" in the live view puts another match beside the one you watch or play, with its own draft, map and coach calls. Folded again, you switch between the two.",
+                Icons.Rounded.PlayArrow, "Match centre") { vm, _ -> vm.go(Screen.Watch); true },
+            Thing("This season's shirt", "Design what your club wears: pattern, cut, colours, and a company that pays for its place. You set the price and how many are made. Sales depend on what supporters think of it and on your season. In February they vote for the shirt of the year.",
                 Icons.Rounded.ShoppingCart, "Shirt") { vm, w -> (w.userOrg >= 0).also { if (it) vm.go(Screen.Shirt()) } },
             Thing("Farewell matches", "Call a legend of your club back for one evening when they have stopped: old teammates beside them, today's team or old rivals against them. You choose the evening, the hall, who plays and where the money goes. Other clubs do it for their greatest too.",
                 Icons.Rounded.Favorite, "Club legends", "From 1 January on, when somebody who meant a lot to your club has stopped. The way to one is on their page.") { vm, w ->
@@ -66,10 +70,6 @@ internal object WhatsNew {
             Thing("Expansion drafts", "When a top league takes in two clubs, the others name whom they keep and the new ones pick from the rest on New Year's Day. Name your own list, or offer for a place and build a team from the picks.",
                 Icons.Rounded.Person, "Open the draft", "Leagues announce their growth on 22 November. Your inbox says so when your league is one of them.") { vm, w ->
                 w.drafts.lastOrNull { it.status != dev.uem.em.mgmt.ExpansionDraft.OFF }?.let { vm.go(Screen.ExpansionDraft(it.leagueId, it.season)); true } ?: false },
-        )),
-        Release("30 December", listOf(
-            Thing("Found your own club", "Your name, your crest, your colours and a first five of friends, at the bottom of your country's amateur league. In a new career, or leave your job for it. No board can dismiss you there.",
-                Icons.Rounded.Home, "Plan a club") { vm, w -> if (dev.uem.em.mgmt.OwnClub.mine(w)) vm.go(Screen.Org(w.userOrg)) else vm.openFounding(); true },
             Thing("Leagues split and join", "A country with enough strong clubs can leave the league it shares and start its own, which counts for the coefficient by itself. Two weak leagues can become one, and part again when both have grown. The Teams tab of a league shows how close it is.",
                 Icons.Rounded.Refresh, "Events", where = page(Screen.Comps)),
             Thing("Pro or amateur, and from where", "A label under the name of every team and organisation says whether it is professional or amateur, and flags show where the clubs of a competition come from.",

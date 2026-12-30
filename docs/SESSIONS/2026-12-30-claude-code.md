@@ -145,6 +145,26 @@ second countries existed since the morning (RQ5, RQ32: 9 to 16 a winter and 1 to
 * The review in November takes 0.2 to 0.6 seconds in a career of six years, in parts of at most 54 ms, so no frame waits for it.
 * Two odd entries on rosters found by the check were older faults (a player who had stopped and one who had changed games were called up again by an amateur club); both ways are closed.
 
+## Two live matches (RQ13)
+
+* From 600 × 480 dp the live view has room for two matches side by side; below that, tabs switch between them. A match is moved from one place to the other when the phone is folded or opened, not made
+  again: the first version started the game from the beginning.
+* A second match can only be one in which nobody of the first one plays. Leaving keeps both (`World.live`, `World.beside`); a simulated day finishes them from the games already played.
+* The test of leaving and coming back found the worst fault of this session: **a career saved with an unfinished live match did not open any more**. The same test on the pushed code of the day failed too,
+  so it is older: since the save format of 1 December. Reading a save encoded the whole world once to find its lists, and the replays that the live view had dropped cannot be encoded. Now only the lists
+  are looked at, which is also less work.
+
+## The first complete test round and why its build was not delivered
+
+The commit `f622d89` was compiled completely and tested: 73 page-test classes (71 pass) and the 150 shortest other classes (149 pass), three of the longest as well. What failed:
+
+* `ui.OwnClubPageTest`: the test did not wait for the club to be made. Corrected.
+* `ui.FixedTextTest`: "March" in a text of the cup planner's source would open the player of that name. No page showed it. Reworded.
+* `AmateurTest`: a new top league of a country had one university instead of four. A real fault, and looking closer it was a bigger one: the clubs of a national league came from its whole region and
+  counted for the league next door, which would have founded four more universities every winter. Careers without such leagues always had four each (140 in all seven games, also in 2034).
+
+With the save fault above that was enough to repair first and deliver after a new round.
+
 ## This season's shirt (RQ19)
 
 * In the first version nearly every club's shirt was liked: 64 to 97 of 100, on average 81, because the staff always kept to their colours. Now one club in six leaves its colours for a year and

@@ -32,9 +32,10 @@ internal object PageShots {
     /** The start of a page test with its own [vm]: the theme the pictures are wanted in. */
     fun theme(vm: GameVm) { this.vm = vm; audit = null; of = null; reports.clear(); theme?.let { vm.setTheme(it) } }
 
-    fun of(view: View, name: String) {
+    /** [map]: a live map is on it, where the names of players who stand together lie over each other as the players do; it is not looked over. */
+    fun of(view: View, name: String, map: Boolean = false) {
         val v = view.rootView
-        look(v, name)
+        if (!map) look(v, name)
         if (!on) return
         val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         v.draw(Canvas(bmp))

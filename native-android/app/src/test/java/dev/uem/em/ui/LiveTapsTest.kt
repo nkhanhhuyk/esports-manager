@@ -45,7 +45,7 @@ class LiveTapsTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val autoplay = LiveDefaults.autoplay
-    @After fun back() { LiveDefaults.autoplay = autoplay; LiveHooks.clear(); BoxStore.clear() }
+    @After fun back() { LiveDefaults.autoplay = autoplay; BoxStore.clear() }
 
     private fun world(vararg titles: String): World {
         TestData.init(); Pics.init(TestData.source); Pics.online = false; Maps.init(TestData.source); BoxStore.clear()
@@ -147,6 +147,7 @@ class LiveTapsTest {
         var closed = 0
         vm.setWorldForTest(w); vm.tab(Screen.Home)
         rule.setContent { AppRoot(vm) { closed++ } }
+        fun timeout() = rule.onAllNodes(androidx.compose.ui.test.hasText("Tactical timeout", substring = true)).fetchSemanticsNodes().isNotEmpty()
         fun back() = rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
         fun leave(word: String) { rule.onNodeWithText("Leave this match?").assertExists(); rule.onNodeWithText(word).performClick(); rule.waitForIdle() }
         rule.runOnIdle { vm.startLive(f.id) }
@@ -154,10 +155,10 @@ class LiveTapsTest {
         assertEquals("veto", vm.live?.stage); assertEquals("the app was closed", 0, closed)
         // Counter-Strike has no draft: the first map starts after the veto, and the next one when the series is resumed.
         rule.runOnIdle { veto(vm.live!!) }
-        rule.waitForIdle(); assertTrue("a timeout can be called", LiveHooks.onTimeout != null)
+        rule.waitForIdle(); assertTrue("a timeout can be called", timeout())
         back(); leave("Leave")
         assertEquals("left", null, vm.live); assertEquals(0, closed); assertEquals(1, w.live?.games?.size)
-        assertEquals("nothing to call in a stored replay", null, LiveHooks.onTimeout)
+        assertEquals("nothing to call outside the match", false, timeout())
         rule.onNodeWithText("Resume").performScrollTo(); hurry("Resume")
         assertEquals("the second map, and not the third", 2, vm.live?.series?.games?.size); assertTrue(vm.live!!.resumed)
         // On the result there is nothing to lose.

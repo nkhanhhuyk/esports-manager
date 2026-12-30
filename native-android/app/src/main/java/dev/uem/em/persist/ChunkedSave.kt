@@ -72,8 +72,11 @@ object ChunkedSave {
     /**
      * Encodes the world through a wrapper that, for the chosen top-level elements, hands the real encoder an empty
      * collection instead and remembers the real one (with the serializer the generated code passes for it).
+     * A [survey] only wants to know the collections: it passes nothing else on. Protobuf cannot write a null when every element
+     * is asked for, and one lies in places a survey has no business in: a save with an unfinished live series (whose games
+     * have no replay any more once it is left) could be written but not opened again until 30 December 2026.
      */
-    private class Splitter(val skipNulls: Boolean = false, val pick: (Int, Any?) -> Boolean) {
+    private class Splitter(val survey: Boolean = false, val pick: (Int, Any?) -> Boolean) {
         val parts = ArrayList<Part>()
         fun strategy(): SerializationStrategy<World> = object : SerializationStrategy<World> {
             override val descriptor: SerialDescriptor = World.serializer().descriptor
@@ -88,12 +91,11 @@ object ChunkedSave {
                 if (pick(index, value) && serializer is KSerializer<*>) {
                     val empty: Any = when (value) { is Map<*, *> -> LinkedHashMap<Any?, Any?>(); else -> ArrayList<Any?>() }
                     parts.add(Part(index, descriptor.getElementName(index), value as Any, serializer as KSerializer<Any?>))
-                    c.encodeSerializableElement(descriptor, index, serializer, empty as T)
-                } else c.encodeSerializableElement(descriptor, index, serializer, value)
+                    if (!survey) c.encodeSerializableElement(descriptor, index, serializer, empty as T)
+                } else if (!survey) c.encodeSerializableElement(descriptor, index, serializer, value)
             }
-            // The collection survey (output discarded) passes every element; protobuf cannot write a null one.
             override fun <T : Any> encodeNullableSerializableElement(descriptor: SerialDescriptor, index: Int, serializer: SerializationStrategy<T>, value: T?) {
-                if (value == null && skipNulls) return
+                if (survey) return
                 c.encodeNullableSerializableElement(descriptor, index, serializer, value)
             }
         }
@@ -110,7 +112,7 @@ object ChunkedSave {
 
     /** Every top-level collection of a (decoded) world, empty or not, by element index (the live objects to fill). */
     private fun allCollections(w: World): Map<Int, Part> {
-        val s = Splitter(skipNulls = true) { _, v -> v is dev.uem.em.model.TransferLog || v is java.util.ArrayList<*> || v is java.util.HashMap<*, *> }
+        val s = Splitter(survey = true) { _, v -> v is dev.uem.em.model.TransferLog || v is java.util.ArrayList<*> || v is java.util.HashMap<*, *> }
         protoAll.encodeToByteArray(s.strategy(), w)
         return s.parts.associateBy { it.index }
     }

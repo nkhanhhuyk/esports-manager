@@ -166,6 +166,7 @@ object Circuits {
     private fun topUpParts(w: World, titleId: String, rng: Rng, ctx: GenCtx, past: MutableList<Pair<Team, PastTeams.Entry>>): Sequence<Unit> = sequence {
         val t = Catalogue.get(titleId)
         for (l in tops(w, titleId)) {
+            if (homes(w, titleId, l).isEmpty()) continue
             var have = teamsOf(w, titleId, l, AMATEUR).size
             while (have < amateurClubs(l)) {
                 if (ctx.handles.isEmpty()) for (p in w.players) ctx.handles.add(p.handle.lowercase())
@@ -325,10 +326,18 @@ object Circuits {
     /** How many community clubs a top league's amateur circuit has (and is topped back up to at every season's end). */
     private fun amateurClubs(l: dev.uem.em.model.League) = if (dev.uem.em.comp.Season.leagueStrength(l) >= 60) 6 else 4
 
+    /**
+     * The countries whose development clubs belong to a top league ([ownerLeague]): its own, or those of its regions without the ones that
+     * have a top league to themselves. (Until 30 December 2026 a national league's new clubs came from the whole region, counted for the
+     * league next door, and four more universities were founded every winter.) None: another league speaks for all of them, and this one has no circuit.
+     */
+    internal fun homes(w: World, titleId: String, l: dev.uem.em.model.League): List<String> = near(l).filter { ownerLeague(w, titleId, GameData.regionOf(it), it)?.id == l.id }
+    private fun near(l: dev.uem.em.model.League): List<String> = GameData.expand(l.region).toSet().let { regs -> GameData.countries.values.filter { it.region in regs || l.isHome(it.code) }.map { it.code } }.ifEmpty { listOf("US") }
+
     private fun newTeam(w: World, ctx: GenCtx, t: TitleDef, l: dev.uem.em.model.League, kind: String, rng: Rng): Team {
         if (kind == COLLEGIATE) return universityTeam(w, ctx, t, l, rng)
         val regs = GameData.expand(l.region)
-        val country = GameData.countries.values.filter { it.region in regs }.let { if (it.isEmpty()) "US" else rng.pick(it).code }
+        val country = rng.pick(homes(w, t.id, l).ifEmpty { near(l) })
         var name: String
         var guard = 0
         do {
@@ -338,7 +347,7 @@ object Circuits {
             }
         } while (w.teams.any { it.titleId == t.id && it.name == name } && guard++ < 30)
         val short = name.split(' ').filter { it.isNotBlank() }.joinToString("") { it.take(1) }.uppercase().take(4)
-        val org = Org(w.orgs.size, name, short, country, regs.firstOrNull() ?: l.region, rep = 8.0, fans = rng.float(300.0, 6000.0), balance = rng.float(15_000.0, 60_000.0))
+        val org = Org(w.orgs.size, name, short, country, GameData.regionOf(country).ifEmpty { regs.firstOrNull() ?: l.region }, rep = 8.0, fans = rng.float(300.0, 6000.0), balance = rng.float(15_000.0, 60_000.0))
         w.orgs.add(org)
         val team = Team(w.teams.size, org.id, t.id, name, short, l.region, style = rng.pick(t.styles), aggression = rng.float(35.0, 70.0), chemistry = 45.0,
             elo = 1500.0 - rng.float(260.0, 420.0), metaAdapt = 50.0, coach = rng.float(25.0, 45.0), real = false,
@@ -354,14 +363,15 @@ object Circuits {
      * game is popular, and one the league has no university of yet if there is one), "Busan University", "University of Porto".
      */
     private fun universityTeam(w: World, ctx: GenCtx, t: TitleDef, l: dev.uem.em.model.League, rng: Rng): Team {
-        val regs = GameData.expand(l.region).ifEmpty { listOf("NA") }
+        val regs = GameData.expand(l.region).ifEmpty { listOf("NA") }; val homes = homes(w, t.id, l).ifEmpty { near(l) }
         val here = teamsOf(w, t.id, l, COLLEGIATE).mapTo(HashSet()) { w.orgs[it.orgId].country }
-        val known = w.orgs.filter { o -> o.country !in here && GameData.regionOf(o.country) in regs && o.teams.isNotEmpty() &&
+        val known = w.orgs.filter { o -> (o.country !in here || homes.size == 1) && o.country in homes && o.teams.isNotEmpty() &&
             o.teams.all { w.teams[it].kind == COLLEGIATE && w.teams[it].titleId != t.id } }
+        fun country(): String { if (homes.size > 1) repeat(40) { GameData.pickNationality(rng, regs, t.isMoba, Catalogue.POPULARITY[t.id]!!).let { if (it in homes) return it } }; return rng.pick(homes) }
         val org = (if (known.isNotEmpty() && rng.chance(0.5)) rng.pick(known) else null) ?: run {
-            var code = GameData.pickNationality(rng, regs, t.isMoba, Catalogue.POPULARITY[t.id]!!)
+            var code = country()
             var guard = 0
-            while (code in here && guard++ < 12) code = GameData.pickNationality(rng, regs, t.isMoba, Catalogue.POPULARITY[t.id]!!)
+            while (code in here && homes.size > 1 && guard++ < 12) code = country()
             val names = w.orgs.mapTo(HashSet()) { it.name.lowercase() }
             var town = ""; var name = ""
             for (k in 0 until 40) {
@@ -446,18 +456,19 @@ object Circuits {
     // ------------------------------------------------------------------ calendar
 
     /**
-     * A top league that was founded or split off this season change has no community clubs or universities yet: it gets its
-     * first ones before its events are planned (its cups and University League of the first season had no entrants).
+     * A top league that was founded or split off this season change has no community clubs or universities yet, or only the few
+     * of its country that played under the old one: it gets the others before its events are planned (its cups and University
+     * League of the first season had no entrants).
      */
     private fun found(w: World, t: TitleDef, l: dev.uem.em.model.League) {
         val clubs = teamsOf(w, t.id, l, AMATEUR).size; val unis = teamsOf(w, t.id, l, COLLEGIATE).size
-        if (clubs > 0 && unis > 0) return
+        if (clubs >= 4 && unis >= UNIVERSITIES || homes(w, t.id, l).isEmpty()) return
         val rng = Rng.derive(w.seed, "circuit-new-league", l.id, w.season)
         val ctx = GenCtx(w, rng)
         for (p in w.players) ctx.handles.add(p.handle.lowercase())
         val past = PastTeams.waiting(w, t.id).toMutableList()
-        if (clubs == 0) repeat(amateurClubs(l)) { amateurClub(w, ctx, t, l, past, rng) }
-        if (unis == 0) repeat(UNIVERSITIES) { newTeam(w, ctx, t, l, COLLEGIATE, rng) }
+        if (clubs < 4) repeat(amateurClubs(l) - clubs) { amateurClub(w, ctx, t, l, past, rng) }
+        repeat(maxOf(0, UNIVERSITIES - unis)) { newTeam(w, ctx, t, l, COLLEGIATE, rng) }
     }
 
     /** A season's development events from [from] on: Community Cups, Amateur Championship, University League, Game Changers. */
@@ -777,7 +788,7 @@ object Circuits {
         // for a league founded or split off this season change see [found]).
         if (developed(w)) for (id in w.titles) {
             val made = ArrayList<Team>()
-            for (l in tops(w, id)) repeat(maxOf(0, UNIVERSITIES - teamsOf(w, id, l, COLLEGIATE).size)) {
+            for (l in tops(w, id)) if (homes(w, id, l).isNotEmpty()) repeat(maxOf(0, UNIVERSITIES - teamsOf(w, id, l, COLLEGIATE).size)) {
                 if (ctx.handles.isEmpty()) for (p in w.players) ctx.handles.add(p.handle.lowercase())
                 made.add(newTeam(w, ctx, Catalogue.get(id), l, COLLEGIATE, rng))
             }

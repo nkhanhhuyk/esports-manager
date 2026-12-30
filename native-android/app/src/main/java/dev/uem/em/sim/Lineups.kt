@@ -176,7 +176,9 @@ object Lineups {
     fun strength(w: World, team: Team): Double {
         val t = Catalogue.get(team.titleId)
         val ids = team.lineup.ifEmpty { auto(w, team) }
-        val vals = ids.mapIndexedNotNull { i, id -> if (id >= 0) Ratings.effectiveness(w.players[id], t, t.lineupRoles[i]) else null }
+        // (The sides of a farewell match: as well as they play for that one evening.)
+        val evening = dev.uem.em.mgmt.Farewells.isSide(team)
+        val vals = ids.mapIndexedNotNull { i, id -> if (id < 0) null else if (evening) dev.uem.em.mgmt.Farewells.level(w.players[id]) else Ratings.effectiveness(w.players[id], t, t.lineupRoles[i]) }
         return if (vals.isEmpty()) 40.0 else vals.sum() / t.teamSize
     }
 }

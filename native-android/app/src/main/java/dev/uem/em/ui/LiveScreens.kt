@@ -63,12 +63,12 @@ object LiveDefaults {
     var startFraction = 0f
 }
 
+/** One live series; [another] opens the choice of a second one beside it, where there is room. */
 @Composable
-fun LiveScreen(vm: GameVm, w: World, live: LiveMatch) {
+fun LiveScreen(vm: GameVm, w: World, live: LiveMatch, another: (() -> Unit)? = null) {
     @Suppress("UNUSED_EXPRESSION") live.rev
     val s = live.series
-    // The viewers show stored replays as well, where there is nothing to call.
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { LiveHooks.clear() } }
+    val hooks = remember(live) { LiveHooks() }
     // Spectating: the veto and draft play out one step at a time.
     var auto by remember(live) { mutableStateOf(LiveDefaults.autoplay) }
     LaunchedEffect(live, live.stage, auto, live.rev) {
@@ -86,7 +86,7 @@ fun LiveScreen(vm: GameVm, w: World, live: LiveMatch) {
                 (if (live.spectator) " · watching" else "") + (if (live.resumed) " · resumed" else ""),
             live.stage, if (live.stage == "result") null else if (live.spectator) "Skip to result" else "Sim rest") {
                 live.simRest(); vm.edit()
-            }
+            }.also { if (another != null) TextButton(onClick = another, modifier = Modifier.padding(horizontal = 4.dp)) { Text(ANOTHER, color = Ui.accent) } }
         else Row(Modifier.fillMaxWidth().background(Ui.card).arenaLines(Ui.accent)
             .padding(horizontal = 12.dp, vertical = if (arena) 4.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (arena) { ArenaMark(24.dp, Ui.accent); HGap(8) }
@@ -94,6 +94,7 @@ fun LiveScreen(vm: GameVm, w: World, live: LiveMatch) {
                 Text("${s.teams[0].short} ${shown[0]} - ${shown[1]} ${s.teams[1].short}", color = Ui.text, fontWeight = FontWeight.Black, fontSize = 18.sp)
                 Muted("${s.comp.name} · Bo${s.f.bestOf}${if (s.fearlessMode != "none") " · " + dev.uem.em.comp.Fearless.LABEL[s.fearlessMode] else ""}${if (live.spectator) " · watching" else ""}${if (live.resumed) " · resumed" else ""}")
             }
+            if (another != null) TextButton(onClick = another) { Text(ANOTHER, color = Ui.accent) }
             if (live.stage != "result") TextButton(onClick = { live.simRest(); vm.edit() }) { Text(if (live.spectator) "Skip to result" else "Sim rest", color = Ui.muted) }
         }
         if (live.spectator && (live.stage == "veto" || live.stage == "draft")) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -107,14 +108,14 @@ fun LiveScreen(vm: GameVm, w: World, live: LiveMatch) {
             "watch" -> {
                 val g = live.game
                 // Your shooter maps: tactical timeouts from the viewer.
-                LiveHooks.onTimeout = if (live.me >= 0 && !s.t.isMoba) { r, sec -> live.callTimeout(r, sec) } else null
+                hooks.onTimeout = if (live.me >= 0 && !s.t.isMoba) { r, sec -> live.callTimeout(r, sec) } else null
                 // Your MOBA games: coach calls from the viewer.
-                LiveHooks.onCall = if (live.me >= 0 && s.t.isMoba) { c, sec -> live.callMoba(c, sec) } else null
-                LiveHooks.calls = live.myCalls.toList(); LiveHooks.callsLeft = live.callsPerGame - live.myCalls.size
-                LiveHooks.timeoutsLeft = live.timeoutsLeft(); LiveHooks.timeouts = live.myTimeouts.toSet()
-                LiveHooks.seriesGames = live.series.games.toList()
+                hooks.onCall = if (live.me >= 0 && s.t.isMoba) { c, sec -> live.callMoba(c, sec) } else null
+                hooks.calls = live.myCalls.toList(); hooks.callsLeft = live.callsPerGame - live.myCalls.size
+                hooks.timeoutsLeft = live.timeoutsLeft(); hooks.timeouts = live.myTimeouts.toSet()
+                hooks.seriesGames = live.series.games.toList()
                 val done: @Composable () -> Unit = { LaunchedEffect(g) { revealed = true }; WatchDone(live) }
-                if (g != null) { if (s.t.isMoba) MobaViewer(w, s.f, g, done) else TacticalViewer(w, s.f, g, done) }
+                if (g != null) androidx.compose.runtime.CompositionLocalProvider(LocalLiveHooks provides hooks) { if (s.t.isMoba) MobaViewer(w, s.f, g, done) else TacticalViewer(w, s.f, g, done) }
             }
             else -> ResultView(vm, w, live)
         }
@@ -123,13 +124,13 @@ fun LiveScreen(vm: GameVm, w: World, live: LiveMatch) {
 
 /** Back in a live match: the series waits on Home, but not everything on the screen is kept. */
 @Composable
-internal fun LeaveLive(live: LiveMatch, stay: () -> Unit, leave: () -> Unit) {
-    val after = when (live.stage) {
+internal fun LeaveLive(live: LiveMatch, beside: LiveMatch?, stay: () -> Unit, leave: () -> Unit) {
+    val after = if (beside != null) "You can resume both series from Home. A map veto or draft that is not finished starts again; a game on the screen counts as played." else when (live.stage) {
         "veto" -> "You can resume the series from Home; the map veto starts again."
         "draft" -> "You can resume the series from Home; the draft of this game starts again."
         else -> "You can resume the series from Home. The game on screen counts as played."
     }
-    androidx.compose.material3.AlertDialog(onDismissRequest = stay, title = { Text("Leave this match?") }, text = { Text(after) },
+    androidx.compose.material3.AlertDialog(onDismissRequest = stay, title = { Text(if (beside == null) "Leave this match?" else "Leave both matches?") }, text = { Text(after) },
         confirmButton = { TextButton(onClick = leave) { Text("Leave", color = Ui.loss) } }, dismissButton = { TextButton(onClick = stay) { Text("Stay", color = Ui.accent) } })
 }
 
@@ -364,9 +365,9 @@ private fun ResultView(vm: GameVm, w: World, live: LiveMatch) {
                 } else Text("${s.teams[0].name} ${s.wins[0]} - ${s.wins[1]} ${s.teams[1].name}", color = Ui.text, fontWeight = FontWeight.Black, fontSize = 18.sp)
                 Gap()
                 Row {
-                    Button(onClick = { vm.endLive(); vm.go(Screen.Match(f.id)) }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent)) { Text("Match report") }
-                    HGap()
-                    TextButton(onClick = { vm.endLive() }) { Text("Continue", color = Ui.accent) }
+                    // (While the other match goes on, there is no way to a page.)
+                    if (vm.beside == null) { Button(onClick = { vm.endLive(live); vm.go(Screen.Match(f.id)) }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent)) { Text("Match report") }; HGap() }
+                    TextButton(onClick = { vm.endLive(live) }) { Text(if (vm.beside == null) "Continue" else "Close this match", color = Ui.accent) }
                 }
             }
         }
@@ -374,22 +375,18 @@ private fun ResultView(vm: GameVm, w: World, live: LiveMatch) {
 }
 
 
-/** Hooks from the live screen into the replay viewer (tactical timeouts in your shooter maps). */
-object LiveHooks {
-    @Volatile var onTimeout: ((beforeRound: Int, atSeconds: Int) -> Unit)? = null
-    @Volatile var timeoutsLeft: Int = 0
+/** What a live series offers the replay viewer on its screen (tactical timeouts in your shooter maps, coach calls in your MOBA games). */
+internal class LiveHooks {
+    var onTimeout: ((beforeRound: Int, atSeconds: Int) -> Unit)? = null
+    var timeoutsLeft: Int = 0
     /** Rounds of this map before which you have already called one. */
-    @Volatile var timeouts: Set<Int> = emptySet()
+    var timeouts: Set<Int> = emptySet()
     /** Coach calls in a live MOBA game (null: not your game). */
-    @Volatile var onCall: ((call: String, atSeconds: Int) -> Unit)? = null
-    @Volatile var calls: List<Pair<Int, String>> = emptyList()
-    @Volatile var callsLeft: Int = 0
+    var onCall: ((call: String, atSeconds: Int) -> Unit)? = null
+    var calls: List<Pair<Int, String>> = emptyList()
+    var callsLeft: Int = 0
     /** Games of the series being watched live (for the broadcast series bar). */
-    @Volatile var seriesGames: List<dev.uem.em.model.GameRecord>? = null
-
-    fun clear() {
-        onTimeout = null; timeoutsLeft = 0; timeouts = emptySet()
-        onCall = null; calls = emptyList(); callsLeft = 0
-        seriesGames = null
-    }
+    var seriesGames: List<dev.uem.em.model.GameRecord>? = null
 }
+/** The hooks of the live series a viewer belongs to; none for a stored replay, where there is nothing to call. */
+internal val LocalLiveHooks = androidx.compose.runtime.staticCompositionLocalOf<LiveHooks?> { null }

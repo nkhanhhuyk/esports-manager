@@ -62,6 +62,7 @@ private fun seriesName(c: Competition) = c.name.replace(Regex("\\s*\\b(19|20)\\d
 private fun tierLabel(t: CompTier) = when (t) { CompTier.WORLDS -> "World championship"; CompTier.INTERNATIONAL -> "International"; CompTier.LEAGUE -> "League"; CompTier.CHALLENGER -> "Challenger"; CompTier.CUSTOM -> "Custom (user-created)" }
 /** What sort of competition it is, and where it belongs. */
 private fun kindOf(c: Competition): List<String> = if (c.circuit == dev.uem.em.mgmt.OpenCups.CIRCUIT) listOfNotNull("National open cup", GameData.countries[c.defKey.substringAfterLast(':')]?.name)
+    else if (dev.uem.em.mgmt.Farewells.isMatch(c)) listOf("One evening") else if (dev.uem.em.mgmt.OwnCups.isCup(c)) listOf("Invitational cup")
     else listOf(if (dev.uem.em.mgmt.Plays.amateur(c)) "Amateur" else tierLabel(c.tier), if (c.region.isNotEmpty()) GameData.regionName(c.region) else "international")
 private fun stageType(t: StageType) = when (t) { StageType.RR -> "round robin"; StageType.DRR -> "double round robin"; StageType.GROUPS -> "groups"; StageType.SWISS -> "Swiss"; StageType.SINGLE_ELIM -> "single elimination"; StageType.DOUBLE_ELIM -> "double elimination" }
 private fun stageType(s: Stage) = if (s.variant == "gauntlet") "gauntlet" else stageType(s.type)

@@ -142,7 +142,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int, open: Int = -1) {
             ))
             else Tiles(listOfNotNull(
                 Tile("Strength", dev.uem.em.sim.Scale.text(Lineups.strength(w, team), 1), color = OvrStyle.color(Lineups.strength(w, team))),
-                Tile("Elo", "${team.elo.toInt()}", if (!team.active) "not ranked" else "rank ${w.teams.filter { it.titleId == team.titleId && it.active }.sortedByDescending { it.elo }.indexOf(team) + 1} in ${t.short}"),
+                Tile("Elo", "${team.elo.toInt()}", if (!team.active || dev.uem.em.mgmt.Farewells.isSide(team)) "not ranked" else "rank ${w.teams.filter { it.titleId == team.titleId && it.active }.sortedByDescending { it.elo }.indexOf(team) + 1} in ${t.short}"),
                 Tile("Chemistry", "%.0f".format(dev.uem.em.mgmt.Chemistry.lineup(w, team, team.lineup)), "cohesion %.0f".format(team.chemistry), color = Rate.color(dev.uem.em.mgmt.Chemistry.lineup(w, team, team.lineup))),
                 dev.uem.em.mgmt.Morale.team(w, team).let { m -> Tile("Team morale", "%.0f".format(m), dev.uem.em.mgmt.Morale.label(m), color = Rate.color(m)) },
                 Tile("Meta adaptation", "%.0f".format(team.metaAdapt), color = Rate.color(team.metaAdapt)),
@@ -182,7 +182,7 @@ fun TeamScreen(vm: GameVm, w: World, id: Int, open: Int = -1) {
                     Note("An amateur club has no other staff.", 11)
                 }
             } else when (tab) {
-                0 -> { if (team.nationalOf.isNotEmpty()) NationalSquads(vm, w, team); if (team.nationalOf.isEmpty() || team.roster.isNotEmpty()) { TeamRoster(vm, w, team, t); TeamChemistryCard(vm, w, team) } }
+                0 -> { if (team.nationalOf.isNotEmpty() && !dev.uem.em.mgmt.Farewells.isSide(team)) NationalSquads(vm, w, team); if (team.nationalOf.isEmpty() || team.roster.isNotEmpty()) { TeamRoster(vm, w, team, t); TeamChemistryCard(vm, w, team) } }
                 1 -> {
                     val plays = am != null && am.plays
                     if (am != null && plays) { AmateurTable(vm, w, team.titleId, am); ClubMatches(vm, w, team, am) }

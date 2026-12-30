@@ -14,7 +14,7 @@ import dev.uem.em.model.World
 object Clashes {
     /** A series being played live never moves; then world championships, internationals, leagues, lower leagues and qualifiers, development circuits. */
     private fun weight(w: World, f: Fixture): Int {
-        if (w.live?.fixtureId == f.id) return Int.MAX_VALUE
+        if (w.unfinished(f.id) != null) return Int.MAX_VALUE
         val c = w.comps[f.compId]
         if (c.circuit.isNotBlank()) return c.prestige
         return c.prestige + 1000 * when (c.tier) { CompTier.WORLDS -> 4; CompTier.INTERNATIONAL -> 3; CompTier.LEAGUE, CompTier.CUSTOM -> 2; CompTier.CHALLENGER -> 1 }

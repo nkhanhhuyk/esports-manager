@@ -176,8 +176,8 @@ object Advance {
         r.finish()
     }
 
-    /** A day's series to simulate (read-only on the world; any thread) and the live series it resumes. */
-    class Batch(val calls: List<Callable<SeriesOutcome>>, val resume: dev.uem.em.model.LiveState?)
+    /** A day's series to simulate (read-only on the world; any thread) and the live series among them that go on from their saved games. */
+    class Batch(val calls: List<Callable<SeriesOutcome>>, val resumed: Set<Int> = emptySet())
 
     /**
      * What makes the next day longer than most, if anything: the season's end, New Year, or national squads being named. The app
@@ -295,8 +295,8 @@ object Advance {
                         dev.uem.em.sim.Subs.bench(w, c, team, lineups[f.id]!![si]).filter { it !in busy && benched.add(it) }
                     }
                 }
-                // A series the user started live and left unfinished continues from its saved games.
-                val resume = w.live?.takeIf { lv -> fixtures.any { it.id == lv.fixtureId } }
+                // Series the user started live and left unfinished continue from their saved games.
+                val resumed = fixtures.mapNotNull { f -> f.id.takeIf { w.unfinished(it) != null } }.toSet()
                 // Full: every match on the full engines, Nations Cup qualifiers included (slowest, warmest).
                 // Balanced (the default): second-tier leagues (Challengers, academies, LJL / PCS / VCS...), the regular
                 // leagues of games you neither manage nor follow and Nations Cup qualifiers (hundreds of nations) use the
@@ -308,11 +308,11 @@ object Advance {
                 fun quick(f: Fixture) = usesQuick(w, f, mine)
                 val calls = fixtures.map { f ->
                     val rec = shouldRecord(w, f); val q = quick(f); val lu = lineups[f.id]!!; val bn = benches[f.id]; val nt = notes[f.id] ?: emptyList()
-                    val rs = resume?.takeIf { it.fixtureId == f.id }
+                    val rs = w.unfinished(f.id)
                     Callable { SeriesSim.run(w, f, lu, record = rec, resume = rs, quick = q, bench = bn, notes = nt) }
                 }
                 timing[1] += System.nanoTime() - t0
-                yield(Batch(calls, resume))
+                yield(Batch(calls, resumed))
             }
         }
 
@@ -329,7 +329,10 @@ object Advance {
                 if (System.nanoTime() - t0 > Pace.PART_NS) { timing[1] += System.nanoTime() - t0; yield(Unit); t0 = System.nanoTime() }
                 apply(w, o, used, perTitle[o.fixture.titleId] ?: 1)
             }
-            if (b.resume != null) w.live = null
+            if (b.resumed.isNotEmpty()) {
+                if (w.beside?.fixtureId in b.resumed) w.beside = null
+                if (w.live?.fixtureId in b.resumed) { w.live = w.beside; w.beside = null }
+            }
             timing[1] += System.nanoTime() - t0
         }
 

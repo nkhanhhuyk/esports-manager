@@ -14,6 +14,13 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 Since the APKs of 29 Dec 2026 (`7fdd7f4`); in no APK yet.
 
+* **Two live matches at once** (`ui/LiveStage.kt`, `World.beside`). On an unfolded screen "Second match" in the live view opens another match of today or tomorrow in the other half: you play yours and
+  watch the other, or watch two. Each has its own draft, map, speed and coach calls. When you fold the phone, tabs switch between the two and each goes on where it was. When you leave, both wait as
+  they are: Home has "Resume both", and a day you simulate finishes them from the games already played. Nobody stands in in both.
+* **Fixed: a career saved with an unfinished live match did not open any more** (`persist/ChunkedSave.kt`). Whoever left a live series after a game and closed the app before it was finished got "No readable
+  copy" at the next start. The file itself was never damaged, so such a career opens again with this build. The fault came with the save format of 1 December.
+* **Fixed: a country's new top league had a University League of one team.** Its universities and new community clubs came from the whole region and so counted for the league next door, and four more
+  universities would have been founded every winter. Now they come from the league's own country.
 * **This season's shirt** (`mgmt/Shirts.kt`, `ui/ShirtUi.kt`). Design what your club wears: twelve patterns, four collars, five kinds of sleeves, three colours, a company across the chest, small on the
   chest or on the sleeve. While you design you see front and back and what supporters will say about it: your colours, whether the name can be read, how the colours go together, whether it is new, and
   what is in fashion that year. Then you choose the cloth, the price and how many are made. Every Monday you see what was sold, with your results, titles and stars behind it, and whose names people want

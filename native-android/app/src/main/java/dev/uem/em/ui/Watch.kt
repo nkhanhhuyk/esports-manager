@@ -36,7 +36,7 @@ import dev.uem.em.model.World
 import dev.uem.em.titles.Catalogue
 
 /** Importance for ordering the match centre: internationals first, then top leagues, then the rest. */
-private fun weight(w: World, f: Fixture): Int {
+internal fun watchWeight(w: World, f: Fixture): Int {
     val c = w.comps[f.compId]
     var v = when (c.tier) { CompTier.WORLDS -> 400; CompTier.INTERNATIONAL -> 300; CompTier.LEAGUE -> 200; else -> 100 }
     if (f.nodeId.isNotEmpty()) v += 40
@@ -88,12 +88,13 @@ fun WatchScreen(vm: GameVm, w: World) {
             1 -> w.fixtures.filter { !it.done && it.day in (w.day + 2)..(w.day + 10) && it.a >= 0 && it.b >= 0 }
             // The series watched live, most recent first (their reports; no 2D replay is kept).
             else -> return@remember w.watched.asReversed().mapNotNull { w.fixtures.getOrNull(it) }.filter { it.done && (title == null || it.titleId == title) }.take(120)
-        }.filter { title == null || it.titleId == title }.sortedWith(compareByDescending<Fixture> { weight(w, it) }.thenBy { it.day }).take(120)
+        }.filter { title == null || it.titleId == title }.sortedWith(compareByDescending<Fixture> { watchWeight(w, it) }.thenBy { it.day }).take(120)
     }
     Workspace(vm, "Match filters", "Fixtures", listOf(Screen.Schedule, Screen.Comps), .37f, summary = {
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Note("Watch any match live: both coaches draft (shown step by step), then every game plays on the 2D map. The result counts — it is the same simulation as when you do not watch.", 12)
+                Note("On an unfolded screen two matches fit side by side: tap \"$ANOTHER\" in the live view.", 12)
             }
         }
         item { ResumeLiveCard(vm, w) }
@@ -111,16 +112,24 @@ fun WatchScreen(vm: GameVm, w: World) {
 /** An unfinished live series (kept across app restarts). */
 @Composable
 fun ResumeLiveCard(vm: GameVm, w: World) {
-    val st = w.live ?: return
-    val f = w.fixtures.getOrNull(st.fixtureId) ?: return
-    if (f.done) return
-    val wins = IntArray(2).also { a -> st.games.forEach { a[it.winner]++ } }
-    Card("Unfinished live series") {
-        Text("${w.teams[f.a].name} ${wins[0]} – ${wins[1]} ${w.teams[f.b].name}", color = Ui.text, fontWeight = FontWeight.Bold)
+    val open = listOfNotNull(w.live, w.beside).filter { st -> w.fixtures.getOrNull(st.fixtureId)?.done == false }
+    if (open.isEmpty()) return
+    Card(if (open.size == 1) "Unfinished live series" else "Two unfinished live series", right = {
+        // (Side by side again, or one behind the other on a folded screen.)
+        if (open.size == 2) CardLink("Resume both") { vm.startLive(open[0].fixtureId, open[0].spectator); vm.startBeside(open[1].fixtureId) }
+    }) { for (st in open) {
+        val f = w.fixtures[st.fixtureId]
+        val wins = IntArray(2).also { a -> st.games.forEach { a[it.winner]++ } }
+        if (st !== open[0]) Gap(12)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TeamLink(w, f.a, size = 14.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
+            Text("  ${wins[0]} – ${wins[1]}  ", color = Ui.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            TeamLink(w, f.b, size = 14.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
+        }
         Muted("${w.comps[f.compId].name} · Bo${f.bestOf} · ${count(st.games.size, "game")} played. Resume where you stopped; if you continue the calendar instead, the coaches finish it from this score.", 12)
         Gap(4)
         Button(onClick = { vm.startLive(f.id, st.spectator) }, colors = ButtonDefaults.buttonColors(containerColor = Ui.accent)) { Text("Resume") }
-    }
+    } }
 }
 
 /** A recorded game from a match report, on the 2D map. */
@@ -151,7 +160,7 @@ fun ReplayScreen(vm: GameVm, w: World, fixtureId: Int, game: Int) {
 @Composable
 fun SpectatorHome(vm: GameVm, w: World) {
     val followed = w.followed.mapNotNull { w.teams.getOrNull(it) }
-    val today = remember(vm.version) { (w.schedule[w.day].orEmpty() + w.schedule[w.day + 1].orEmpty()).map { w.fixtures[it] }.filter { !it.done && it.a >= 0 && it.b >= 0 && !dev.uem.em.mgmt.Spoilers.tells(w, it) }.sortedByDescending { weight(w, it) } }
+    val today = remember(vm.version) { (w.schedule[w.day].orEmpty() + w.schedule[w.day + 1].orEmpty()).map { w.fixtures[it] }.filter { !it.done && it.a >= 0 && it.b >= 0 && !dev.uem.em.mgmt.Spoilers.tells(w, it) }.sortedByDescending { watchWeight(w, it) } }
     val lines = remember(vm.version, w.followed.size) { Follow.lines(w, w.followed) }
     Workspace(vm, "Following", "Live and upcoming", listOf(Screen.Watch, Screen.Schedule), .44f, summary = {
         item {

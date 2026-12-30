@@ -4,7 +4,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
@@ -48,6 +50,8 @@ class FarewellPageTest {
         throw AssertionError("not on the page: $text")
     }
     private fun tap(text: String, n: Int = 0) { val x = rule.onAllNodes(hasText(text))[n]; runCatching { x.performScrollTo() }; x.performClick(); rule.waitForIdle() }
+    /** One of the two tabs in the plan: its row scrolls sideways, so scrolling to it would not move the page. */
+    private fun side(name: String) { rule.onNodeWithTag("tab:$name").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); rule.waitForIdle() }
     private fun shot(name: String) = rule.runOnIdle { PageShots.of(rule.activity.window.decorView, "$name${if (dev.uem.em.BuildConfig.ARENA) "-arena" else ""}") }
     @org.junit.After fun tidy() = PageShots.tidy()
 
@@ -71,15 +75,15 @@ class FarewellPageTest {
         find("The number is how well they would play that evening."); shot("farewell-side")
         tap("Change"); find("Leave it to the staff"); shot("farewell-change"); tap("Close")
         // Old rivals instead of today's team.
-        find("Against old rivals"); tap("Against old rivals"); assertTrue(f.rivals); find("a guest"); shot("farewell-rivals")
-        find("Against today's team"); tap("Against today's team"); assertTrue(!f.rivals)
+        find("Against old rivals"); side("Against old rivals"); assertTrue(f.rivals); find("a guest"); shot("farewell-rivals")
+        find("Against today's team"); side("Against today's team"); assertTrue(!f.rivals)
         find("Announce it"); tap("Announce it"); assertEquals(Farewells.SET, f.status); find("Call it off"); shot("farewell-announced")
         // The match, and what it leaves.
         rule.runOnIdle { f.start = w.day + Farewells.NAMED + 1; Advance.run(w, 1); vm.edit() }
         assertEquals(Farewells.READY, f.status); open(Screen.Farewell(f.id)); find("The match"); shot("farewell-named")
         open(Screen.Comp(f.compId)); find("Farewell to Faker"); shot("farewell-event")
         open(Screen.Team(f.sideTeam)); find("a team for one evening"); shot("farewell-team")
-        rule.runOnIdle { Advance.run(w, Farewells.NAMED); vm.edit() }
+        rule.runOnIdle { var days = 0; while (f.status != Farewells.PLAYED && days++ < Farewells.NAMED + 4) Advance.run(w, 1); vm.edit() }
         assertEquals(Farewells.PLAYED, f.status)
         open(Screen.Farewell(f.id)); find("New supporters"); shot("farewell-played"); find("Accounts"); find("Result"); shot("farewell-accounts")
         open(Screen.Match(Farewells.match(w, f)!!.id)); shot("farewell-match")

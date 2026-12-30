@@ -518,10 +518,22 @@ different for a year.
 * **Who plays.** Beside them: whoever shared a season with them, by years together, titles together and how good they were, if they are free that day. Players of the club's present team are on the other side,
   unless it is played against old rivals: the players they met most often in events, the best and best known first, and stars of the league in a young career. Who is injured or has a match that
   day is replaced in the morning.
-* **How good they are.** Whoever has stopped or has no club plays at 97 % of their best ability, in all parts of their game. Then almost everything that is left between the two sides, staff and team play
+* **How good they are.** Whoever has stopped or has no club plays at 97 % of their best ability, in all parts of their game. Of real players who stopped before the career began, what they won in real
+  life says how good they were at their best (three world titles and several of the league's: about 72; one league title: about 58). Then almost everything that is left between the two sides, staff and team play
   included, is evened out, so either side wins about half of the time.
 * **The people.** The club's supporters and the player's own followers, more for more years and titles and a bigger name, fewer for a dearer ticket; the hall sets the limit. A fifth of the visitors become
   supporters. A present lifts the team's morale by 5, a good cause wins two and a half times the supporters and a little reputation.
+
+### Two live matches (30 Dec 2026)
+
+`ui/LiveStage.kt` shows them, `World.live` and `World.beside` keep them when they are left; `LiveMatch.second` says which of the two one is.
+
+* **Side by side** from 600 × 480 dp on; on a smaller screen one is shown at a time behind two tabs, and the other stands still. What each remembers (its moment in the game, speed, open parts) moves with
+  it, so folding the phone changes nothing.
+* **Which matches.** Any match of today or tomorrow whose clubs are not already on the screen and whose result is not covered. Yours is played, everybody else's watched. Whoever plays in one cannot stand in
+  in the other.
+* **Leaving.** Both wait, on Home and in the save. A day that is played finishes both from the games already played. Opening one of them again leaves the other where it is; opening a third match has
+  the coaches finish the one that was second.
 
 ### Expansion draft (30 Dec 2026)
 

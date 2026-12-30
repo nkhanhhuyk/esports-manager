@@ -116,7 +116,7 @@ private fun Root(vm: GameVm, exit: () -> Unit) {
             val live = vm.live
             when {
                 !busy0(vm) -> Unit
-                live != null -> if (live.stage == "result") vm.endLive() else leaving = true
+                live != null -> listOfNotNull(live, vm.beside).firstOrNull { it.stage == "result" }.let { over -> if (over != null) vm.endLive(over) else leaving = true }
                 vm.back() -> Unit
                 vm.screen == Screen.Start -> exit()
                 else -> confirmExit = true
@@ -128,7 +128,7 @@ private fun Root(vm: GameVm, exit: () -> Unit) {
             confirmButton = { TextButton(onClick = { confirmExit = false; exit() }) { Text("Exit") } },
             dismissButton = { TextButton(onClick = { confirmExit = false }) { Text("Stay") } }
         )
-        if (leaving) vm.live?.let { LeaveLive(it, { leaving = false }) { vm.endLive() } }
+        if (leaving) vm.live?.let { LeaveLive(it, vm.beside, { leaving = false }) { vm.leaveLive() } }
         Box(Modifier.fillMaxSize().background(Ui.bg)) {
             val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
             // Saved state of pages closed with Back (or replaced from the bottom bar) is let go.
@@ -146,7 +146,7 @@ private fun Root(vm: GameVm, exit: () -> Unit) {
                 else -> null
             }
             if (arena && w != null && vm.live != null && busy0(vm)) {
-                inspection?.let { LiveProfile(w, vm.live!!, it) { inspection = null } }
+                inspection?.let { LiveProfile(w, vm.beside?.takeIf { b -> it is Screen.Team && b.series.teams.any { t -> t.id == it.id } } ?: vm.live!!, it) { inspection = null } }
             }
             // The screen stays on while a simulation runs in front (it also keeps running with the screen off).
             val view = androidx.compose.ui.platform.LocalView.current
@@ -162,7 +162,7 @@ private fun Root(vm: GameVm, exit: () -> Unit) {
             else if (w == null || vm.screen == Screen.Start) StartScreen(vm)
             else if (vm.screen == Screen.PickOrg || (w.userOrg < 0 && !w.spectator)) PickOrgScreen(vm, w)
             else if (w.sacked) Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { JobOffersScreen(vm, w) }
-            else if (vm.live != null) Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { LiveScreen(vm, w, vm.live!!) }
+            else if (vm.live != null) Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { LiveStage(vm, w) }
             else SideMenu(vm, w) { openMenu -> Shell(vm, w, openMenu) {
                     @Suppress("UNUSED_EXPRESSION") vm.version
                     // Each page on the back stack keeps its scroll position, tabs and dropdowns (Back returns to them).
