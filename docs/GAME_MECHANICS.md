@@ -271,6 +271,23 @@ Each winter two to six unsigned 18–26 year olds start again in another game of
 
 Whoever is still clearly better at the old game goes back to it: without a club at the next turn of the year, and from a club of the new game when they would be far better there (never from yours). Until 30 December 2026 each game took the single best free agent of the others on the day contracts ended, before a club could sign anybody, so stars like Peyz or Chovy changed games in one career after the other; the way back brings them home in careers that go on.
 
+### Ranked matches behind the solo queue ladder (30 Dec 2026)
+
+A career has about 25,000 players on its ladders, who queue 15 to 20 times a week. Keeping every game would fill the phone, so one small record a week is
+kept (`World.soloLogs`: how often everybody played and won, the last three weeks, about 200 KB together), and the games are told from it when somebody looks
+(`mgmt/SoloMatches.kt`). Every draw comes from the career's seed, the week and the player: a game looks the same whoever's list it is opened from, today and
+after a restart.
+
+* **Who meets:** the known players of one server who queued at the same time, with similar ratings (450 points at the top of the ladder, 260 below 2,750) and
+  positions that fit together. The other seats are players nobody has heard of. In a career of 2029 about four of the ten are known, five to nine at the top.
+* **What they play:** habits come in blocks of eight games. A professional mostly practises and climbs with the best heroes, others play their favourites
+  more: main pick, strong on this patch, practising for the stage, training mechanics, learning another position (about one game in seven, with that
+  position's heroes), just for fun, and now and then filled into a position nobody wanted.
+* **The box score** is the quick match model's with the known winner, so K/D/A, gold and builds follow the game's rules. The season's record on the ladder page
+  is the sum of the weekly records.
+* A career from before this build has no records: the weeks so far are estimated from the season's totals the first time, and counted from then on.
+* Whoever changes games starts at zero in the new one.
+
 ### NF70 Separate top-league and international reputation
 
 Club history, player awards and coach profiles show two placement scores, titles and top-two finishes from this career. A player must play and a coach must hold the job at the finish. Reports run off the main thread. No new saved records.

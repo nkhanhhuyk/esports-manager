@@ -64,6 +64,9 @@ fun SoloQueueScreen(vm: GameVm, w: World) {
         if (byFit) placed.filter { (book?.get(it.value.p.id)?.synergy ?: 0.0) > 0 }.sortedByDescending { book!![it.value.p.id]!!.synergy }.take(150)
         else placed.filter { !unsigned || it.value.team < 0 }.take(150)
     }
+    // A tap shows the player's ranked games in a pop-up; their page is one tap further (the owner, 30 Dec 2026).
+    var shown by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(-1) }
+    if (shown in w.players.indices) SoloMatchesSheet(vm, w, shown) { shown = -1 }
     Workspace(vm, "Ladder filters", "Ranked players", listOf(Screen.Players, Screen.Rankings), .38f, summary = {
         item {
             Card("Solo queue") {
@@ -84,7 +87,7 @@ fun SoloQueueScreen(vm: GameVm, w: World) {
             if (byFit) Aside("Unsigned players, first those who would lift your lineup synergy most in their position. A player's page tells you what else would change.", 10, help = true)
         }
     }) {
-        items(list, key = { it.value.p.id }) { (place, r) -> LadderRow(vm, w, r, place + 1, book?.get(r.p.id)) }
+        items(list, key = { it.value.p.id }) { (place, r) -> LadderRow(w, r, place + 1, book?.get(r.p.id)) { shown = r.p.id } }
         if (list.isEmpty()) item { Card { Note(if (byFit && book == null) "Reading the ladder…" else if (byFit) "No unsigned player on this ladder would lift your lineup." else if (history) "Nobody on this ladder that week." else "Nobody on this ladder yet: ratings appear after the first week of play.") } }
         item { Gap(16) }
     }
@@ -94,10 +97,10 @@ fun SoloQueueScreen(vm: GameVm, w: World) {
 private class Ladder(val p: Player, val mmr: Double, val games: Int, val wins: Int, val delta: Double, val team: Int, val server: String, val live: Boolean)
 
 @Composable
-private fun LadderRow(vm: GameVm, w: World, r: Ladder, place: Int, fit: dev.uem.em.sim.LineupFit.Change? = null) {
+private fun LadderRow(w: World, r: Ladder, place: Int, fit: dev.uem.em.sim.LineupFit.Change? = null, open: () -> Unit) {
     val p = r.p
     val t = Catalogue.get(p.titleId)
-    Row(Modifier.fillMaxWidth().clickable { vm.go(Screen.Player(p.id)) }.padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = open).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("$place", color = if (place <= 3) Ui.gold else Ui.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(34.dp))
         PlayerPic(p, 26.dp, round = true); HGap(6)
         Column(Modifier.weight(1f)) {
@@ -169,6 +172,10 @@ fun SoloQueueCard(vm: GameVm, w: World, p: Player) {
         KV("Last week", dev.uem.em.core.plusMinus(p.soloDelta, 0), if (p.soloDelta >= 0) Ui.win else Ui.loss)
         KV("Queue habits", when { p.soloGrind > 0.4 -> "grinds a lot"; p.soloGrind < -0.4 -> "rarely queues"; else -> "regular" })
         Muted(SoloQueue.comparison(w, p), 11)
+        var games by androidx.compose.runtime.saveable.rememberSaveable(p.id) { mutableStateOf(false) }
+        Gap(4)
+        Pill("Matches, ${if (Catalogue.get(p.titleId).characters.isEmpty()) "maps" else Catalogue.get(p.titleId).charsLabel.lowercase()} and positions", Ui.accent) { games = true }
+        if (games) SoloMatchesSheet(vm, w, p.id) { games = false }
         LadderHistory(vm,w,p)
         if (p.amateur) Text("Amateur: has never played professionally.", color = Ui.gold, fontSize = 11.sp)
         if (p.soloHistory.isNotEmpty()) {

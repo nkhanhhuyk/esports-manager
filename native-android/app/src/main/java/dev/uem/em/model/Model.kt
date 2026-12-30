@@ -231,6 +231,8 @@ class World(
     /** 1: results of followed teams stay covered until you have seen them; [covered]: these series (see mgmt.Spoilers). */
     var spoilers: Int = 0,
     @Serializable(with = IntListSerializer::class) val covered: MutableList<Int> = IntList(),
+    /** The last weeks of ranked games: how much everybody played (see mgmt.SoloMatches, which tells the single games from it). */
+    var soloLogs: MutableList<SoloLog> = ArrayList(),
 ) {
     /** Where this world's box-score pages live. */
     fun pagesName() = pagesKey.ifBlank { name }
@@ -1196,6 +1198,26 @@ class SoloWeek(
     @ProtoPacked val serverIdx: IntArray = IntArray(0),
 ) {
     fun server(i: Int): String = servers.getOrNull(i) ?: serverNames.getOrNull(serverIdx.getOrElse(i) { -1 }) ?: ""
+}
+
+/**
+ * One week of ranked games of one game: everybody who played, the best rating first (see mgmt.SoloMatches). Two numbers a player:
+ * [who] their id and rating, [did] their games and wins that week, the season's games up to then and their server.
+ */
+@Serializable
+class SoloLog(val titleId: String, val season: Int, val day: Int, val servers: List<String>, @ProtoPacked val who: IntArray, @ProtoPacked val did: IntArray) {
+    val size: Int get() = who.size
+    fun id(i: Int) = who[i] ushr 12
+    fun mmr(i: Int) = who[i] and 0xfff
+    fun games(i: Int) = did[i] and 0x7f
+    fun wins(i: Int) = did[i] ushr 7 and 0x7f
+    fun total(i: Int) = did[i] ushr 14 and 0xfff
+    fun server(i: Int) = did[i] ushr 26 and 0x3f
+
+    companion object {
+        fun who(id: Int, mmr: Int) = id shl 12 or mmr.coerceIn(0, 0xfff)
+        fun did(games: Int, wins: Int, total: Int, server: Int) = games.coerceAtMost(0x7f) or (wins.coerceAtMost(0x7f) shl 7) or (total.coerceAtMost(0xfff) shl 14) or (server.coerceAtMost(0x3f) shl 26)
+    }
 }
 
 /** A fictional champion / hero / agent released by a patch (drawn with generated art). */

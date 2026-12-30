@@ -47,3 +47,11 @@ missed and why.
 There was no fixed list, but the rule had a flaw: on the day contracts end, before any club signs, each game took the best free agent of the others. In a career
 of 2027 it had moved K1NGKONG, Chovy, GLYPH, rate, Kataomi`, Hate and MadShiba in one winter. The new rule and the way back are in `GAME_MECHANICS.md` → NF69. In
 eight winters of the same career it moved 2 to 6 players each, mostly of the level of a bench or amateur player.
+
+## The solo queue pop-up (RQ4)
+
+A tap on a player of the ladder opens their last ten ranked matches, the twenty most played heroes and all positions; a match opens its box score; anybody in it
+opens the same pages for themselves. How it works: `GAME_MECHANICS.md` → Ranked matches behind the solo queue ladder. In a test process with the career of 2029
+the pop-up is ready after 15–106 ms, the ten box scores after 9–100 ms. K/D/A in the ten games against the season's averages on the ladder: League of Legends
+7.3/5.1/8.3 (6.2/5.1/7.4), Mobile Legends 6.4/5.6/8.3 (5.9/5.3/8.1), Counter-Strike 15.0/13.7/7.1 (16.5/14.9/4.5: the quick model gives shooters more assists).
+SoloMatchesTest (5 tests) and SoloMatchesPageTest (League of Legends, Counter-Strike, VALORANT) pass; the pictures were looked at in the dark theme at phone width.

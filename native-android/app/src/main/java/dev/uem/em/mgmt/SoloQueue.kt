@@ -101,16 +101,20 @@ object SoloQueue {
         // Everyone's week is their own (their own draws, only their own numbers change): the simulation threads share it
         // out while this one waits, four blocks and then a pause.
         val n = w.players.size
+        val played = ByteArray(n); val won = ByteArray(n)
         for (first in 0 until n step 4 * BLOCK) {
-            dev.uem.em.game.Advance.parallel((first until minOf(n, first + 4 * BLOCK) step BLOCK).map { from -> java.util.concurrent.Callable { week(w, from until minOf(n, from + BLOCK), busyTeams) } })
+            dev.uem.em.game.Advance.parallel((first until minOf(n, first + 4 * BLOCK) step BLOCK).map { from -> java.util.concurrent.Callable { week(w, from until minOf(n, from + BLOCK), busyTeams, played, won) } })
             yield(Unit)
         }
+        SoloMatches.note(w, played, won)
+        yield(Unit)
         yieldAll(snapshotParts(w))
     }
 
     private const val BLOCK = 1500
 
-    private fun week(w: World, ids: IntRange, busyTeams: Set<Int>) {
+    /** [played], [won]: the week's games and wins by player, for the record the single games are told from (see [SoloMatches]). */
+    private fun week(w: World, ids: IntRange, busyTeams: Set<Int>, played: ByteArray, won: ByteArray) {
         for (i in ids) {
             val p = w.players[i]
             if (p.amateur && p.teamId >= 0) p.amateur = false // signed: a professional now
@@ -118,7 +122,7 @@ object SoloQueue {
             if (p.soloMmr <= 0.0) place(w, p)
             val rng = Rng.derive(w.seed, "solo", p.id, w.day)
             val hours = hoursOf(w, p, p.teamId in busyTeams)
-            val games = (hours * 1.3 * rng.float(0.7, 1.3)).roundToInt()
+            val games = (hours * 1.3 * rng.float(0.7, 1.3)).roundToInt().coerceAtMost(100)
             val before = p.soloMmr
             if (games == 0) {
                 if (p.soloMmr > 2250) p.soloMmr -= 12 // inactivity decay at the top
@@ -129,6 +133,7 @@ object SoloQueue {
                 val net = ((p.soloMmr - before) / 20.0).roundToInt()
                 val wins = ((games + net) / 2).coerceIn(0, games)
                 p.soloGames += games; p.soloWins += wins
+                played[i] = games.toByte(); won[i] = wins.toByte()
                 soloKda(Catalogue.get(p.titleId), p, games, wins, rng)?.let { (k, d, a) -> p.soloK += k; p.soloD += d; p.soloA += a }
                 // Practice: character pool and a little mechanics; long sessions tire.
                 if (p.teamId >= 0) p.fatigue = clamp(p.fatigue + games * 0.12, 0.0, 100.0)
@@ -218,6 +223,12 @@ object SoloQueue {
         return if (short) "KDA %.1f".format(ratio) else "%.1f / %.1f / %.1f · KDA %.2f".format(p.soloK / g, p.soloD / g, p.soloA / g, ratio)
     }
 
+    /** The season's numbers from the start (a new season, or a new game). */
+    internal fun restart(p: Player) {
+        p.soloGames = 0; p.soloWins = 0; p.soloPeak = p.soloMmr; p.soloDelta = 0.0
+        p.soloK = 0.0; p.soloD = 0.0; p.soloA = 0.0
+    }
+
     /** Season change: history line and a soft reset toward the middle of the top tiers. */
     fun rollover(w: World) {
         for (p in w.players) {
@@ -225,8 +236,7 @@ object SoloQueue {
             if (p.soloGames > 0) p.soloHistory.add("${w.season - 1}|${p.soloMmr.roundToInt()}|${p.soloGames}|${p.soloWins}|${p.soloPeak.roundToInt()}|${p.soloK.roundToInt()}|${p.soloD.roundToInt()}|${p.soloA.roundToInt()}")
             if (p.soloHistory.size > 12) p.soloHistory.removeAt(0)
             p.soloMmr = p.soloMmr * 0.8 + 2000 * 0.2
-            p.soloGames = 0; p.soloWins = 0; p.soloPeak = p.soloMmr; p.soloDelta = 0.0
-            p.soloK = 0.0; p.soloD = 0.0; p.soloA = 0.0
+            restart(p)
         }
     }
 

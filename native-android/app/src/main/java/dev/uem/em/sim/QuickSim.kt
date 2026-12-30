@@ -100,8 +100,11 @@ object QuickSim {
         return o?.takeIf { it.kind != "xp" }?.spawn
     }
 
-    /** [won]: the side that won the game, when that is known already (see mgmt.AmateurBooks); -1: the game decides. */
-    fun moba(t: TitleDef, teams: List<TeamCtx>, comp: Array<CompEval>, rng: Rng, world: dev.uem.em.model.World? = null, won: Int = -1): GameOutcome {
+    /**
+     * [won]: the side that won the game, when that is known already (see mgmt.AmateurBooks); -1: the game decides. [bloody]: how many kills such a
+     * game has when it is not a professional one (0: as professionals play; see mgmt.SoloMatches).
+     */
+    fun moba(t: TitleDef, teams: List<TeamCtx>, comp: Array<CompEval>, rng: Rng, world: dev.uem.em.model.World? = null, won: Int = -1, bloody: Double = 0.0): GameOutcome {
         val cfg = t.moba!!
         val book = StatBook(teams, t)
         fun idx(k: String) = book.idx(k)
@@ -114,7 +117,7 @@ object QuickSim {
         // Game length and kills as the full engines play them (QuickTables), a lopsided game a little shorter.
         val tab = QuickTables.T[t.id]
         val dur = ((tab?.len?.times(1.05) ?: (cfg.avgLength * 60.0)) * clamp(rng.normal(1.0, 0.15) * (1 - dominance * 0.12), 0.6, 1.6)).roundToInt()
-        val total = max(6, ((tab?.kills ?: KILLS[t.id] ?: 28.0) * rng.normal(1.0, 0.22)).roundToInt())
+        val total = max(6, ((if (bloody > 0) bloody else tab?.kills ?: KILLS[t.id] ?: 28.0) * rng.normal(1.0, 0.22)).roundToInt())
         val share = clamp(0.62 + dominance * 0.12 + rng.normal(0.0, 0.06), 0.5, 0.9)
         val kills = IntArray(2)
         kills[winner] = (total * share).roundToInt(); kills[1 - winner] = total - kills[winner]
@@ -142,7 +145,8 @@ object QuickSim {
         }
         fun assistP(pc: PlayerCtx): Double {
             val r = tab?.roles?.get(pc.roleId) ?: return clamp(0.35 + pc.phase[tf] / 250 + (if (pc.role.isSupport) 0.15 else 0.0), 0.2, 0.85)
-            return clamp(r.assist * (0.8 + pc.phase[tf] / 350) * (cls(pc)?.a ?: 1.0), 0.02, 0.97)
+            // (In a ranked game people die alone more often: more kills, fewer hands in each.)
+            return clamp(r.assist * (0.8 + pc.phase[tf] / 350) * (cls(pc)?.a ?: 1.0) * (if (bloody > 0) 0.75 else 1.0), 0.02, 0.97)
         }
         for (side in 0..1) {
             val mine = teams[side].players; val theirs = teams[1 - side].players

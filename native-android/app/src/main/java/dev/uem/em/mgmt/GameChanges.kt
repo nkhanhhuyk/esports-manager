@@ -104,7 +104,8 @@ object GameChanges {
             if (club != null) { was.restore(p); Market.leave(w, p, "released"); take(p, c.from, c.roles, c.characters, c.maps, c.weapons); p.ca = Ratings.computeCA(p, Catalogue.get(c.from)) }
             c.to = was.titleId; c.back = w.day
             p.pa = maxOf(p.pa, p.ca)
-            p.soloMmr = c.previousMmr; p.soloPeak = p.soloMmr
+            p.soloMmr = c.previousMmr
+            SoloQueue.restart(p)
             CareerChoices.stop(p)
             w.news.add(News(w.day, "Back in their game", "After ${dev.uem.em.core.counted(years, "season")} in ${Catalogue.get(c.to).name} they return to ${Catalogue.get(c.from).name} as " +
                 "${aOrAn(Catalogue.get(c.from).role(p.mainRole).who)}. They are available to sign.", milestonePlayer = p.id))
@@ -187,7 +188,7 @@ object GameChanges {
         p.ca = Ratings.computeCA(p,t)
         p.pa = maxOf(p.pa,p.ca)
         p.soloMmr = 2000.0
-        p.soloPeak = p.soloMmr
+        SoloQueue.restart(p)
         val why = when { idle >= 2 -> "After $idle seasons without a match in ${old.name} they try"; idle == 1 -> "After a season without a match in ${old.name} they try"; else -> "With no club in ${old.name} asking for them, they try" }
         w.news.add(News(w.day,"A new game","$why ${t.name} as ${aOrAn(role.who)}. They are available to sign.",milestonePlayer=p.id))
     }

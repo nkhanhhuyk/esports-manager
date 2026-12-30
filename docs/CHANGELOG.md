@@ -29,6 +29,12 @@ Since the APKs of 29 Dec 2026 (`7fdd7f4`); in no APK yet.
   players, one team and five weapons there is none, so the game draws them. The Pictures card lists what the last download missed and why.
 * **Who switches games is random now:** two to six players a winter whom no club of their own game wants, not the best free agent of every game; stars whom
   the old rule sent away go back (`mgmt/GameChanges.kt`).
+* **The solo queue ladder opens a player's ranked matches.** A tap on somebody in the ladder (this week's or an older week's) brings up a pop-up instead of
+  the player page: the last ten matches with both teams' heroes, the score, the player's own K/D/A and who won, teammates and opponents by name; a tap on a
+  match shows its whole box score (everybody's K/D/A, gold and build). Below the matches the twenty most played heroes with games and win rate, and all
+  positions from the most to the least played. A tap on anybody in a match opens the same pop-up for them, and the player page is one tap away. The player
+  page's solo queue card has a button to it. Why somebody plays a hero is told as well: main pick, strong on this patch, practising for the stage, training
+  mechanics, learning another position, or just for fun (`mgmt/SoloMatches.kt`, `ui/SoloMatchesUi.kt`).
 
 Run on this code so far: 17 test classes of the market, rosters and the season's turn, `LinkWordsTest`, and the Compare page on an unfolded screen. The whole
 suite runs before the build. `AmateurJobTest` counted on the winner of one amateur championship and no longer does (the game's rule is unchanged).

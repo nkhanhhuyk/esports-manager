@@ -346,55 +346,61 @@ internal fun ObjectivesCard(w: World, f: Fixture, t: TitleDef, g: GameRecord) {
     }
 }
 
+/**
+ * A team's lines with every number. [who] is behind a line and what a tap on it does: a ranked game has players the career does not know (see
+ * [SoloMatchesSheet]). [short]: what a phone shows without scrolling sideways is the player, K/D/A, gold and the build; the rest follows.
+ */
 @Composable
-internal fun FullBoxScore(vm: GameVm, w: World, t: TitleDef, lines: List<Line>, mvp: Int) {
+internal fun FullBoxScore(vm: GameVm, w: World, t: TitleDef, lines: List<Line>, mvp: Int, short: Boolean = false, who: (Line) -> dev.uem.em.model.Player = { w.players[it.playerId] }, open: (Line) -> Unit = { vm.go(Screen.Player(it.playerId)) }) {
     val hasKda = t.statIndex.containsKey("k") && t.statIndex.containsKey("d")
     val hasItems = lines.any { it.items.isNotEmpty() }
     val hasRunes = lines.any { it.runes.isNotEmpty() }
     val hasSpells = lines.any { it.spells.isNotEmpty() }
     // MLBB and HoK have no wards: no vision column.
-    val statIdx = t.stats.indices.filter { !(t.stats[it].key == "vision" && t.isMoba && !dev.uem.em.sim.MobaEngine.hasWards(t.id)) }
+    val stats = t.stats.map { it.key }.filter { !(it == "vision" && t.isMoba && !dev.uem.em.sim.MobaEngine.hasWards(t.id)) }
     // Pictures with names under them: keystone / emblem set + core talent / three arcana / facet; the chosen spells.
     val runeN = if (hasRunes) lines.maxOf { mainRunes(w, t, it.runes).size }.coerceAtLeast(1) else 0
     val spellN = if (hasSpells) lines.maxOf { it.spells.size }.coerceAtLeast(1) else 0
-    val extra = buildList {
-        if (hasItems) add("items")
-        if (hasSpells) add("spells")
-        if (hasRunes) add("runes")
-    }
-    val cols = listOf(Col("Player", 150.dp, false), Col("Role", 40.dp, false)) + extra.map { x ->
+    val first = if (short && t.isMoba && hasKda) listOf("K/D/A", "gold") else emptyList()
+    val kinds = listOf("Player") + first + (if (first.isNotEmpty() && hasItems) listOf("Build") else emptyList()) + "Role" + buildList {
+        if (hasItems && first.isEmpty()) add("Build")
+        if (hasSpells) add("Spells")
+        if (hasRunes) add("Runes")
+    } + stats.filter { it !in first && !(first.isNotEmpty() && it in setOf("k", "d", "a")) } + (if (hasKda) listOf("KDA") else emptyList()) + "Rtg"
+    val cols = kinds.map { x ->
         when (x) {
-            "items" -> Col("Build", 128.dp, false)
-            "spells" -> Col("Spells", (spellN * 46 + 4).dp, false)
-            else -> Col(dev.uem.em.titles.Runes.KIND[t.id]?.removeSuffix("s") ?: "Runes", (runeN * 56 + 4).dp, false)
+            "Player" -> Col(x, if (first.isEmpty()) 150.dp else 108.dp, false)
+            "K/D/A" -> Col(x, 62.dp)
+            "Role" -> Col(x, 40.dp, false)
+            "Build" -> Col(x, if (first.isEmpty()) 128.dp else 120.dp, false)
+            "Spells" -> Col(x, (spellN * 46 + 4).dp, false)
+            "Runes" -> Col(dev.uem.em.titles.Runes.KIND[t.id]?.removeSuffix("s") ?: x, (runeN * 56 + 4).dp, false)
+            "KDA", "Rtg" -> Col(x, 46.dp)
+            else -> Col(t.stats[t.statIndex.getValue(x)].label, if (x == "gold" && first.isNotEmpty()) 48.dp else if (x in setOf("gold", "dmg", "taken", "heal")) 58.dp else 44.dp)
         }
-    } + statIdx.map { t.stats[it] }.map { Col(it.label, if (it.key in setOf("gold", "dmg", "taken", "heal")) 58.dp else 44.dp) } + (if (hasKda) listOf(Col("KDA", 46.dp)) else emptyList()) + Col("Rtg", 46.dp)
-    val off = extra.size
-    Table(cols, lines.size, onRow = { vm.go(Screen.Player(lines[it].playerId)) }, highlight = { lines[it].playerId == mvp }) { r, c0 ->
+    }
+    Table(cols, lines.size, onRow = { open(lines[it]) }, highlight = { lines[it].playerId == mvp }) { r, c ->
         val l = lines[r]
-        when (extra.getOrNull(c0 - 2)) {
-            "items" -> { ItemRow(w, l.items, 19.dp); return@Table }
-            "spells" -> { Row { for (id in l.spells) Tile(dev.uem.em.titles.Spells.get(w, id)?.name ?: id, width = 46.dp) { SpellPic(w, id, 20.dp) } }; return@Table }
-            "runes" -> { RuneTiles(w, t, l.runes, 20.dp, 56.dp); return@Table }
-        }
-        val c = if (c0 >= 2 + off) c0 - off else c0
-        when {
-            c == 0 -> Row(verticalAlignment = Alignment.CenterVertically) {
+        when (val x = kinds[c]) {
+            "Build" -> ItemRow(w, l.items, if (first.isEmpty()) 19.dp else 17.dp)
+            "Spells" -> Row { for (id in l.spells) Tile(dev.uem.em.titles.Spells.get(w, id)?.name ?: id, width = 46.dp) { SpellPic(w, id, 20.dp) } }
+            "Runes" -> RuneTiles(w, t, l.runes, 20.dp, 56.dp)
+            "Player" -> Row(verticalAlignment = Alignment.CenterVertically) {
                 if (l.charId.isNotEmpty()) { CharPic(l.charId, t.charIndex[l.charId]?.name ?: l.charId, 24.dp, round = true); HGap(4) }
-                else { PlayerPic(w.players[l.playerId], 24.dp, round = true); HGap(4) }
+                else { Stranger(who(l), 24); HGap(4) }
                 Column {
-                    Text(w.players[l.playerId].handle + if (l.playerId == mvp) " ★" else "", color = if (l.playerId == mvp) Ui.gold else Ui.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    t.charIndex[l.charId]?.let { Instructions(it.name, 10) }
+                    val known = l.playerId < dev.uem.em.mgmt.SoloMatches.UNKNOWN; val name = who(l).handle + if (l.playerId == mvp) " ★" else ""
+                    val color = if (l.playerId == mvp) Ui.gold else if (known) Ui.text else Ui.muted
+                    if (first.isEmpty()) Text(name, color = color, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    else FitText(name, color, 13.sp, Modifier.width(74.dp), min = 8.sp)
+                    t.charIndex[l.charId]?.let { if (first.isEmpty()) Instructions(it.name, 10) else FitText(it.name + " · " + t.role(l.roleId).short, Ui.muted, 10.sp, Modifier.width(74.dp), min = 7.sp) }
                 }
             }
-            c == 1 -> Instructions(t.role(l.roleId).short, 11)
-            c < 2 + statIdx.size -> {
-                val v = l.s.getOrElse(statIdx[c - 2]) { 0.0 }
-                val key = t.stats[statIdx[c - 2]].key
-                Num(if (v >= 10000 || (key == "gold" && v >= 1000)) "%.1fk".format(v / 1000) else "%.0f".format(v))
-            }
-            hasKda && c == 2 + statIdx.size -> Num("%.2f".format((stat(t, l, "k") + stat(t, l, "a")) / maxOf(1.0, stat(t, l, "d"))))
-            else -> Num("%.2f".format(l.rating), if (l.rating >= 1.2) Ui.win else if (l.rating < 0.85) Ui.loss else Ui.text, bold = true)
+            "Role" -> Instructions(t.role(l.roleId).short, 11)
+            "K/D/A" -> Num("%.0f/%.0f/%.0f".format(stat(t, l, "k"), stat(t, l, "d"), stat(t, l, "a")), bold = true)
+            "KDA" -> Num("%.2f".format((stat(t, l, "k") + stat(t, l, "a")) / maxOf(1.0, stat(t, l, "d"))))
+            "Rtg" -> Num("%.2f".format(l.rating), if (l.rating >= 1.2) Ui.win else if (l.rating < 0.85) Ui.loss else Ui.text, bold = true)
+            else -> { val v = stat(t, l, x); Num(if (v >= 10000 || (x == "gold" && v >= 1000)) "%.1fk".format(v / 1000) else "%.0f".format(v)) }
         }
     }
 }

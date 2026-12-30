@@ -111,12 +111,24 @@ object TeamContexts {
     private val TEAM_PHASES = setOf(Phase.TEAMFIGHT, Phase.UTILITY, Phase.SUPPORT, Phase.OBJECTIVE, Phase.IGL, Phase.MACRO)
 
     /** [fit]: how well the character can be played in the position on this patch (see titles.LaneFit; 1 at home). */
-    fun player(w: World, t: TitleDef, playerId: Int, role: RoleDef, charId: String?, mapId: String?, pressure: Double, rng: Rng?, fit: Double = 1.0): PlayerCtx {
-        val p = w.players[playerId]
+    fun player(w: World, t: TitleDef, playerId: Int, role: RoleDef, charId: String?, mapId: String?, pressure: Double, rng: Rng?, fit: Double = 1.0): PlayerCtx =
+        player(w.players[playerId], w.day, t, role, charId, mapId, pressure, rng, fit)
+
+    /** Five players who met in a ranked game: no staff, no chemistry, no team form (see mgmt.SoloMatches). */
+    fun strangers(t: TitleDef, team: Team, idx: Int, players: List<PlayerCtx>): TeamCtx {
+        val phase = DoubleArray(Phase.entries.size) { i ->
+            val den = players.sumOf { it.role.phaseArr[i] }
+            if (den > 0) players.sumOf { it.role.phaseArr[i] * it.phase[i] } / den else players.sumOf { it.phase[i] } / maxOf(1, players.size)
+        }
+        val ws = t.phaseWeights.values.sum()
+        return TeamCtx(team, idx, players, phase, if (ws > 0) t.phaseWeights.entries.sumOf { (ph, x) -> phase[ph.ordinal] * x } / ws else 0.0, team.aggression)
+    }
+
+    fun player(p: Player, day: Int, t: TitleDef, role: RoleDef, charId: String?, mapId: String?, pressure: Double, rng: Rng?, fit: Double = 1.0): PlayerCtx {
         val mix = Ratings.phases(p, t, role)
         val (tt, r) = Ratings.familiarity(p, t, role)
         val pp = Ratings.charProf(p, t, role, charId)
-        var mult = Ratings.conditionMultiplier(p, w.day) * dev.uem.em.titles.LaneFit.factor(fit)
+        var mult = Ratings.conditionMultiplier(p, day) * dev.uem.em.titles.LaneFit.factor(fit)
         if (mapId != null && t.maps.size > 1) mult *= 0.965 + 0.06 * ((p.profMap[mapId] ?: 40.0) / 100)
         if (pressure > 0) mult *= 1 + pressure * ((p.attrs[dev.uem.em.model.Attrs.COMPOSURE] + p.pers[6]) / 200.0 - 0.55) * 0.05
         if (rng != null) mult *= 1 + rng.normal(0.0, Ratings.consistencySd(p))
