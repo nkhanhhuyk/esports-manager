@@ -76,7 +76,8 @@ object Words {
             // 30 Dec 2026: coaches "on the brink", dragon "soul", a written match ("dies to a tower"), a club of your own, What's new.
             "bit brain brink dies door fear soul tabs " +
             // (This season's shirt and the clubs' meeting.)
-            "camera disk earlier fashion harder lean leans once other plain polo shop thin vote wear zip"
+            "camera dear disk earlier fashion grid hands harder idea lean leans once other plain polo puts raw shop slays tally thin vote wear wish zip " +
+            "arcana champs charts closer company cotton family have january join ladder links lmao noting polls ratios region sooner staff taxes trap trip upper warms"
         ).split(' ').toHashSet()
 
     /** Teams of the past whose name in one word reads as an ordinary word or a place in a sentence, or is half of a made-up club's name ("Harbour Vipers"). */
