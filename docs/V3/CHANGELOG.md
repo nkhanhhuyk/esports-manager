@@ -1,5 +1,7 @@
 # V3 changes · unreleased
 
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. PR #1 merged at 0c7157c8. Wall depth and diagonal camera on 93e9a162. Four original Blender skin candidates and validation scripts in v3/quality. All four optimized GLBs passed Khronos validation, 0 errors and warnings. See QUALITY_KIT/HANDOFF.md for import evidence. Browser and Gradle suites still running. Next, render actual replay comparisons before any production decision.
+
 V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. The diagonal view shares terrain depth across passes. Hidden portions of units get a translucent silhouette. Ankles and minion ranks respect wall edges. Rotate once for north-up. Chromium passed 14,560 layouts (124,120 label checks), both cameras visually inspected. Environment reset before collecting full test results. Re-run verification.
 
 ## Verification and review files · 31 December 2026

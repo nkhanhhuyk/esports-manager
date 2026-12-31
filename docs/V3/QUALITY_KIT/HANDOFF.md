@@ -31,3 +31,9 @@ Read-only GitHub inspection of V3 build files, StudioView/StudioFeed, renderer s
 - Next concrete tasks, file ownership:
 - APK status (Claude Code only delivers):
 - Push status:
+
+## Codex · 1 January 2027 · Import checkpoint
+
+PR #1 merged normally at 0c7157c8 after the depth/ankle fix 93e9a162. Standalone codex/v3-foundation. See v3/quality/README.md for the tested commands. Confirmed npm and embedded Three 0.160.0 builds have identical SHA-256. Node 24.22.3, npm 11.19.1, Chromium 156 + Python Playwright, Blender 4.3.2 CLI, Pillow 13, FFmpeg 7.1.5. Core and Tools downloader dry run only. No working graphics MCP exposed here. No attached Android device. Draco unavailable and not used. Inspected both original boards, local gallery via in-memory Playwright and official catalogues (MLBB shell only). Aim for clear actor/background contrast, directional gestures and broad material groups. Keep all references separate from shipped assets.
+
+Belt (47), Tide (44), Willow (16), Suri (27) are project-original study meshes by Codex for this project, 1 January 2027. No third-party mesh, texture or animation, external licence or attribution. No external distribution approval. Authoring source v3/quality/{atlas,sculpt}.py, scratch assets/Name.blend and Name.glb. See evidence/import.json for actual optimized hashes, LOD triangles, sizes and clips. Authoring decimation emitted mesh warnings, requiring visual checks. Khronos validator on four optimized GLBs after identity root cleanup returned 0 errors, 0 warnings, with 20 joints, UVs and both maps. Pilot only. See evidence/Willow-before.jpg, lane tick 7, model 4, azimuth 0, all vision, 400x480, high. Full before set and Gradle still running. Next, load the same clips offline, inspect poses and provide recordings. No approval yet, no change to match or save code, no APK.
