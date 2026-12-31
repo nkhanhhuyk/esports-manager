@@ -431,7 +431,7 @@ function mantle(p,time,run,phase,detail){
 // One phase clock per athlete. The foot cycle is distance-driven, the
 // spine balances above the planted leg, and the arms can independently
 // interrupt their swing with a recorded play.
-function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,spawn,travel=0,reloadPhase=0,lean=0,steering=0,alert=u[9]>=0?1:0){
+function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,spawn,travel=0,reloadPhase=0,lean=0,steering=0,alert=u[9]>=0?1:0,ground=null){
  const mark=team[i<6?0:1],{coat:c,trim:b,form:f,weapon:k}=p;
  const w=lerp(1,p.w,tide?.87:.66)*(tide?.914:.831),h=lerp(1,p.h,.773)*1.036;
  const heavy=p.w>1.1,detail=quality>0&&(groundView()||px*scale>=24||opts.mode==='lineup');
@@ -485,7 +485,7 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
   const [advance,up,toe]=sampleClip('step',at);
   const [short,low,flat]=sampleClip('creep',at);
   const walk=clip(1-run+.33*abs(lateral));
-  const motion=floating?.33*run:run,progress=lerp(advance,short*.6,walk)*motion*strideLength/w;
+  const motion=floating?.33*run:run,progress=lerp(advance,short*.6,walk)*motion*strideLength/w/(ground?max(1,scale):1);
   const footLift=lerp(up,low,walk)*motion;
   const heel=lerp(toe,flat,walk)*motion*forward;
   const width=heavy?.19:ready?.17:.136;
@@ -493,6 +493,14 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
   const stance=floating?.159:tide?(ready?.213:tank?.131:bow?.192:.107):.154+(p.id%3)*.023;
   const ankle=[s*spread-lateral*progress,.087+footLift+(floating?rise:0)+.042*abs(heel),
    progress*forward+s*stance*(1-run)+s*.108*channel];
+  if(ground&&!fallen){
+   // Fit the ankle before solving the knee. The display scale can be
+   // several tiles per player on a folded phone.
+   const a=joints[depth].elements;
+   const dx=a[0]*ankle[0]+a[8]*ankle[2],dz=a[2]*ankle[0]+a[10]*ankle[2];
+   const reach=groundReach(ground,x,z,dx,dz,.112);
+   ankle[0]*=reach;ankle[2]*=reach;
+  }
   const pelvis=[s*.107+sway,hip,drive-s*.04*step];
   const knee=hinge(pelvis,ankle,[s*(floating?.069:.24)-.34*lateral*run,.04,1],.414,.405);
   const trouser=tide?(floating?0x203045:0x322535):({courier:0x334870,rigger:0x5a3854,warden:0x71554a,scout:0x205357,

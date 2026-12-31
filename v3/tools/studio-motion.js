@@ -1,7 +1,7 @@
 // Run against exported game recordings without a WebGL draw per sample.
 ()=>{
  const ensure=(v,label)=>{if(!v)throw Error('Motion · '+label)};
- let continuous=0,positions=0,stops=0,steps=0,reloads=0,meshes=0;
+ let units=0,constrained=0,continuous=0,positions=0,stops=0,steps=0,reloads=0,meshes=0;
  const kinds=new Set();
  for(const name of ['balance','step','sprint','creep','link']){
   const begin=sampleClip(name,0),end=sampleClip(name,1);
@@ -33,6 +33,22 @@
   }
   for(const [k,f] of d.frames.entries()){
    const b=d.frames[min(k+1,d.frames.length-1)];
+   const map=d.maps[f.map],open=(x,z)=>x>=0&&z>=0&&x<W&&z<H&&!'#+'.includes(map[Math.floor(x)+Math.floor(z)*W]);
+   if(tide)for(const p of f.p)if(p[1]===0){
+    const q=b.p.find(other=>other[0]===p[0]);
+    for(const mix of [0,.25,.5,.75]){
+     const group=ranks(p,q,mix,map);
+     for(const size of [.69,1.2,1.95]){
+      group.size=size;
+      for(let i=0;i<5;i++)if(p[6][i]){
+       const [x,z]=foot(group,i);
+       ensure(open(x,z),'minion inside scenery');
+       if(Math.hypot(x-group.x,z-group.z)<size*(i<3?.115:1.42))constrained++;
+       units++;
+      }
+     }
+    }
+   }
    for(const [i,u] of f.u.entries()){
     const v=b.u[i],start=movement(f,b,k,k,i);
     ensure(start.x===u[0]/32&&start.z===u[1]/32,'recorded tile');
@@ -76,6 +92,7 @@
   people.begin();people.flush();
   ensure(!stage.children.some(c=>c.isMesh&&c.visible),'stale character after a camera change');
  }
- ensure(continuous&&stops&&steps&&reloads&&kinds.has('SLASH')&&kinds.has('FIRE'),'missing action coverage');
- return {continuous,positions,steps,stops,reloads,meshes,slip,actions:kinds.size};
+ ensure(groundReach('.#....',.5,.5,2,0,.1)<.25,'offset crossed a thin wall');
+ ensure(units&&constrained&&continuous&&stops&&steps&&reloads&&kinds.has('SLASH')&&kinds.has('FIRE'),'missing action coverage');
+ return {units,constrained,continuous,positions,steps,stops,reloads,meshes,slip,actions:kinds.size};
 }

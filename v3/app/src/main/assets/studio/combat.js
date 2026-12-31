@@ -16,8 +16,8 @@ function movement(f,b,k,t,i,contact=false){
  const guard=act||channel?1:lerp(D.frames[max(0,k-1)].u[i][9]>=0?1:0,u[9]>=0?1:0,smooth(t-k));
  return {...path,act,pain,fallen,channel,reload,guard,spawn:.5+.5*clip((t-a.born)/2)};
 }
-function perform(p,i,u,m,scale,t){
- figure(p,i,u,m.x,m.z,m.yaw,t,m.stride,m.run,m.act,m.pain,m.fallen,scale,m.channel,m.spawn,m.travel,m.reload,m.lean,m.steering,m.guard);
+function perform(p,i,u,m,scale,t,ground=null){
+ figure(p,i,u,m.x,m.z,m.yaw,t,m.stride,m.run,m.act,m.pain,m.fallen,scale,m.channel,m.spawn,m.travel,m.reload,m.lean,m.steering,m.guard,ground);
 }
 const elemental={
  SLASH:'#ffe1a3',ARROW:'#ffc15f',DASH:'#80e8ef',FLAME:'#ff853e',ARC:'#b79bff',STORM:'#92c7ff',

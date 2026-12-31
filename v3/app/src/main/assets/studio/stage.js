@@ -54,6 +54,7 @@ function contactMap(){
  map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true;
  return map;
 }
+const groundMark=new T.MeshBasicMaterial({transparent:true,opacity:.78,depthWrite:false});
 const shadow=new T.MeshBasicMaterial({map:contactMap(),transparent:true,depthWrite:false,opacity:.55});
 const soft=new T.MeshBasicMaterial({transparent:true,opacity:.35,depthWrite:false});
 const mat=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),sc=new T.Vector3(),euler=new T.Euler(),col=new T.Color();
@@ -108,31 +109,95 @@ stage.add(key.clone(),rim.clone(),sky.clone());
 const dynamic=new T.Scene();
 dynamic.add(key.clone(),rim.clone(),sky.clone());
 const land=new Pool(),actors=new Pool(dynamic),people=new Pool(stage);
-// A stationary whole-map view only needs one pass over the landscape.
-// Keep one viewport-size GPU target and invalidate on perspective or terrain change.
+// A cached colour image alone loses the height of every wall. Restore the
+// same orthographic depth as the moving camera before drawing any units.
 let cached=null,stampKey=null;
+const backdropPass=new T.Scene();
+const restore=new T.ShaderMaterial({
+ uniforms:{terrain:{value:null},heights:{value:null}},
+ depthFunc:T.AlwaysDepth,
+ vertexShader:`varying vec2 point;
+ void main(){point=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+ fragmentShader:`uniform sampler2D terrain,heights;
+ varying vec2 point;
+ void main(){
+  gl_FragDepth=texture2D(heights,point).x;
+  gl_FragColor=texture2D(terrain,point);
+  #include <colorspace_fragment>
+ }`
+});
+const sheet=new T.Mesh(new T.PlaneGeometry(2,2),restore);
+sheet.frustumCulled=false;
+backdropPass.add(sheet);
+function releaseTerrain(){
+ if(!cached)return;
+ cached.dispose();cached=null;stampKey=null;
+ restore.uniforms.terrain.value=restore.uniforms.heights.value=null;
+}
+// Hidden fragments only. Test against scenery before drawing the regular
+// figures so a sleeve cannot turn the chest behind it into a silhouette.
+// Stencil blends once across all overlapping parts of a single silhouette.
+const behindCover=new T.ShaderMaterial({
+ transparent:true,depthFunc:T.GreaterDepth,depthWrite:false,
+ stencilWrite:true,stencilFunc:T.EqualStencilFunc,stencilRef:0,stencilZPass:T.IncrementStencilOp,
+ uniforms:{density:{value:1}},
+ vertexShader:`void main(){
+  vec4 p=vec4(position,1.);
+  #ifdef USE_INSTANCING
+   p=instanceMatrix*p;
+  #endif
+  gl_Position=projectionMatrix*modelViewMatrix*p;
+ }`,
+ fragmentShader:`uniform float density;
+ void main(){
+  float band=fract((gl_FragCoord.x-gl_FragCoord.y)/(6.*density));
+  float hatch=smoothstep(.55,.72,band)*(1.-smoothstep(.86,1.,band));
+  gl_FragColor=vec4(.76,.91,1.,.25+.29*hatch);
+ }`
+});
+const skippedParts=[];
+function silhouettes(){
+ // stage contains only the team-filtered cast. Omit shadows, floor
+ // markings and the expanded outline mesh from the hidden pass.
+ behindCover.uniforms.density.value=pp;
+ for(const mesh of stage.children)if(mesh.visible&&mesh.isMesh&&
+    (mesh.material.transparent||mesh.material===border||mesh.material===groundMark)){
+  skippedParts.push(mesh);mesh.visible=false;
+ }
+ stage.overrideMaterial=behindCover;
+ try{gfx.render(stage,cam)}
+ finally{
+  stage.overrideMaterial=null;
+  for(const mesh of skippedParts)mesh.visible=true;
+  skippedParts.length=0;
+ }
+}
 function composite(f){
  gfx.info.reset();gfx.autoClear=true;
- if(opts.mode==='map'){
+ if(opts.mode==='map'&&gfx.capabilities.isWebGL2){
   const w=gfx.domElement.width,h=gfx.domElement.height;
-  const stamp=[mapKey,f.night,w,h,az,px].join('/');
+  const stamp=[mapKey,f.night,w,h,az,px,cx,cz].join('/');
   if(stamp!==stampKey){
+   if(cached&&(cached.width!==w||cached.height!==h))releaseTerrain();
    if(!cached){
     cached=new T.WebGLRenderTarget(w,h,{generateMipmaps:false});
     cached.texture.colorSpace=T.SRGBColorSpace;
+    cached.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType);
+    restore.uniforms.terrain.value=cached.texture;
+    restore.uniforms.heights.value=cached.depthTexture;
    }
-   cached.setSize(w,h);
    gfx.setRenderTarget(cached);gfx.render(world,cam);gfx.setRenderTarget(null);
    stampKey=stamp;
   }
-  dynamic.background=cached.texture;
+  gfx.render(backdropPass,cam);
  }else{
-  if(cached){cached.dispose();cached=null;stampKey=null}
-  dynamic.background=null;
-  gfx.render(world,cam);gfx.autoClear=false;gfx.clearDepth();
+  releaseTerrain();
+  gfx.render(world,cam);
  }
+ gfx.autoClear=false;
  gfx.render(dynamic,cam);
- gfx.autoClear=false;gfx.clearDepth();gfx.render(stage,cam);
+ if(gfx.getContext().getContextAttributes()?.stencil)silhouettes();
+ gfx.render(stage,cam);
 }
 // The depth buffer keeps the near surfaces, leaving only the silhouette
 // of the expanded back faces outside the model.

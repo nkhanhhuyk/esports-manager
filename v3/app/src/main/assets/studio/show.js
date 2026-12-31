@@ -37,7 +37,15 @@ function bounds(angle,vertical,map){
  if(opts.mode!=='map'&&opts.mode!=='free')return {...limits,span:max(limits.width,limits.height*sw/sh)*1.014};
  // On short screens allow for the tops of the models and, in Breachwire,
  // the centre objective banner. Reuse existing letterbox space first.
- const clear=min(sh*.18,54);
+ // With the bases aligned vertically, the back rank can be on the
+ // very last row. Reserve its full body plus the fixed name mount / HUD.
+ // Credit the clearance already built into the coast above the last tile.
+ const lift=sqrt(1-vertical*vertical),font=opts.font??1;
+ const body=clip(min(sw,sh)*.056,19,31)*(opts.size??1)*(tide?2.08:1.92)*lift;
+ const hud=tide?3*min(18*font,sh*.03)+Math.ceil(14*font+4):52;
+ const need=body+hud+2;
+ const coast=(1.8*vertical+1.7*lift)*min(sw/limits.width,max(0,sh-need)/limits.height);
+ const clear=min(sh*.36,max(min(sh*.18,54),need-coast));
  let span=max(limits.width,limits.height*sw/(sh-clear))*1.014;
  // Where the fit is just short of two roster margins, make space for
  // them outside the action. Never change zoom on a card toggle or a cast.
@@ -56,7 +64,7 @@ function bounds(angle,vertical,map){
 }
 function camera(f,k,t){
  const overview=opts.mode==='map'||opts.mode==='free';
- // Both viewers open facing north. A 45° elevation gives height and
+ // A diagonal opening view with a 45° elevation gives height and
  // ground depth equal weight. Keep this projection for tap, drag and zoom.
  tilt=overview?Math.SQRT1_2:.787;
  az=opts.rotation*PI/4;
@@ -129,7 +137,7 @@ function camera(f,k,t){
 // every life bar below uses the same stable replay slot and rank.
 const infantry=[];
 function footSize(){return max(.69,clip(min(sw,sh)*.018,6.5,10)/px)}
-function ranks(p,after,mix,at=p[3]){
+function ranks(p,after,mix,map,at=p[3]){
  const lane=D.sites[p[9]],step=p[2]?-1:1;
  const j=lane.indexOf(at);
  const [ax,az]=cell(lane[max(0,j-2)]),[bx,bz]=cell(lane[min(lane.length-1,j+2)]);
@@ -140,19 +148,21 @@ function ranks(p,after,mix,at=p[3]){
   const [u,v]=cell(after[3]);
   x=lerp(x,u,mix);z=lerp(z,v,mix);
  }
- return {x,z,dx,dz,size:footSize()};
+ return {x,z,dx,dz,map,size:footSize()};
 }
 function foot(formation,i){
  const {x,z,dx,dz,size}=formation;
  const width=(i<3?i-1:i-3.5)*size*1.14;
  const back=(i<3?.12:1.42)*size;
- return [x+dz*width-dx*back,z-dx*width-dz*back];
+ const u=dz*width-dx*back,v=-dx*width-dz*back;
+ const reach=groundReach(formation.map,x,z,u,v,.16);
+ return [x+u*reach,z+v*reach];
 }
 function soldiers(f,b,p,t,mix){
  const [id,,s,n,,maxHp,members]=p;
  const after=b.p.find(o=>o[0]===id);
  const march=after&&after[3]!==n;
- const rank=ranks(p,after,mix),size=rank.size,angle=Math.atan2(rank.dx,rank.dz);
+ const rank=ranks(p,after,mix,D.maps[f.map]),size=rank.size,angle=Math.atan2(rank.dx,rank.dz);
  const hue=team[s];
  for(let i=0;i<5;i++)if(members[i]){
   const bow=i>2,[x,z]=foot(rank,i),life=maxHp===208?(bow?32:48):(bow?19:30);
@@ -273,14 +283,14 @@ function volley(f,k,t,v){
  let from=hero>=0&&actorsAt[hero]||cell(n),to=cell(m);
  if(member>=0){
   const p=f.p.find(o=>o[1]===0&&o[2]===s&&o[3]===n);
-  if(p)from=foot(ranks(p,null,0),member);
+  if(p)from=foot(ranks(p,null,0,D.maps[f.map]),member);
  }
  if(index>=0){
   const o=infantry.find(p=>p.id===id&&p.i===index);
   if(o)to=[o.x,o.z];
   else {
    const p=f.p.find(o=>o[0]===id)||D.frames[max(0,k-1)].p.find(o=>o[0]===id);
-   if(p)to=foot(ranks(p,null,0,m),index);
+   if(p)to=foot(ranks(p,null,0,D.maps[f.map],m),index);
   }
  }
  const col=s<0?hot:team[s],heavy=hero>=0;
@@ -471,6 +481,7 @@ function draw(time){
   gfx.setPixelRatio(pp);gfx.setSize(sw,sh,false);
   canvas.width=sw*pp;canvas.height=sh*pp;ctx.scale(pp,pp);
  }
+ if(opts.mode!=='map')releaseTerrain();
  if(groundView()){
   camIndex='';current=t;perspective(f,b,k,t);return;
  }
@@ -498,8 +509,13 @@ function draw(time){
   actorsAt[i]=[x,z];
   if(!visible(x,z,3))continue;
   const scale=modelSize();
+  if(u[2]){
+   // Small horizontal team footprint anchored to the actual floor.
+   const base=min(1.28,scale*1.07);
+   piece('halo',team[i<6?0:1],x,.045,z,base,base,base,0,0,0,groundMark);
+  }
   edge=opts.rim&&px>26&&quality>0?team[i<6?0:1]:null;
-  perform(rigs[i],i,u,m,scale,t);
+  perform(rigs[i],i,u,m,scale,t,D.maps[f.map]);
   edge=null;
   if(u[2])names.push([i,u,x,z,scale,act,pain]);
  }
@@ -578,14 +594,14 @@ function motionTracks(){
 function loadGame(data){
  clearCast();D=data;W=D.width;H=D.height;tide=D.tide;
  if(!gfx){
-  gfx=new T.WebGLRenderer({canvas:document.querySelector('#field'),antialias:true,alpha:false});
+  gfx=new T.WebGLRenderer({canvas:document.querySelector('#field'),antialias:true,alpha:false,stencil:true});
   gfx.info.autoReset=false;
   gfx.domElement.addEventListener('webglcontextlost',()=>{note.textContent='Graphics interrupted. Reopen 3D or switch to the map.'});
  }
  footprints=new Map();sheetKey=null;rigs=D.cast.map(design);mapKey='';stampKey=null;camIndex='';anchor=null;
  tracks=motionTracks();
  note.textContent='';
- opts={mode:'auto',vision:-1,id:0,zoom:1,size:1,font:1,names:true,characters:true,fx:.87,quality:1,rotation:0,rim:true,alternate:false};
+ opts={mode:'auto',vision:-1,id:0,zoom:1,size:1,font:1,names:true,characters:true,fx:.87,quality:1,rotation:7,rim:true,alternate:false};
  draw(0);
 }
 function seek(t,settings){

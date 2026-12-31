@@ -3,11 +3,11 @@
 ()=>{
  const phases=new Set();
  let meters=0,checked=0,frames=0,hidden=0,actions=0,farming=0,dual=0,abilities=0;
- for(const d of replays){
+ for(const rotation of [7,0])for(const d of replays){
   D=d;W=d.width;H=d.height;tide=d.tide;rigs=d.cast.map(design);footprints=new Map();
   for(const [w,h] of [[400,703],[920,299],[860,756],[946,715],[400,296]]){
    sw=w;sh=h;canvas.width=w;canvas.height=h;lastLayout=null;
-   opts={mode:'map',rotation:0,vision:-1,size:1,zoom:1,names:true,characters:true,font:1};
+   opts={mode:'map',rotation,vision:-1,size:1,zoom:1,names:true,characters:true,font:1};
    for(const [k,f] of d.frames.entries()){
     function ensure(pass,issue){
      if(!pass)throw Error(D.venue+' '+w+'x'+h+' at '+k+' · '+issue);
@@ -19,14 +19,16 @@
     // including how much of a standing rig shows between head and feet.
     const [x,y]=project(cx,cz);
     const [east,ey]=project(cx+1,cz),[sx,south]=project(cx,cz+1);
-    ensure(east>x&&south>y&&Math.abs(ey-y)+Math.abs(sx-x)<.01,'north up');
+    if(rotation===7)ensure(east>x&&ey<y&&sx>x&&south>y&&Math.abs(east-sx)<.01,'diagonal');
+    else ensure(east>x&&south>y&&Math.abs(ey-y)+Math.abs(sx-x)<.01,'north up');
     ensure(y-project(cx,cz,size*1.6)[1]>21,'body visible in profile');
     if(tide){
      const lane=d.sites[0];
      const [bx,by]=project(...cell(lane[0])),[rx,ry]=project(...cell(lane.at(-1)));
-     ensure(bx<x&&by>y&&rx>x&&ry<y,'base orientation');
+     if(rotation===7)ensure(by>y&&ry<y,'diagonal bases');
+     else ensure(bx<x&&by>y&&rx>x&&ry<y,'base orientation');
     }else{
-     const sites=d.sites.map(n=>project(...cell(n))[0]);
+     const sites=d.sites.map(n=>{const [a,b]=project(...cell(n));return rotation===7?a-b/tilt:a});
      ensure(sites.every((s,i)=>!i||s>sites[i-1]),'site order');
     }
     ensure(fortressSize(1)*px>=8.99,'tower scale');
@@ -78,7 +80,7 @@
      for(const p of f.p)if(p[1]===0){
       ensure(p[6].length===5&&p[6].reduce((a,b)=>a+b,0)===p[4],'individual HP');
       ensure(D.sites[p[9]].includes(p[3]),'road');
-      const rank=ranks(p,null,0);
+      const rank=ranks(p,null,0,D.maps[f.map]);
       for(let i=0;i<5;i++)ensure(foot(rank,i).every(Number.isFinite),'formation');
      }
      for(const v of f.shots)if(v[6]>=0&&v[7]>=0){

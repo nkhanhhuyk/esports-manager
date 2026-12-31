@@ -16,6 +16,26 @@ function hinge(a,b,pole,upper,lower){
  const r=sqrt(max(.0004,upper*upper-t*t))/max(.00001,Math.hypot(px,py,pz));
  return [a[0]+x*t+px*r,a[1]+y*t+py*r,a[2]+z*t+pz*r];
 }
+// Find the part of a display offset that fits on open ground. Walk
+// through the crossed cells so a long offset cannot skip a narrow wall.
+// This never moves a recorded unit or changes its simulated path.
+function groundReach(map,x,z,dx,dz,pad){
+ const sx=Math.sign(dx),sz=Math.sign(dz);
+ let col=Math.floor(x),row=Math.floor(z);
+ const endX=Math.floor(x+dx),endZ=Math.floor(z+dz);
+ const solid=(c,r)=>c<0||c>=W||r<0||r>=H||map[r*W+c]==='#'||map[r*W+c]==='+';
+ while(col!==endX||row!==endZ){
+  const tx=col===endX?Infinity:(col+(sx>0?1:0)-x)/dx;
+  const tz=row===endZ?Infinity:(row+(sz>0?1:0)-z)/dz;
+  const crossX=tx<=tz,crossZ=tz<=tx;
+  if(crossX&&solid(col+sx,row)||crossZ&&solid(col,row+sz)||
+     crossX&&crossZ&&solid(col+sx,row+sz))
+   return clip(min(tx,tz)-pad/Math.hypot(dx,dz));
+  if(crossX)col+=sx;
+  if(crossZ)row+=sz;
+ }
+ return 1;
+}
 // Stay on each recorded path segment, even in narrow corridors. Match
 // scalar velocity at a shared waypoint. A stop or reversal has zero tangent.
 // Shortest-arc monotone Hermite. Consecutive turns keep their angular

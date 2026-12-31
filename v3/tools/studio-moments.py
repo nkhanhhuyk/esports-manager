@@ -24,7 +24,7 @@ with sync_playwright() as playwright:
         }"""), (w, h)
     print('5 headers fit')
     page.set_viewport_size(dict(width=400, height=920))
-    for name in ('Bronze Circuit', 'Snow Cleave', 'Shoulder', 'First person', 'Cover reload', 'Plant', 'Defuse', '100 HP one-tap', 'Chest hit · shoulder view', '6v6 · River clash', 'Corner peek · eyes', 'Corner peek · chase', 'Cinders · paths open'):
+    for name in ('Bronze Circuit', 'Snow Cleave', 'Shoulder', 'First person', 'Cover reload', 'Plant', 'Defuse', '100 HP one-tap', 'Chest hit · shoulder view', '6v6 · River clash', 'Corner peek · eyes', 'Corner peek · chase', 'Cinders · paths open', 'Behind the trees', 'Behind the wall'):
         result = page.evaluate("""name=>{
           const choice=Array.from(moments.options).find(o=>o.text.includes(name));
           if(!choice)throw Error('Missing '+name);
@@ -35,6 +35,8 @@ with sync_playwright() as playwright:
           toggle(false);
           if(!played || which!==c.game || opts.id!==c.actor || current!==c.start || opts.mode!==c.mode || moments.value!=='')
             throw Error('Wrong jump '+name);
+          if(name.startsWith('Behind the')&&(opts.rotation!==7||opts.mode!=='follow'||!actorsAt[c.actor]))
+            throw Error('Wrong diagonal lens '+name);
           if(name==='100 HP one-tap'||name==='Chest hit · shoulder view'){
             const tick=c.start+2;
             slider.value=tick+.18;update();

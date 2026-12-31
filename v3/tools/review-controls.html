@@ -103,7 +103,7 @@ const by=id=>document.getElementById(id), area=by('stage');
 area.prepend(by('field'),canvas,by('note'));
 function viewport(){return [area.clientWidth,area.clientHeight]}
 const slider=by('seek'),lens=by('lens'),playingButton=by('play');
-let running=false,stamp=0,lastFrame=0,which=0,rotation=1,magnify=1,site=0;
+let running=false,stamp=0,lastFrame=0,which=0,rotation=7,magnify=1,site=0;
 // Derive the permanent shortcuts from the recorded cells. The river
 // effect itself can change later without closing the banks again.
 const shortcuts=replays[6].maps[0].split('').flatMap((tile,n)=>
@@ -171,7 +171,7 @@ function toggle(go){
  playingButton.textContent=running?'Ⅱ Pause':'Play';
 }
 function launch(n,plant=false){
- toggle(false);which=n;loadGame(replays[n]);rotation=1;magnify=1;site=0;
+ toggle(false);which=n;loadGame(replays[n]);rotation=7;magnify=1;site=0;
  by('river').classList.toggle('active',D.tide);by('wire').classList.toggle('active',!D.tide);
  slider.max=D.frames.length-1;slider.value=n===9?12.5:n===8?D.events.find(e=>e[10]==='ONE TAP'&&e[4]===100)[0]+.18:n===7?
   D.frames.findIndex(f=>plant?f.bomb==='PLANTING'&&f.relay[4]===2:f.bomb==='DEFUSING'&&f.relay[6]===3):n===6?46.63:n===4?27.48:n===5?3.73:n>1?D.events.find(e=>e[3]==='PLANT')[0]:n?29.2:44.17;
@@ -203,7 +203,7 @@ by('wire').onclick=wireClip;by('river').onclick=()=>launch(Number(by('basin').va
 by('opts').onclick=()=>{by('settings').hidden=!by('settings').hidden};
 by('done').onclick=()=>by('settings').hidden=true;
 function fitMap(){
- lens.value='map';magnify=1;rotation=0;anchor=null;update();
+ lens.value='map';magnify=1;rotation=7;anchor=null;update();
 }
 function zoomBy(factor,x=sw/2,y=sh/2){
  if(lens.value==='model'||lens.value==='pose'){magnify=factor>1?2:1;update();return}
@@ -221,7 +221,7 @@ function zoomBy(factor,x=sw/2,y=sh/2){
  }
  update();
 }
-by('fit').onclick=()=>{if(lens.value==='map'){lens.value='auto';rotation=1;update()}else fitMap()};
+by('fit').onclick=()=>{if(lens.value==='map'){lens.value='auto';rotation=7;update()}else fitMap()};
 by('less').onclick=()=>zoomBy(1/1.45);
 by('more').onclick=()=>zoomBy(1.45);
 canvas.addEventListener('wheel',e=>{
@@ -260,7 +260,7 @@ for(const ev of ['lostpointercapture','pointerup','pointercancel'])canvas.addEve
 by('district').onchange=wireClip;
 by('basin').onchange=()=>launch(Number(by('basin').value));
 by('cast').onclick=()=>{
- if(lens.value==='lineup'){lens.value='auto';rotation=1}
+ if(lens.value==='lineup'){lens.value='auto';rotation=7}
  else {lens.value='lineup';rotation=0;toggle(false)}
  magnify=1;update();
 };
@@ -280,7 +280,7 @@ slider.oninput=()=>{movingPose();toggle(false);update()};
 lens.onchange=()=>{
  magnify=lens.value==='free'?2:1;
  if(['lineup','model'].includes(lens.value))toggle(false);
- rotation=['map','lineup','model','pose','free'].includes(lens.value)?0:1;
+ rotation=['lineup','model','pose'].includes(lens.value)?0:7;
  update();
 };
 by('focus').onchange=update;
@@ -308,6 +308,8 @@ function listMoments(){
    const id=cuts.push({game,actor:0,start:k,mode:'free',zoom,center:n})-1;
    group.append(new Option(label,String(id)));
   }
+  if(game===9)cue(1,43,'follow','Behind the trees',1.28,0);
+  if(game===8)cue(1,33,'follow','Behind the wall',1.35,0);
   if(game===9&&side<0){
    const id=cuts.push({game,actor:0,start:4,mode:'fight',zoom:1,ranged:false})-1;
    group.append(new Option('6v6 · River clash',String(id)));
@@ -398,7 +400,7 @@ moments.onchange=()=>{
  lens.value=cut.mode;by('focus').selectedIndex=cut.actor;
  // Keep both ends of a long cast in view on the outer phone screen.
  magnify=cut.ranged?min(cut.zoom,max(1,area.clientWidth/area.clientHeight*.92)):cut.zoom;
- rotation=cut.ranged?1:0;slider.value=cut.start;
+ rotation=cut.ranged?1:7;slider.value=cut.start;
  if(cut.center!==undefined)anchor=cell(cut.center);
  update();toggle(cut.center===undefined||!!cut.play);
 };

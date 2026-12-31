@@ -2,7 +2,7 @@
 
 The owner is keeping V3 with Codex for now. No handoff or build requested. Current launch direction is in [the content brief](CONTENT_REQUIREMENTS.md). The earlier checkpoints below are historical.
 
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation, app 5518b14d and viewer 6d495514. Current 6v6, Cinders terrain cue, smoother turns and weight shifts, wind, river and both player cameras ready for owner review. The ten moving first-contact kills now have visible approaches in both lenses. Five smoke cases stay concealed until clearing. Targeted Gradle 26 passed. Offline WebGL passed camera, motion, fit and 13 replay cue checks. See docs/V3/TESTING.md for scope and PREVIEW.md for captures. No APK or hardware test. Next check tight corners and performance on the phone.
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. The diagonal view shares terrain depth across passes. Hidden portions of units get a translucent silhouette. Ankles and minion ranks respect wall edges. Rotate once for north-up. Chromium passed 14,560 layouts (124,120 label checks), both cameras visually inspected. Environment reset before collecting full test results. Re-run verification.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](PREVIEW.md) · [balance](MATCH_BENCHMARKS.md) · [memory and compatibility](PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 

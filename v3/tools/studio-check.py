@@ -132,6 +132,26 @@ with sync_playwright() as p:
     run("by('basin').value='9';by('basin').onchange()")
     assert run("return D===replays[9] && D.width===61 && D.height===55 && D.venue===replays[6].venue && D.frames[12].u.every(u=>u[2]>0)")
     capture("clash-map")
+    # Use actual GPU colour reads. Suppressing only the hidden material
+    # leaves the same terrain depth, visible meshes and shadows in place.
+    assert run("""const f=D.frames[12],gl=gfx.getContext(),target=cached;
+        if(!target?.depthTexture||!gl.getContextAttributes().stencil)return false;
+        const pixels=()=>{
+            composite(f);
+            const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+            const data=new Uint8Array(w*h*4);
+            gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,data);
+            return data;
+        };
+        const full=pixels();
+        behindCover.colorWrite=false;
+        let plain;
+        try{plain=pixels()}finally{behindCover.colorWrite=true}
+        const again=pixels();
+        return cached===target&&full.some((v,i)=>Math.abs(v-plain[i])>12)&&
+            full.every((v,i)=>v===again[i])&&gl.getError()===gl.NO_ERROR""")
+    run("by('rotate').click()")
+    assert run("return az===0&&opts.rotation===0&&opts.mode==='map'")
     run("fitMap()")
     run("by('details').checked=false;update()")
     for i, game in enumerate(['river', 'wire', 'cinnabar', 'lantern_row', 'opening', 'return']):
@@ -204,7 +224,7 @@ with sync_playwright() as p:
         for w, h in [(920,400),(860,946),(946,860),(400,920)]:
             page.set_viewport_size(dict(width=w, height=h))
             info = run("""fitMap();
-                const angles=[az===0];
+                const angles=[az===7*Math.PI/4];
                 for(let r=0;r<8;r++){
                     opts.rotation=r;
                     camera(D.frames[0],0,0);

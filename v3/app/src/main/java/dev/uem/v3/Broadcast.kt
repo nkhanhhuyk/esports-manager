@@ -285,7 +285,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
     var studio by rememberSaveable { mutableStateOf(false) }
     var lens by rememberSaveable { mutableStateOf("auto") }
     var studioPan by remember { mutableStateOf(StudioPan()) }
-    var rotation by rememberSaveable { mutableIntStateOf(0) }
+    var rotation by rememberSaveable { mutableIntStateOf(7) } // diagonal, one tap back to north
     var quality by rememberSaveable { mutableIntStateOf(1) }
     var fps by rememberSaveable { mutableIntStateOf(30) }
     var scale by rememberSaveable { mutableFloatStateOf(1f) }
@@ -326,7 +326,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
             }
         }
     }
-    fun whole() { studioPan=StudioPan(); rotation=0; lens="map"; pov=-1; autoCam=false; focus=-1; zoom=1f; panX=centerX; panY=centerY }
+    fun whole() { studioPan=StudioPan(); rotation=7; lens="map"; pov=-1; autoCam=false; focus=-1; zoom=1f; panX=centerX; panY=centerY }
     fun watchAgent(view:String,next:Boolean=false) {
         val selected=when {
             focus>=0 -> focus
@@ -553,6 +553,7 @@ internal fun Broadcast(vm: Manager, s: Session, m: Match, art: ArtBook) {
                             if(vision>=0) subject=vision*6+subject%6
                             playing=false
                             whole()
+                            rotation=0
                             lens="model"
                         }
                     }
