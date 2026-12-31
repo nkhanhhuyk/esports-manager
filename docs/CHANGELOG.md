@@ -10,16 +10,25 @@ of 16 Dec also the Arena edition: `esports-manager-arena.apk` and `esports-manag
 `dev.uem.em.arena`. The builds up to 17 Dec 2026 are signed with the first key, the builds from 22 Dec 2026 with a
 new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tested on a phone by an agent.
 
-## Next build (in progress)
+## Build: 31 Dec 2026 (commit `96ed6f4`): the owner's requests of 30 Dec, first part
 
-Since the APKs of 29 Dec 2026 (`7fdd7f4`); in no APK yet.
+Four APKs sent in the chat. Same names, same key: they install over the last ones and keep the careers. Version 0.2.0-native, code 2:
+`esports-manager-native.apk` (11.2 MB), `esports-manager-native-debug.apk` (26.2 MB), `esports-manager-arena.apk` (11.1 MB),
+`esports-manager-arena-debug.apk` (25.4 MB). **A career saved by this build cannot be opened by an older one** (save version 3).
+
+Checked on the files themselves: the certificate (`67:4C:13:9A:…:5E:EC:C1`), ids, version and alignment of all four, and that they ask nothing of Android that older versions do not have
+(two new calls for the widget run on Android 12 and later only). Every rules-test class and every page-test class of both editions passed on this code or on the commits just before it, with the corrections in the
+[session report](SESSIONS/2026-12-30-claude-code.md). The normal APK was installed over the one of 29 December on a virtual phone (Android 11, very slow here): the title page, the career saved by the old version, the What's
+new card and its page opened, and the calendar went on from 27 December. The two debug APKs and the Arena edition were not opened there, and nothing was tried on a real phone.
+
+Not in it yet: the rival manager, the clubs' meeting and careers that begin in an earlier year.
 
 * **Two live matches at once** (`ui/LiveStage.kt`, `World.beside`). On an unfolded screen "Second match" in the live view opens another match of today or tomorrow in the other half: you play yours and
   watch the other, or watch two. Each has its own draft, map, speed and coach calls. When you fold the phone, tabs switch between the two and each goes on where it was. When you leave, both wait as
   they are: Home has "Resume both", and a day you simulate finishes them from the games already played. Nobody stands in in both.
 * **Fixed: a career saved with an unfinished live match did not open any more** (`persist/ChunkedSave.kt`). Whoever left a live series after a game and closed the app before it was finished got "No readable
   copy" at the next start. The file itself was never damaged, so such a career opens again with this build. The fault came with the save format of 1 December.
-* **Fixed: the social page could close the app** (`mgmt/Social.kt`). Somebody signed for a second team and called up on the same day (186 times in a career of two years) had two posts of one name in the feed for up to
+* **Fixed: the social page could close the app** (`mgmt/Social.kt`). Somebody signed for a second team and called up on the same day (172 times in a career of two years) had two posts of one name in the feed for up to
   two weeks, and a page stops when two of its rows have one name. Such a day is one story now: from where they came to where they play. Tables that sort by a title give every row a name of its own as well.
 * **Fixed: a change in the middle of a page's calculation could close the app** (`ui/GameVm.kt` `readReport`, `ui/Common.kt` `rememberOffMain`, `ui/MatchTabs.kt`). Long tables read the career on another thread while the
   page stays usable. Somebody signed on the page itself at that moment, or Statistics → Classes opened while days were being simulated, made the reader trip over a list that changed under it. A report interrupted that way is

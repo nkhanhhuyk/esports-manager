@@ -14,7 +14,7 @@ preset. For the Original and Arena editions; version 3 stays with Codex.
 | RQ3 Players who switch games | P1 | Claude Code | done on the branch | `mgmt/GameChanges.kt`; GameChangesTest, HomeGameTest |
 | RQ4 Solo queue ladder: a player's matches, heroes and positions | P1 | Claude Code | done on the branch | `mgmt/SoloMatches.kt`, `ui/SoloMatchesUi.kt`; SoloMatchesTest, SoloMatchesPageTest |
 | RQ5 Organisations found teams in other games | P1 | Claude Code | done on the branch | `mgmt/Expansion.kt`, `ui/DivisionUi.kt`; NewTeamsTest, NewTeamPageTest |
-| RQ6 Crashes and the memory of long careers | P0 | Claude Code | in progress | memory: `model/RowList.kt`, `model/Compact.kt`, `model/History.kt`, `mgmt/CareerChoices.kt`; RowListTest, CareerChoicesTest, HeapProbeTest. The search for crashes on a long career is next |
+| RQ6 Crashes and the memory of long careers | P0 | Claude Code | done, to be confirmed on the phone | memory: `model/RowList.kt`, `model/Compact.kt`, `model/History.kt`, `mgmt/CareerChoices.kt`; RowListTest, CareerChoicesTest, HeapProbeTest. Crashes: `KNOWN_ISSUES.md` → 30 and 31 Dec (social page, a change while a page reads, an unfinished live match in a save); SocialPageTest, ReadingWhileChangingTest, SaveFormatTest |
 | RQ7 MOBA matches: deaths of the winners, Dota 2's first blood, supports' items | P1 | Claude Code | done on the branch | `sim/MobaEngine.kt`, `sim/QuickSim.kt`; FightOutcomeTest, RoleDeathsTest, KdaTest, QuickCalibrationTest and the other match tests |
 | RQ8 Made-up leagues: the same clubs win too often | P1 | Claude Code | done | `mgmt/LeagueBalance.kt`; over the same five years one club won half the titles or more in 22 of 133 leagues instead of 48; `LeagueBalanceTest` |
 | RQ9 Crowded pages | P1 | Claude Code | done | tabs and folds on settings, training, match overview, region standings, finances, business, circuits, the player page and the career centre: `ui/Folds.kt`, `GameVm.openAt` |
@@ -59,6 +59,15 @@ The owner's fourth message of 30 Dec 2026 (three screenshots: a support won the 
 | --- | --- | --- | --- | --- |
 | RQ34 Somebody from the academy who plays well stays with the first team | P1 | Claude Code | done | `Lineups.merit`, `Academies.keepsCallUp`; `CallUpStarsTest` |
 | RQ35 Organisations run by the computer also leave games, each for its own reason, and keep the others | P1 | Claude Code | done | `mgmt/Exits.kt`, `ui/OrgMovesUi.kt`; `ExitsTest`, `ui.OrgMovesPageTest` |
+
+The owner's message of 31 Dec 2026: "yes pls continue and send the 4 apks once u done. then after ure send the apks, can u do seasons starting all the way to 2013 when the csgo esports kinda started and all the
+way to 2011 when dota2 and league of legends both started esports proper. also when u start at earlier dates, it will have the original lineups right obv, then real life players will debut in the game in the year
+they debut irl. also update the 2027 rosters."
+
+| Task | Priority | Agent | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| RQ36 Careers from 2011 (League of Legends, Dota 2) and 2013 (Counter-Strike), with the line-ups of that time; real players come in the year they did (extends RQ11) | P1 | Claude Code | in progress | |
+| RQ37 The real rosters of 2027 (transfers of this winter) in every game with a source we may read | P1 | Claude Code | in progress | |
 
 Not chosen from that list: fantasy league (3), try it out (5), two managers on one phone (6), share it (14).
 

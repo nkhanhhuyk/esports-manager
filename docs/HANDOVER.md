@@ -6,7 +6,8 @@ The owner's request of 30 Dec is in work: `TASK_BOARD.md` → RQ1 to RQ21, [sess
 opening of a career, the picture links, the rule for who switches games, the ranked matches behind the solo queue ladder, organisations that start teams in
 other games, matches in MOBAs that play more like professional ones, smaller saves that open faster, players who move on when no club wants them, one organisation
 behind every club of a brand, a second world event, the market for coaches, written commentary, fewer absurd stat lines, a notification when simulating is done, shorter
-pages, the What's new page, the home screen widget, a club of one's own, expansion drafts, a cup of one's own, farewell matches, organisations that give single teams up, the shirt of the season and two live matches at once. In no APK yet. The owner's second message of 30 Dec is RQ22 to RQ28, the third RQ29 to RQ33, the fourth RQ34 and RQ35.
+pages, the What's new page, the home screen widget, a club of one's own, expansion drafts, a cup of one's own, farewell matches, organisations that give single teams up, the shirt of the season and two live matches at once. **All of that is in the APKs of 31 Dec 2026 (`96ed6f4`)**, sent in the chat. Next: the rival manager, the clubs' meeting and careers that
+begin in an earlier year, which the owner extended on 31 Dec (back to 2011, `TASK_BOARD.md` → RQ36, and RQ37 for the rosters of 2027). The owner's second message of 30 Dec is RQ22 to RQ28, the third RQ29 to RQ33, the fourth RQ34 and RQ35.
 
 **What to know about the new code:**
 

@@ -155,7 +155,7 @@ class OpenCupTest {
         assertEquals("${OpenCups.name(w, s)} 2026", tr.name)
         assertEquals(s, OpenCups.sceneOf(w, tr))
         // Everybody has a share of the money.
-        val paid = e.seeds.filter { it >= 0 }.sumOf { id -> w.orgs[w.teams[id].orgId].ledger.filter { it.kind == "prize" && it.note == tr.name }.sumOf { it.amount } }
+        val paid = e.seeds.filter { it >= 0 }.sumOf { id -> w.orgs[w.teams[id].orgId].ledger.filter { it.kind == "prize" && it.note.startsWith("${tr.name}: ") }.sumOf { it.amount } } // ("…: 2nd place (T1)")
         assertTrue("${tr.name}: $paid of ${e.prize} to the professional clubs", paid > e.prize * 0.5 && paid <= e.prize + 5)
         val r = Invariants.world(w).also { x -> Invariants.season(w, w.season, r = x) }
         assertTrue("${r.violations.take(3)}", r.violations.isEmpty())

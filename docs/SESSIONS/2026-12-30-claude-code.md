@@ -165,6 +165,24 @@ The commit `f622d89` was compiled completely and tested: 73 page-test classes (7
 
 With the save fault above that was enough to repair first and deliver after a new round.
 
+## The second complete round, and three ways the app could close (RQ6)
+
+Every rules-test class (244) ran on a complete compile of `4da4097`, every page-test class (77) on `b349339` or `4da4097`, and Arena's (76) on `273bc18` or the commit after it. What failed:
+
+* Nine classes had expectations that a rule of this week had overtaken (who counts for a season's roster, a second team for every new club, the member of a franchised league that gives its team up, the
+  line an open cup's prize is booked under, how often a team of the past takes a squad over, three pages). `MobaBalanceTest` measured the usual length of a match with the strongest roster against the weakest; it
+  measures it with near peers now: 14.3 of 15 minutes in Mobile Legends, 17.5 of 18 in Wild Rift, 15.7 of 17 in Honor of Kings, 28.5 of 31 in League of Legends, 33.6 of 38 in Dota 2.
+* `ui.OwnClubPageTest` in Arena: a real fault. The club chooser's upper half took 48 % of the height and gave no sign that it scrolled, so "Found your own club" could be missed. It is one page now, in both editions.
+
+**What can close the app** was looked for in three ways, because no test had shown it:
+
+* Every list of the pages with names for its rows was read, and the names checked against real careers. A player signed for a second team and called up on the same day (186 days with two moves of one player in a
+  career of two years) gave the social feed two posts of one name, and a page stops when both are drawn. On the code before, the new page test stopped with exactly that.
+* Everything that reads the career on another thread was read. Two readers had no protection when something changed under them: a page's report while somebody was signed on the page, and Statistics → Classes
+  while days were being simulated.
+* Two walks that no test did before: pages of every kind on many different days of a career (648 pages, 7,256 views, in two careers from January to February 2029 and from September 2027 to May 2028; both runs were cut short by the computer, not by a fault), and pages opened, scrolled and switched **while** days are simulated, step
+  by step as on a phone (1,340 actions on 547 pages over the end of the 2027 season and two New Years). Neither found another fault.
+
 ## This season's shirt (RQ19)
 
 * In the first version nearly every club's shirt was liked: 64 to 97 of 100, on average 81, because the staff always kept to their colours. Now one club in six leaves its colours for a year and

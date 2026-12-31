@@ -131,16 +131,22 @@ class MobaBalanceTest {
                 id, s.games, s.dur / s.games, s.minDur / 60, s.maxDur / 60, s.kills / s.games, s.maxKills, s.gold / s.games / 1000, s.towers / s.games, s.objs / s.games, s.casts / s.games, s.favWins * 100 / s.games, s.side0 * 100 / s.games, if (s.leadGames > 0) s.leaderWins * 100 / s.leadGames else 0, s.ms.toDouble() / s.games)
             println(line); report.appendLine(line)
             val cfg = Catalogue.get(id).moba!!
-            // A length outside the limits is measured on 200 games before it counts: the strongest against the weakest in Honor of Kings takes 12.8 minutes
-            // over 300 games against a limit of 12.75, and 40 games are half a minute off either way.
-            val length = (s.dur / s.games).let { if (it in cfg.avgLength * 0.75..cfg.avgLength * 1.3 || n >= 200) it else run(id, 200).let { m -> m.dur / m.games } }
-            if (length !in cfg.avgLength * 0.75..cfg.avgLength * 1.3) fails.add("$id length ($length minutes)")
+            // A length outside the limits is measured on 200 games before it counts: 40 games are half a minute off either way.
+            fun length(x: Stat, underdog: Int, least: Double, who: String) {
+                val limits = cfg.avgLength * least..cfg.avgLength * 1.3
+                val m = (x.dur / x.games).let { if (it in limits || n >= 200) it else run(id, 200, underdog).let { y -> y.dur / y.games } }
+                report.appendLine("         length $who: %.1f of %.0f minutes".format(m, cfg.avgLength.toDouble()))
+                if (m !in limits) fails.add("$id length $who ($m minutes, usual ${cfg.avgLength})")
+            }
+            // (The strongest roster is through with the weakest sooner than a usual game takes: Honor of Kings 12.7 to 12.8 of 17 minutes over 200 to 300 games.)
+            length(s, -1, 0.65, "against the weakest")
             if (s.kills / s.games !in 8.0..65.0) fails.add("$id kills")
             if (s.favWins * 100 / s.games < 65) fails.add("$id: the strongest roster should beat the weakest most of the time")
             // Against a near peer the result must stay open. 40 games: with 20, a 72 % favourite (Wild Rift, measured
             // over 80 games) went past the 88 % bound by chance alone.
             val peer = run(id, maxOf(40, n), 2)
             report.appendLine("         vs a near peer (3rd strongest): favourite wins ${peer.favWins * 100 / peer.games}%")
+            length(peer, 2, 0.75, "against a near peer")
             if (peer.favWins * 100 / peer.games !in 30..88) fails.add("$id: near peers should both win games")
         }
         java.io.File("build/moba-balance.txt").writeText(report.toString())

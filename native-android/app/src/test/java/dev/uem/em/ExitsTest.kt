@@ -122,6 +122,8 @@ class ExitsTest {
             assertTrue(Deals.mayAgree(w, p))
             val other = w.players.first { it.titleId == t.titleId && it.teamId >= 0 && it.teamId != t.id && !Exits.leaving(w, it.teamId) }
             assertNotNull(Deals.limits(w, t, other, other.salary, w.season + 1))
+            // (A team of the past takes over a squad that is still together; in every second winter all of them are under contract for longer.)
+            if (year % 2 == 0) for (x in said) for (id in w.teams[x.teamId].roster) w.players[id].let { q -> if (q.teamId == x.teamId && q.preContractTeam < 0) q.contractEnd = maxOf(q.contractEnd, w.season + 1) }
             val seats = w.leagues.filter { it.tier == 1 && it.until == 0 }.associate { it.id to it.teamIds.size }
             val squads = said.associate { it.teamId to w.teams[it.teamId].roster.filter { id -> w.players[id].teamId == it.teamId } }
             val fans = said.associate { it.orgId to w.orgs[it.orgId].fans }
