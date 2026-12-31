@@ -125,7 +125,10 @@ function gloveMesh(rig,side){
  const geo=new T.BufferGeometry();
  for(const kind of ['position','normal','uv']){
    const src=acc[kind],data=[];
-   for(const i of indices)for(let j=0;j<src.itemSize;j++)data.push(src.getComponent(i,j));
+   for(const i of indices){
+    data.push(src.getX(i),src.getY(i));
+    if(src.itemSize===3)data.push(src.getZ(i));
+   }
    geo.setAttribute(kind,new T.Float32BufferAttribute(data,src.itemSize));
  }
  geo.computeBoundingBox();

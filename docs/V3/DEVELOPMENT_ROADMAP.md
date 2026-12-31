@@ -2,6 +2,10 @@
 
 ## Current visual gate
 
+Use [the four-character lab](../../v3/quality/README.md) and [the staged quality gates](QUALITY_KIT/QUALITY_GATES.md) before authoring a larger cast. Compare matched replays for both sports. The models are unapproved candidates. Use the owner’s current direction for material, animation and spectator quality. Keep the existing Three.js viewer and the independent Kotlin engine. Artist refinement, Android profiling and explicit owner review precede adoption or any expansion.
+
+### Previous production camera checkpoint
+
 Compare **Corner peek · eyes** and **Corner peek · chase** on Keelwater at ¼×, then review the round 15 smoke clear. Check shot alignment, shoulder clearance and crossing behind solid freight. Compare **6v6 · River clash** to **Laning** on the current layout. Measure frame pacing on the handset, including the wind and river in whole-map mode.
 
 Check **Moments → Mid river brush**, both side entrances and the Keelwater hit cameras on the Find N5, folded and unfolded. Verify that Low quality still distinguishes reeds from trees. Profile the extra street detail in a long spectating session. Compare [the current kill mix](MATCH_BENCHMARKS.md) to another competition before tuning pistol buys again.

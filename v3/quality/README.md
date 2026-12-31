@@ -29,3 +29,14 @@ done
 ```
 
 The loader is Three.js r160 from npm (MIT, licence included at build), adapted for classic inline scripts, triangle lists only and embedded PNGs via data URLs. No runtime module/network requests. All payloads are pinned to validation output. Study shots are shortcuts within the existing review viewer, which still owns playback and team vision. Switch titles and play any recording. Only available candidates in that draft are decoded. The other participants and the existing first-person camera rig, event logic and environment use production studio code. Surfaces, equipment and spell accents extend it in the lab only. No external references or review models are part of the Android app.
+
+## Reproducing the evidence
+
+Keep the baseline and pilot alongside each other. Use the same Lab folder for glTF checks, the two HTML files and captures. After the commands above:
+
+```sh
+python3 -I v3/quality/gallery.py "$LAB"
+python3 -I v3/quality/report.py "$LAB"
+```
+
+Capture uses Chromium + SwiftShader without network access. It asks the game's WebGL renderer and HUD to draw, reads back those canvases and saves JPEGs. A movie samples one frame per half tick (eight per second) and lasts 15.125 seconds. That sampling rate is independent of achievable playback FPS. The standalone studio header and playback controls are outside the game canvases. The audit deliberately reads back pixels, tests rewind and hidden actors, switches back to the legacy cast in the same scene and checks disposal. The comparisons isolate character rendering with pilot landscape enabled for both. They cannot establish phone performance. If interrupting a run, only resume with the same plan and same assets for already-captured shots. Use empty directories when an earlier frame could change.

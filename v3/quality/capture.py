@@ -53,5 +53,8 @@ with sync_playwright() as p:
         pic,*metrics=page.evaluate('s=>take(s)',shot)
         print(i,shot,metrics,round(time.monotonic()-start,3),errors[:2],flush=True)
         frame.write_bytes(base64.b64decode(pic))
+    if len(sys.argv)==3 and page.evaluate('!!window.pilot'):
+        metrics = page.evaluate(Path(__file__).with_name('audit.js').read_text())
+        (output/'audit.json').write_text(json.dumps(metrics,indent=2))
     assert not errors,errors
     browser.close()
