@@ -123,6 +123,9 @@ with sync_playwright() as p:
     run("lens.value='follow';by('focus').selectedIndex=4;slider.value=43.52;lens.onchange()")
     assert run("return overviewTags[4].fixed && overviewTags[4].info.action==='Bronze Circuit'")
     capture("lane-cast")
+    run("by('basin').value='9';by('basin').onchange()")
+    assert run("return D===replays[9] && D.width===61 && D.height===55 && D.venue===replays[6].venue && D.frames[12].u.every(u=>u[2]>0)")
+    capture("clash-map")
     run("fitMap()")
     run("by('details').checked=false;update()")
     for i, game in enumerate(['river', 'wire', 'cinnabar', 'lantern_row', 'opening', 'return']):

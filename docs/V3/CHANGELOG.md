@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Current 6v6 encounter · 31 December 2026
+
+Standalone V3 on codex/v3-foundation. The review menu now starts 6v6 on the same 61 × 55 Winter Shoals layout as Laning. The old 49 × 45 clip stays under Archive v27. Direct JVM StudioTest passed 7 tests, including all twelve contesting one pit in six seconds. Generated ten clips. Next check shooter entries in first and third person. No APK.
+
 ## River cover and Breachwire 36 verification · 30 December 2026
 
 Standalone V3 on codex/v3-foundation, app c8c3378e. River brush is visible on Low and Medium. Breachwire uses the new buy and hit rules, Cinnabar retake timer, impact cameras and detailed streets. Across 128 matches there were 9,370 head finishes in 17,763 eliminations. Pistol share is still about three points high vs Sydney. All 59 focused Gradle tests passed, including SpatialTest. Offline viewer, brush and shortcut tests passed. See docs/V3/TESTING.md and MATCH_BENCHMARKS.md for the stopped v34 full run and remaining device checks. Next compare another professional event and review both games on the foldable. No APK, merge or handoff.

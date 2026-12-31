@@ -28,6 +28,19 @@ class StudioTest {
         assertEquals(m,Engine.replay(w,m.score))
         File("build/studio").apply { mkdirs() }.resolve(file).writeText(text)
     }
+    @Test fun currentIslandFullFight() {
+        val m=Engine.play(w,Fixture(Sport.TIDE,2027,5,822,823),Orders(Plan.CONTROL),Orders(Plan.BALANCED),true)
+        val s=m.scenes.single { it.index==4 }
+        val field=s.frames.first().field!!
+        val g=field.terrain
+        val hits=s.casts.filter { it.from/6!=it.to/6 && it.amount+it.absorbed>0 && it.tick in 7..31 }
+        assertTrue(field.pieces.filter { it.kind==Piece.LEVIATHAN }.any { p ->
+            s.frames.slice(4..31).any { f -> f.units.all { it.hp>0 && g.d2(g.id(it),p.cell)<=100 } } &&
+                hits.filter { g.d2(it.origin,p.cell)<=100 && g.d2(it.impact,p.cell)<=100 }
+                    .flatMap { listOf(it.from,it.to) }.distinct().size==12
+        })
+        checkFeed(m,s,"clash.json")
+    }
     // Preserve the original full-cast encounter for a like-for-like visual comparison.
     @Test fun bothTeamsFightAtTheSamePit() {
         val m=Sundertide(w,Fixture(Sport.TIDE,2027,2,212,213),Orders(Plan.RUSH),Orders(Plan.CONTROL),true,27).play()

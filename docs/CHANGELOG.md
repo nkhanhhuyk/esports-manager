@@ -12,7 +12,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation, app c8c3378e. River brush is visible on Low and Medium. Breachwire uses the new buy and hit rules, Cinnabar retake timer, impact cameras and detailed streets. Across 128 matches there were 9,370 head finishes in 17,763 eliminations. Pistol share is still about three points high vs Sydney. All 59 focused Gradle tests passed, including SpatialTest. Offline viewer, brush and shortcut tests passed. See docs/V3/TESTING.md and MATCH_BENCHMARKS.md for the stopped v34 full run and remaining device checks. Next compare another professional event and review both games on the foldable. No APK, merge or handoff.
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. The review menu now starts 6v6 on the same 61 × 55 Winter Shoals layout as Laning. The old 49 × 45 clip stays under Archive v27. Direct JVM StudioTest passed 7 tests, including all twelve contesting one pit in six seconds. Generated ten clips. Next check shooter entries in first and third person. No APK.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 
