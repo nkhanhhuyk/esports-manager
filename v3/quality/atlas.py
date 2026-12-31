@@ -8,9 +8,9 @@ OUT = Path(sys.argv[1])
 OUT.mkdir(exist_ok=True,parents=True)
 # face / hair / skin / underlay / coat / metal / lapel / piping / gem / boots / trim / velvet
 colors = {
- 'Willow':'cd8a64 191932 b87556 271e3e 137273 d9a657 fbe4b2 8cd9ba 77fdea 462939 664567 10354a',
- 'Suri':'bf704d c43c27 b3654a 301937 344266 f5ad5c fce7c1 f5794b 85e5ed 422131 672444 7d2128',
- 'Belt':'854836 201828 743e2d 151f34 26415c 8295ab e0c5a0 ff9828 ffa41d 24222f 80533b 434455',
+ 'Willow':'bd7b55 96ead9 b87556 271e3e 137273 d9a657 fbe4b2 8cd9ba 77fdea 462939 664567 10354a',
+ 'Suri':'bf704d 77292d b3654a 301937 344266 f5ad5c fce7c1 f5794b 85e5ed 422131 672444 7d2128',
+ 'Belt':'9c6242 211822 743e2d 151f34 2c4660 a4aab7 e0c5a0 ff9828 ffa41d 24222f 80533b 434455',
  'Tide':'e9ab86 e8eaf5 c88b78 1d2244 42628c 8699b6 e5edf6 32b4bd 69ede9 25223c 4c365e 292542'}
 N=128
 for name,pal in colors.items():

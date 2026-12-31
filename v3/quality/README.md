@@ -15,3 +15,17 @@ python3 -I v3/quality/capture.py "$LAB/base.html" "$LAB/pre"
 ```
 
 Each packed Blender source contains an armature with named NLA tracks, one painted 512px colour atlas and a 512px PBR metal/roughness map, hand-defined costume panels, three skinned resolutions, wrist attachments and a back anchor. The authored profile curves and UV patterns are the rebuildable source for the candidates. Artist finishing, deformations and contact review remain open. Capture records the actual viewer, fixed quarter-tick times and unaltered HUD. The optional third argument takes a JSON list of [clip, camera, slot, tick, zoom, azimuth step, vision, width, height]. Use a clean output folder for every revision.
+
+After validation, bundle an **isolated review** and render comparisons.
+
+```sh
+python3 -I v3/quality/build.py "$LAB"
+python3 -I v3/quality/capture.py "$LAB/pilot.html" "$LAB/post"
+python3 -I v3/quality/reel.py "$LAB"
+for title in Breachwire Sundertide; do
+  python3 -I v3/quality/capture.py "$LAB/pilot.html" "$LAB/$title" "$LAB/$title.json"
+  ffmpeg -framerate 8 -i "$LAB/$title/%03d.jpg" -c:v libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart "$LAB/$title.mp4"
+done
+```
+
+The loader is Three.js r160 from npm (MIT, licence included at build), adapted for classic inline scripts, triangle lists only and embedded PNGs via data URLs. No runtime module/network requests. All payloads are pinned to validation output. Study shots are shortcuts within the existing review viewer, which still owns playback and team vision. Switch titles and play any recording. Only available candidates in that draft are decoded. The other participants and the existing first-person camera rig, event logic and environment use production studio code. Surfaces, equipment and spell accents extend it in the lab only. No external references or review models are part of the Android app.

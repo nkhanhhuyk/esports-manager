@@ -64,9 +64,9 @@ def pattern():
         jewel('Head',2,.121*s,1.641,-.005,.024,.055,.031)
         jewel('Head',8,.133*s,1.596,-.001,.013,.048 if willow else .018,.015)
         for j in range(4):
-            x=s*(.03+j*.028)
-            loft('Head',1,[(1.72-j*.016,.002,.004,x+s*.033,.138-j*.017),
-                (1.774,.038,.042,x,.125-j*.021),(1.843,.041,.069,x*.76-.027,.058-j*.012),
+            x=s*(.034+j*.028)
+            loft('Head',1,[(1.76-j*.014,.002,.004,x+s*.054,.138-j*.017),
+                (1.806,.038,.042,x,.125-j*.021),(1.843,.041,.069,x*.76-.027,.058-j*.012),
                 (1.902-j*.014,.003,.005,x*.45-.084,-.058-j*.016)],7)
         side='L' if s<0 else 'R'
         shin,thigh,foot,arm,sleeve,hand=[k+side for k in ['Shin','Thigh','Foot','Upper','Fore','Hand']]
@@ -120,6 +120,14 @@ def pattern():
         edging(chest,6,1.462,.162,.132,size=.071)
         jewel(chest,5,0,1.35,.168,.07,.103,.024)
         jewel(chest,8,0,1.356,.19,.048,.071,.018)
+    # Brow, raised lids, cheek lights and glints separate the eyes at phone size.
+    for s in [-1,1]:
+        x=.046*s
+        jewel('Head',3,x,1.691,.126,.036,.016,.009,10)
+        jewel('Head',6,x,1.689,.132,.028,.012,.006,10)
+        jewel('Head',3,x-.003*s,1.69,.139,.012,.013,.006,10)
+        jewel('Head',8,x-.006*s,1.693,.145,.003,.004,.002)
+        cord('Head',3,[(.019*s,1.709,.135),(.061*s,1.723,.119),(.084*s,1.716,.097)],.007)
     if willow:
         # High twisted knot, long black side locks, head fan, split ivory tabard.
         jewel('Head',1,-.049,1.891,-.112,.117,.114,.097,14)
@@ -139,13 +147,17 @@ def pattern():
     if suri:
         # Firebrand swept braid and recurve.
         for j in range(8):
-            jewel('Head',1,-.05-j*.042,1.819-j*.065,-.116-.058*j,.083-j*.006,.089,.078)
+            jewel('Head',1,-.05-.13*sin(j*.49),1.819-j*.065,-.116-.053*j,.083-j*.006,.089,.078)
         edging(chest,10,1.461,.18,.148,size=.113)
         for s in (-1,1):
             cord('Grip',5,[(.245*w,.776,.04),(.245*w,.776+s*.194,.112),(.245*w,.776+s*.464,-.051),(.245*w,.776+s*.551,.002)],.024)
             jewel('Grip',8,.245*w,.776+s*.221,.119,.037,.079,.047)
         cord('Grip',6,[(.245*w,.305,-.052),(.245*w,1.248,-.052)],.004)
     if belt:
+        # Storm cape and turned collar.
+        loft('Spine',7,[(.61,.193,.023,-.177,-.341),(.829,.266,.03,-.118,-.279),
+               (1.326,.273,.054,-.069,-.178),(1.474,.135,.046,-.027,-.088)])
+        edging('Spine',10,1.458,.171,.163,size=.111)
         # Reinforced vest with two staggered shell pockets and radio headset.
         loft(chest,11,[(1.061,.185,.124),(1.19,.238,.176),(1.327,.228,.189),(1.399,.151,.147)],8)
         for s in [-1,1]:
@@ -156,9 +168,20 @@ def pattern():
                 edging(chest,5,1.165,.047,.056,x,.161,.023)
             jewel('Head',3,.141*s,1.649,0,.042,.084,.067,10)
             jewel('Head',7,.168*s,1.65,0,.021,.051,.042)
-            for j in range(4):jewel('Head',1,.036*s*j,1.834,-.132+.06*j,.062,.097,.059,7)
+            for j in range(4):jewel('Head',1,.036*s*j,1.831,-.132+.06*j,.062,.072,.059,7)
         loft('Head',1,[(1.49,.034,.065,0,.062),(1.54,.076,.082,0,.055),(1.57,.101,.092,0,.024)])
+    if suri:
+        edging('Head',10,1.79,.242,.212,0,-.015,.038)
+        loft('Head',11,[(1.794,.157,.153),(1.867,.139,.12),(1.916,.107,.088)])
+        edging('Head',5,1.822,.164,.153,size=.027)
+        jewel('Head',7,.136,1.902,.008,.046,.111,.022)
+        for s in (-1,1):
+            loft('Spine',10,[(.824,.018,.013,.388*s,-.331),(1.018,.097,.045,.329*s,-.215),
+                              (1.408,.11,.072,.141*s,-.103)])
     if tide:
+        # High collar, tactical band and temple guard.
+        edging('Head',3,1.744,.148,.148,size=.043)
+        jewel('Head',8,0,1.745,.149,.029,.015,.009)
         # Split wind jacket, hood, side sweep and relay cylinders.
         for s in (-1,1):
             flap='Hem'+('L' if s<0 else 'R')
@@ -168,8 +191,8 @@ def pattern():
             edging(chest,8,1.365,.081,.081,s*.111,-.205,.051)
         loft(chest,4,[(1.362,.189,.119,0,-.124),(1.49,.176,.169,0,-.073),(1.565,.148,.142,0,-.027)])
         for j in range(5):
-            loft('Head',1,[(1.64+.035*j,.004,.005,.172-.044*j,.086),
-                           (1.77,.064,.046,.096-.029*j,.123),(1.92-.011*j,.009,.008,-.176,-.032)],7)
+            loft('Head',1,[(1.695+.031*j,.004,.005,.172-.044*j,.086),
+                           (1.809,.064,.046,.096-.029*j,.123),(1.92-.011*j,.009,.008,-.176,-.032)],7)
 
 def make_armature():
     bpy.ops.object.armature_add(enter_editmode=True)
@@ -206,7 +229,7 @@ def dress(rig):
         size=2 if index==0 else 1
         for i,(u,v) in zip(poly.loop_indices,points):
             uv.data[i].uv=((x+.025+(size-.05)*u)/4,1-(y+.025+(size-.05)*(1-v))/4)
-    mesh.update()
+    mesh.validate();mesh.update()
     mat=bpy.data.materials.new('Weave')
     mat.use_nodes=True
     nodes,link=mat.node_tree.nodes,mat.node_tree.links.new
@@ -237,6 +260,7 @@ def dress(rig):
             dec=body.modifiers.new('Simplify','DECIMATE')
             dec.ratio=ratio
             bpy.ops.object.modifier_apply(modifier=dec.name)
+            body.data.validate();body.data.update()
             body.hide_set(True)
         body.parent=rig
         body.modifiers.new('Skin','ARMATURE').object=rig
@@ -262,9 +286,9 @@ def animate(rig):
             death=t if clip=='death' else 0
             def rotate(b,x=0,y=0,z=0):
                 bone=bones[b]
-                bone.rotation_quaternion=Quaternion((0,0,1),y) @ Quaternion((0,1,0),z) @ Quaternion((1,0,0),-x)
+                bone.rotation_quaternion=Quaternion((0,0,1),-y) @ Quaternion((0,1,0),-z) @ Quaternion((1,0,0),-x)
                 bone.keyframe_insert(data_path='rotation_quaternion',frame=k*3+1)
-            rotate('Hips',-1.46*death,.15*step,-.07*step)
+            rotate('Hips',-1.46*death,.15*step+.113,-.07*step)
             bones['Hips'].location=(.026*step,0,-.025-.74*death-.238*crouch-.038*step**2+.009*stride)
             bones['Hips'].keyframe_insert(data_path='location',frame=k*3+1)
             rotate('Spine',-.038-.057*abs(step)+.19*hit-.44*crouch-.06*cast,
@@ -272,23 +296,23 @@ def animate(rig):
             rotate('Head',.015+.26*crouch-.29*reload+.1*cast,.09*step+.24*attack+.16*cast,.04*stride)
             for side,s in [('L',-1),('R',1)]:
                 rear=max(0,-step*s)
-                rotate('Thigh'+side,.14+.55*step*s+.49*rear+.847*crouch,0,.069*s)
+                rotate('Thigh'+side,.14+.105*s+.55*step*s+.49*rear+.847*crouch,0,.069*s)
                 rotate('Shin'+side,-.237-.956*rear-1.41*crouch)
                 rotate('Foot'+side,.097+.37*rear+.5*crouch)
                 rotate('Hem'+side,.03-.26*abs(step)-.12*s*stride-.38*cast,0,.075*s)
                 if fantasy:
-                    swing=.234+(.13 if s>0 else -.19)*stride
+                    swing=(.338 if s>0 else -.164)+(.092 if s>0 else .14)*stride
                     reach=.88*attack+1.04*cast
-                    rotate('Upper'+side,swing-.49*s*step+reach,0,s*(.218+.46*cast+.117*stride))
+                    rotate('Upper'+side,swing-.49*s*step+reach,0,s*(.249+.46*cast+.072*stride))
                     rotate('Fore'+side,.23+.47*rear+.28*attack+.17*cast)
                     rotate('Hand'+side,-.194+attack*.16)
-                    if s>0:rotate('Grip',-.259-swing+.49*step-.47*rear-.64*reach,0,-.16)
+                    if s>0:rotate('Grip',-.259-swing+.49*step-.47*rear-.62*reach,0,-.16)
                 else:
                     # Shoulder stock and support wrist sit on opposite sides of the receiver.
-                    rotate('Upper'+side,(.72 if s==1 else 1.09)-.31*reload+.16*cast+.26*crouch+.043*step,
-                           s*(.36 if s==1 else .52),-.04*s)
-                    rotate('Fore'+side,(1.48 if s==1 else .75)+attack*.17+reload*.81+cast*.35)
-                    rotate('Hand'+side,-.45+.19*cast)
+                    rotate('Upper'+side,(.5 if s==1 else .99)-.31*reload+.16*cast+.26*crouch+.043*step,
+                           s*(.49 if s==1 else .63),-.034*s)
+                    rotate('Fore'+side,(1.8 if s==1 else .9)+attack*.17+reload*.81+cast*.35)
+                    rotate('Hand'+side,-.32+.19*cast)
             if not fantasy:rotate('Grip',-1.75+.58*reload-.3*cast,-.36,0)
         data.action=None
         track=data.nla_tracks.new()
@@ -303,6 +327,12 @@ for name in (sys.argv[sys.argv.index('--')+2:] or ['Willow','Suri','Belt','Tide'
     bpy.ops.wm.read_factory_settings(use_empty=True)
     coords,weights,faces=[],[],[]
     pattern()
+    # Increase face detail while retaining a common neck pivot.
+    for v,binding in zip(coords,weights):
+        if 'Head' in binding:
+            v.x*=1.132
+            v.y*=1.125
+            v.z=1.512+(v.z-1.512)*1.054
     rig=make_armature()
     dress(rig)
     animate(rig)

@@ -24,7 +24,7 @@ with sync_playwright() as p:
         '--enable-unsafe-swiftshader','--use-angle=swiftshader','--ignore-gpu-blocklist'])
     page=browser.new_page(viewport=dict(width=800,height=820),offline=True)
     errors=[]
-    page.on('pageerror',lambda e: errors.append(str(e)))
+    page.on('pageerror',lambda e: (print(str(e)[:240],flush=True),errors.append(str(e))))
     page.on('console',lambda m:print(m.text[:650],flush=True) if m.type in ('error','warning') else None)
     page.on('request',lambda r: errors.append(r.url[:80]) if not r.url.startswith('data:') else None)
     start=time.monotonic()
@@ -34,7 +34,7 @@ with sync_playwright() as p:
     page.evaluate('''()=>{toggle(false);window.viewport=()=>[window.vw,window.vh];
         window.vw=800;window.vh=460;window.take=([g,mode,id,t,zoom,rotation,vision,w,h])=>{
         window.vw=w;window.vh=h;
-        if(which!==g)launch(g);
+        if(which!==g)throw new Error('wrong chapter');
         seek(t,{mode,id,rotation,zoom,vision,names:true,size:1,quality:2,details:false,sight:false});
         const out=document.createElement('canvas');out.width=w;out.height=h;
         const c=out.getContext('2d');c.drawImage(gfx.domElement,0,0,w,h);c.drawImage(canvas,0,0,w,h);
@@ -44,10 +44,12 @@ with sync_playwright() as p:
     if len(sys.argv)>3:
         plan=json.loads(Path(sys.argv[3]).read_text())
     (output/'shots.json').write_text(json.dumps(plan))
-    for i,shot in enumerate(plan):
+    for i,shot in sorted(enumerate(plan), key=lambda pair:pair[1][0]):
         frame=output/f'{i:03}.jpg'
         if frame.exists(): continue
         start=time.monotonic()
+        page.evaluate("g=>{if(which!==g)launch(g)}",shot[0])
+        page.wait_for_function("!window.pilot || pilot.ready",timeout=420000)
         pic,*metrics=page.evaluate('s=>take(s)',shot)
         print(i,shot,metrics,round(time.monotonic()-start,3),errors[:2],flush=True)
         frame.write_bytes(base64.b64decode(pic))
