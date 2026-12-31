@@ -460,3 +460,9 @@ Both editions passed the expanded LinkAuditTest at 84cec17 with UEM_LINKS=1, zer
 | KI-qtables | Re-measure the quick model's tables (kill shares from 10 Dec) | P3 | the five MOBAs re-measured on 16 Dec after CX2 (`UEM_QTABLE=200 UEM_TITLES=mlbb,wildrift,hok,lol,dota2 …QuickTableProbeTest`); VALORANT and CS2 tables older; keep `HAND_K` references |
 | KI-lollength | LoL league games average 39 minutes on the full engine (pro about 32) | P3 | seen in `ItemProbeTest`, not investigated |
 | KI-device | Profile on a real phone (Settings → Performance log) | P3 | needs the owner's recording |
+
+## V3 visual-quality work (separate from Original/Arena, 1 January 2027)
+- V3-Q0 **Kit prepared**: see `docs/V3/QUALITY_KIT/README.md`. Docs, references and setup scripts only; no build or game code edits.
+- V3-Q1 **Pending**: baseline same-replay captures, local/cloud tool smoke test, licensed original GLB candidates.
+- V3-Q2 **Pending**: isolated Breachwire and Sundertide rigged-asset quality benchmarks; no simulation changes. Owner review required before expanding or migrating renderer.
+- V3-Q3 **Pending**: after acceptance, full 6v6 integration, replay/save parity, physical Android performance and appropriate signed build handover.

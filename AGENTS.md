@@ -164,3 +164,6 @@ the review done before adding them and how to update them: `third_party/awesome-
 | What changed when | `docs/CHANGELOG.md`, `native-android/docs/UPGRADE_REPORT.md` (long follow-up log) |
 | Test and long-run results | `native-android/docs/QA_RESULTS.md` |
 | Data sources and their limits | `DATA_SOURCES.md`, `native-android/docs/DATA_PROVENANCE.md` |
+
+## V3 graphics and spectator quality work (owner direction, 1 January 2027)
+For work on standalone `v3/` only, read `docs/V3/HANDOVER.md`, `docs/V3/CONTENT_REQUIREMENTS.md` and `docs/V3/QUALITY_KIT/README.md` before implementing. The art and gameplay presentation benchmarks are MLBB + Wild Rift for Sundertide and VALORANT for Breachwire; all content and UI remain original. Follow the kit's asset licences, actual visual verification, WebView security, deterministic simulation and approval gates. Preserve Original/Arena and prior rules. Coordinate on the V3 branch or separate feature worktrees; do not independently rewrite the same files. Use `docs/V3/QUALITY_KIT/MASTER_PROMPT.md` for staged execution.

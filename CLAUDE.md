@@ -57,3 +57,6 @@ Claude Code's sessions. Then read `docs/HANDOVER.md` and `docs/TASK_BOARD.md`.
 * No requests to Liquipedia, Fandom or Leaguepedia; stop at the first HTTP 429 from Wikidata. AI Horde requests
   (art scripts) use the anonymous client agent `art-batch:1.0:anonymous` and the key from the environment's
   network secret, never a key in a file.
+
+## V3 visual quality kit
+When the owner requests V3 graphics or match presentation, the existing standing instructions above still apply. Read the V3-specific section in AGENTS.md and `docs/V3/QUALITY_KIT/MASTER_PROMPT.md` and the active V3 handover before changing `v3/`. Coordinate with Codex; keep Original and Arena separate. Do not deliver an APK for unapproved benchmark changes.
