@@ -247,8 +247,13 @@ class GameVm(app: Application) : AndroidViewModel(app) {
     // Whatever changes the world waits for a running report first ([alone]). Do not start a scan in a running sim.
     internal suspend fun <T : Any> readReport(w: World, read: () -> T): T? = reportLock.withLock {
         // (An amateur season on file is a world of its own beside the career's, and it does not change once it is played.)
-        if ((world !== w && w.book == null) || sim != null || busy != null) null
-        else withContext(Dispatchers.Default) { dev.uem.em.game.Caches.room(w); read() }
+        if ((world !== w && w.book == null) || sim != null || busy != null) return@withLock null
+        val asOf = version
+        try { withContext(Dispatchers.Default) { dev.uem.em.game.Caches.room(w); read() } }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        // Something was changed on the page in the middle of the reading (somebody signed, a lineup moved), and the reader tripped over it:
+        // the page asks again for the world as it is now. Without such a change it is a fault of the report.
+        catch (e: RuntimeException) { if (version == asOf) throw e; null }
     }
 
     /** What pages read lately (see [report] and [steadyReport]): a card that scrolls back into view has its content at once. */

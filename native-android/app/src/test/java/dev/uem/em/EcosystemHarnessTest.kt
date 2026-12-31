@@ -143,8 +143,10 @@ class EcosystemHarnessTest {
                 val folded = departed.isNotEmpty() && departed.all { !w.teams[it].active } && arrived.isEmpty()
                 // An organisation that starts a team may open a new place in a small second league, or take over the place of a club that sells it, one for one (mgmt.Expansion).
                 val opened = arrived.filter { "in a new place of ${l.name}" in w.teams[it].dataNote }.toSet()
-                val buyers = arrived.filter { "place in ${l.name}, with players and staff" in w.teams[it].dataNote }.toSet()
-                val sellers = departed.filter { "It sold its place in ${l.name} to " in w.teams[it].dataNote }.toSet()
+                // A team its organisation gives up leaves its place to whoever takes it over or to the next club (mgmt.Exits).
+                val given = w.orgMoves.filter { it.out && it.teamId in departed && it.way != dev.uem.em.mgmt.Exits.SAID }
+                val buyers = arrived.filter { "place in ${l.name}, with players and staff" in w.teams[it].dataNote || given.any { m -> m.other == it || m.place == it } }.toSet()
+                val sellers = departed.filter { "It sold its place in ${l.name} to " in w.teams[it].dataNote || given.any { m -> m.teamId == it } }.toSet()
                 val gone = departed - sellers; val came = arrived - opened - buyers
                 val traded = buyers.size == sellers.size && gone.isEmpty() && came.isEmpty()
                 // (A new place makes the league one club bigger, whoever goes up and down in the same winter.)

@@ -382,9 +382,12 @@ fun <T : Any> rememberOffMain(vararg keys: Any?, compute: () -> T): T? {
     androidx.compose.runtime.LaunchedEffect(*keys) {
         val v = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             var out: T? = null
-            for (attempt in 0 until 3) {
-                out = try { compute() } catch (e: ConcurrentModificationException) { null } catch (e: IndexOutOfBoundsException) { null } catch (e: NoSuchElementException) { null }
-                if (out != null) break
+            for (attempt in 1..OFF_MAIN_TRIES) {
+                out = try { compute() } catch (e: kotlinx.coroutines.CancellationException) { throw e
+                } catch (e: ConcurrentModificationException) { null } catch (e: IndexOutOfBoundsException) { null } catch (e: NoSuchElementException) { null
+                } catch (e: RuntimeException) { if (attempt == OFF_MAIN_TRIES) throw e; null } // (anything else that lasts is a fault of the table)
+                if (out != null || attempt == OFF_MAIN_TRIES) break
+                kotlinx.coroutines.delay(100L * attempt)
             }
             out
         }
@@ -392,6 +395,8 @@ fun <T : Any> rememberOffMain(vararg keys: Any?, compute: () -> T): T? {
     }
     return state.value
 }
+
+private const val OFF_MAIN_TRIES = 6
 
 /** "1 season", "2 seasons". */
 fun count(n: Int, one: String, many: String = one + "s") = dev.uem.em.core.counted(n, one, many)

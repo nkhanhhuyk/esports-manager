@@ -313,7 +313,7 @@ fun SpectatorPickScreen(vm: GameVm, w: World) {
             var lastGroup = ""
             for (t in teams) {
                 val group = if (t.kind.isNotEmpty()) "Development circuits" else if (t.parentId >= 0) "Academies" else w.leagues.getOrNull(t.leagueId)?.name ?: "Without a league"
-                if (group != lastGroup) { lastGroup = group; item(key = "h$group") { SectionLabel(group) } }
+                if (group != lastGroup) { lastGroup = group; item(key = "h${t.id}") { SectionLabel(group) } }
                 item(key = t.id) {
                     val on = t.id in picked
                     Row(Modifier.fillMaxWidth().clickable { if (on) picked.remove(t.id) else picked.add(t.id) }.padding(horizontal = 18.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {

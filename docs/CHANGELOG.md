@@ -19,6 +19,11 @@ Since the APKs of 29 Dec 2026 (`7fdd7f4`); in no APK yet.
   they are: Home has "Resume both", and a day you simulate finishes them from the games already played. Nobody stands in in both.
 * **Fixed: a career saved with an unfinished live match did not open any more** (`persist/ChunkedSave.kt`). Whoever left a live series after a game and closed the app before it was finished got "No readable
   copy" at the next start. The file itself was never damaged, so such a career opens again with this build. The fault came with the save format of 1 December.
+* **Fixed: the social page could close the app** (`mgmt/Social.kt`). Somebody signed for a second team and called up on the same day (186 times in a career of two years) had two posts of one name in the feed for up to
+  two weeks, and a page stops when two of its rows have one name. Such a day is one story now: from where they came to where they play. Tables that sort by a title give every row a name of its own as well.
+* **Fixed: a change in the middle of a page's calculation could close the app** (`ui/GameVm.kt` `readReport`, `ui/Common.kt` `rememberOffMain`, `ui/MatchTabs.kt`). Long tables read the career on another thread while the
+  page stays usable. Somebody signed on the page itself at that moment, or Statistics → Classes opened while days were being simulated, made the reader trip over a list that changed under it. A report interrupted that way is
+  given up and read again; a table tries again up to six times.
 * **The club chooser of a new career is one page** (`ui/StudioWorkspace.kt`: `ListWithHead`). In the Arena edition the introduction had an upper half of the screen to itself, which hid "Found your own
   club", "Amateur clubs" and the row of games; in the Original it left the clubs little room on a small screen. Now everything scrolls together and the row of games stays at the top.
 * **Fixed: a country's new top league had a University League of one team.** Its universities and new community clubs came from the whole region and so counted for the league next door, and four more

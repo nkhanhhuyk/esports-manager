@@ -44,7 +44,8 @@ class MoreLeaguesTest {
                 if (t.parentId >= 0) continue
                 assertTrue("${t.name} (${l.name}): ${t.roster.size} players", t.roster.count { !w.players[it].retired } >= Catalogue.get(t.titleId).teamSize)
                 assertTrue("${t.name} has staff", t.staffIds.isNotEmpty())
-                assertTrue("${t.name} has a second team", Academies.of(w, t) != null)
+                // (An amateur club that took a free place on the same day starts without one.)
+                assertTrue("${t.name} has a second team", Academies.of(w, t) != null || "Promoted from the amateur circuit" in t.dataNote)
             }
         }
         val faults = Invariants.world(w).violations

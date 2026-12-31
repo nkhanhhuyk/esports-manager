@@ -370,8 +370,8 @@ internal fun ClassStats(w: World, title: String) {
     if (comps.isEmpty()) { Card("Classes") { Note("No games played yet.", 11) }; return }
     var ci by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(0) }
     val c = comps[ci.coerceIn(0, comps.size - 1)]
-    var data by androidx.compose.runtime.remember(c.id) { androidx.compose.runtime.mutableStateOf<Pair<List<ClassRow>, Int>?>(null) }
-    androidx.compose.runtime.LaunchedEffect(c.id) { data = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { classTable(w, t, c.id) } }
+    // (A simulation may be going on beside it.)
+    val data = androidx.compose.runtime.key(c.id) { rememberOffMain(c.id) { classTable(w, t, c.id) } }
     Row(Modifier.padding(horizontal = 12.dp)) { Select("Competition", comps.map { it.name }, ci.coerceIn(0, comps.size - 1)) { ci = it } }
     val d = data
     Card("${t.charLabel} classes · ${c.name}") {

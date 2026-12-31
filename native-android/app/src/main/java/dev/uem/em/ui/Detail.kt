@@ -464,7 +464,7 @@ class TableState(sort: Int, desc: Boolean, scroll: Int = 0) {
 
     /** A key for every row of [sorted]: rows alike (two equal lines of a ledger) get one each too, the list stops with an error otherwise. */
     internal fun <T> keys(sorted: List<T>, key: (T) -> Any): List<String> {
-        if (keyed !== sorted) {
+        if (keyed !== sorted || keys.size != sorted.size) {
             val seen = HashSet<String>(sorted.size * 2)
             keys = sorted.map { r -> val k = "${key(r)}"; var name = k; var n = 2; while (!seen.add(name)) name = "$k#${n++}"; name }
             keyed = sorted
@@ -488,7 +488,8 @@ fun rememberTableState(sort: Int = -1, desc: Boolean = true) = androidx.compose.
 fun <T> androidx.compose.foundation.lazy.LazyListScope.lazySortTable(state: TableState, rows: List<T>, cols: List<SCol<T>>, key: ((T) -> Any)? = null, onRow: ((T) -> Unit)? = null, highlight: (T) -> Boolean = { false }) {
     val sorted = state.sorted(rows, cols)
     if (arena) stickyHeader(key = "table-header") { TableTitles(state, cols) } else item(key = "table-header") { TableTitles(state, cols) }
-    items(sorted.size, key = key?.let { id -> { i -> id(sorted[i]) } }) { i -> TableLine(state, sorted[i], cols, onRow, highlight, i) }
+    val keys = key?.let { state.keys(sorted, it) }
+    items(sorted.size, key = keys?.let { k -> { i -> k[i] } }) { i -> TableLine(state, sorted[i], cols, onRow, highlight, i) }
 }
 
 /** The titles of a table whose rows are items of the page's list ([inCard]: inside a card's edges). */

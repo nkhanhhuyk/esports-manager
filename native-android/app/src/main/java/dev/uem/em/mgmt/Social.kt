@@ -173,7 +173,8 @@ object Social {
         form(w, titleId, teams, out)
         // With a team filter, only posts about those teams (a series' other supporters' group stays out).
         val kept = if (teams.isEmpty()) out else out.filter { p -> p.teams.isEmpty() || p.teams.any { it in teams } }
-        return kept.sortedWith(compareByDescending<Post> { it.day }.thenByDescending { it.order })
+        // (The page names its rows by their posts: two of one name would stop it.)
+        return kept.distinctBy { it.key + it.platform }.sortedWith(compareByDescending<Post> { it.day }.thenByDescending { it.order })
     }
 
     // ------------------------------------------------------------------ finished series
@@ -392,7 +393,9 @@ object Social {
 
     private fun transfers(w: World, titleId: String?, teams: Set<Int>, out: MutableList<Post>) {
         var n = 0
-        for (tr in w.transfers.asReversed()) {
+        val told = HashSet<Long>()
+        for (at in w.transfers.indices.reversed()) {
+            val tr = w.transfers[at]
             if (tr.day < w.day - 14) break
             if (n >= 12) break
             if (tr.toTeam < 0 || tr.kind == "release" || tr.kind == "retire") continue
@@ -401,13 +404,18 @@ object Social {
             if (teams.isNotEmpty() && tr.toTeam !in teams && tr.fromTeam !in teams) continue
             val p = w.players.getOrNull(tr.playerId) ?: continue
             if (p.ca < 55 && !w.isUserTeam(to.id) && to.id !in w.followed) continue
+            // Signed for the second team and called up on the same day: one story, from where they came to where they play.
+            if (!told.add(tr.day * 1_000_000L + tr.playerId)) continue
+            var first = tr
+            for (k in at - 1 downTo 0) { val x = w.transfers[k]; if (x.day != tr.day) break; if (x.playerId == tr.playerId && x.toTeam == first.fromTeam) first = x }
+            if (first.fromTeam == tr.toTeam) continue
             val t = Catalogue.get(to.titleId)
-            val from = w.teams.getOrNull(tr.fromTeam)
+            val from = w.teams.getOrNull(first.fromTeam); val paid = maxOf(first.fee, tr.fee)
             val rng = Rng.derive(w.seed, "social-tr", tr.day, tr.playerId, tr.toTeam)
-            val fee = if (tr.fee > 0) " for ${dev.uem.em.core.formatMoney(tr.fee)}" else if (from == null) " as a free agent" else ""
+            val fee = if (paid > 0) " for ${dev.uem.em.core.formatMoney(paid)}" else if (from == null) " as a free agent" else ""
             val big = p.ca >= 75
             val imp = (if (big) 3.0 else 1.6) * (1 + sqrt(fansOf(w, to) / 2e6))
-            val tf = SocialTalk.transferFacts(w, t, p, to, from, tr.fee)
+            val tf = SocialTalk.transferFacts(w, t, p, to, from, paid)
             fun talkT(n: Int, wgt: Double) = SocialTalk.comments(rng, to, from ?: to, tf, n, { tm -> fan(rng, t, tm) }, { rng.pick(ANALYSTS) }, { rng.pick(MEMES) }) { x -> engagement(w, rng, wgt * x * imp, to) }
             out.add(Post("tw${tr.day}-${tr.playerId}", CHIRP, tr.day, tr.day * 10.0 + imp, rng.pick(PRESS), null,
                 "${if (big) "BREAKING: " else ""}${p.handle} joins ${to.name}${from?.let { " from ${it.name}" } ?: ""}$fee.", "news", t.id, listOfNotNull(to.id, from?.id), listOf(p.id),

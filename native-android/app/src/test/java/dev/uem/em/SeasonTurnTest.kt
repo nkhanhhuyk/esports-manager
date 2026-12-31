@@ -99,6 +99,9 @@ class SeasonTurnTest {
         assertTrue("${changed.size} clubs changed, ${changed.entries.take(3).map { (k, v) -> "$k ${v.first - now[k]!!.first.toSet()} → ${now[k]!!.first - v.first.toSet()}, staff ${v.second} → ${now[k]!!.second}" }}", changed.isEmpty())
         assertEquals("no moves", moves, w.transfers.size)
 
+        // (Somebody from the academy who came up and stayed belongs to the season too; [rosters] counts them at the academy.)
+        val up = mine.roster.filter { w.players[it].callUpFrom >= 0 }
+
         // The planner's squad of 1 January, read on New Year's Eve: exactly who is there a day later.
         val plan = NewYear.read(w, mine, NewYear.Tries())
         assertTrue("agreed to come", pre.id in plan.facts.join && free.id in plan.facts.join)
@@ -111,7 +114,7 @@ class SeasonTurnTest {
         assertEquals(day, w.day); assertEquals(2028, w.season); assertEquals(2028, w.yearStart); assertEquals(day, Season.turn(w, 2028))
         assertTrue(Market.inWindow(w, mine)); assertTrue("moves on 1 January: ${w.transfers.size - moves}", w.transfers.size - moves > 100)
         assertEquals("every move is dated 1 January", emptyList<String>(), w.transfers.drop(moves).filter { it.day != day || it.season != 2028 }.take(5).map { t -> "${w.players[t.playerId].handle} ${t.kind} ${w.teams.getOrNull(t.fromTeam)?.name} → ${w.teams.getOrNull(t.toTeam)?.name} on ${Dates.format(t.day)}, season ${t.season}" })
-        assertEquals("the season's roster is in the club's record", before.getValue(mine.name).first, mine.history.last { it.season == 2027 }.roster.sorted())
+        assertEquals("the season's roster is in the club's record", (before.getValue(mine.name).first + up).sorted(), mine.history.last { it.season == 2027 }.roster.sorted())
         assertTrue("contract over: ${leaver.teamId}", leaver.teamId != mine.id)
         for (p in w.players) if (p.teamId >= 0 && !p.retired) assertTrue("${p.handle} until ${p.contractEnd}", p.contractEnd >= 2028)
         assertEquals(mine.id, pre.teamId); assertEquals(2030, pre.contractEnd); assertEquals(3_000_000.0, pre.buyout, 0.0); assertEquals(5_000.0, pre.perfBonus, 0.0); assertNull(pre.preTerms)
