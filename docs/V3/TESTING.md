@@ -1,5 +1,12 @@
 # Testing V3 independently
 
+## Motion and vision · 31 December 2026
+
+* From the standalone V3 directory ran `:app:testDebugUnitTest` with a separate `--tests dev.uem.v3.<class>` filter for StudioTest, StudioHostTest, MotionTest, RiverAndAimTest, ModelActionTest, VisorTest, SightTest, EntryTest and ContactTest. JDK 21, SDK 36, offline, one worker. Both passes completed with 26 tests and zero failures, errors or skips. Final run took 4m 40s. Staged app/src and all ten exported chapters matched the review inputs byte for byte. No full suite, APK build, emulator, device tests or hardware performance measurements.
+* Used Playwright with offline Chromium and software WebGL. `studio-check.py` passed controls and fit at 400×920, 920×400, 860×946 and 946×860. It covered 7,280 layouts, 62,060 label checks, 2,544 model configurations, 18,420 movement samples, 530 cross-tick turns, 5,523 stationary samples and 22 action types. Tests also check that the wind changes a plant transform, preserves its location and returns to the same transform on a seek. Used extended timeouts on the host.
+* `studio-sight.js` exercised 49,952 camera samples, 800 direct shot alignments and 137 smoke checks. Of 44 recorded lethal gun contacts in five rounds, 15 victims were absent from the previous team mask. Of these, ten now have a visible approach sample before the shot in both first and third person. Five stay obscured until a cloud changes. The 20 subdivisions per tick test geometry and projection, not actual phone display frames. The review images in PREVIEW.md are renderer captures.
+* The controls and bounds run preceded the Cinders annotation. On the final HTML, `studio-moments.py` passed five header sizes and thirteen cues including both Corner peek views and the Cinders change at tick 55. The software browser used the same extended timeout and disabled accelerated 2D canvas. The six-second review clip combines 144 frames at 24 fps from deterministic slow seeks in the actual player and fight lenses.
+
 ## River cover and Breachwire 36 · 30 December 2026
 
 * Tested app code at c8c3378e on JDK 21 and SDK 36 with one offline Gradle worker. Ran V3 `:app:testDebugUnitTest` with a `--tests dev.uem.v3.<class>` filter per class below. **59 passed, 0 failed, 0 errors, 0 skipped** in 7m 16s. Covered all V3 test classes except FoundationTest, InterfaceTest and VaultTest. The earlier unfiltered Gradle attempt on v34 was stopped during the ten-season test when a separate 34-test JVM run found the Cinnabar failure. The full suite was not completed.

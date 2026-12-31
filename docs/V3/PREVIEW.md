@@ -6,6 +6,10 @@
 * Choose **Moments → Cinders · paths open**. The camera centres on the western bank before the capture. Watch three adjacent tiles open at tick 55 (13.75 seconds) of First contest. Across both banks, the capture opens 20 previously blocked tiles. The shortcuts stay open even when a new river effect takes over.
 * In Breachwire choose **Moments → Tide · Corner peek · eyes** or **Corner peek · chase**. Use ¼× to see Belt step out from behind the freight on Keelwater. **Arc · ONE TAP · Wrath** in round 15 shows how a different engagement begins when smoke clears.
 
+![First person as Belt leaves cover](screens/flow-eyes-overview.webp)
+![Third person on the same engagement](screens/flow-chase-overview.webp)
+![The fight for the river pit](screens/flow-clash-overview.webp)
+
 ## Keelwater · 30 December 2026
 
 Open **Breachwire** and use **Moments → Gaze · 100 HP one-tap · Trestle** for the first-person hit, then **Kite · Chest hit · shoulder view**. Both are from the ninth round. A body finish gets a different coloured marker. Use **½×** to follow the sparks, fall and bomb status.

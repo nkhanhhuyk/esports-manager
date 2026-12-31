@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Verification and review files · 31 December 2026
+
+Standalone V3 on codex/v3-foundation, app 5518b14d and viewer 6d495514. Current 6v6, Cinders terrain cue, smoother turns and weight shifts, wind, river and both player cameras ready for owner review. The ten moving first-contact kills now have visible approaches in both lenses. Five smoke cases stay concealed until clearing. Targeted Gradle 26 passed. Offline WebGL passed camera, motion, fit and 13 replay cue checks. See docs/V3/TESTING.md for scope and PREVIEW.md for captures. No APK or hardware test. Next check tight corners and performance on the phone.
+
 ## Cinders terrain cue · 31 December 2026
 
 Standalone V3, codex/v3-foundation. Renderer 5518b14d improves both games' motion and both operatives' cameras. The new 6v6 clip uses the current Winter Shoals island. Cinders opens 20 tiles. The review menu jumps to this capture and labels opened banks. Archive v27 keeps the smaller island. Checked the actual tile changes in the recordings and 18,420 path samples in Chromium. Further Android and interactive playback checks in progress. No APK.
