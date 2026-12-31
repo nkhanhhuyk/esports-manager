@@ -1,5 +1,13 @@
 # V3 match studio · prototype
 
+## Movement and player vision · 31 December 2026
+
+Both games blend the shortest turn between samples using a monotone cubic. The slope follows consecutive turns and stops on reversals. Discontinuous jumps hold the previous pose. Body weight shifts over grounded feet, the head leads the shoulders and the first-person weapon follows turns. Replay time drives the poses and the wind across the river. Reeds, seed heads and ripples use the moving instance batch. Only visible chunks contribute and the whole-map background remains cached.
+
+Breachwire records movement and fire before each end-of-tick vision snapshot. A player can enter sight and die inside one 250 ms interval. The old lens skipped that approach, then displayed a body for just the hit tick. The new lens checks a one-step movement into a confirmed sighting or the viewer's own recorded impact. Sight must clear physical cover and both smoke states. A shoulder can emerge at a corner. The player's own view still gates the chase camera. This interpolation supplies no live label, team vision bit or target. The exact path within a tick is an estimate.
+
+Solid equipment stacks now match the sight-blocking tiles in the two player lenses. The overhead view keeps its cutaway, and directional shields stay low. The camera retracts on one shoulder with clearance for eaves and cargo. Departed clouds break up after their recorded end. The fall stays at the last witnessed impact for up to five ticks. These are presentation changes. No new resolver, save field, hit or sight rule.
+
 ## River cover and shot feedback · 30 December 2026
 
 Each Sundertide cover tile gets an instanced clump with folded leaves, a shaded root area and pale tips. A full clump uses 19 blades, the smaller representation 10. Dense centres get seed heads. A separate cached pass draws dark banks and irregular leaves under the reeds. The same tile query includes temporary Grove reeds. BoardTexture repaints cover after lane surfaces on the secondary Android board.
@@ -114,7 +122,7 @@ python3 tools/studio-check.py V3-Match-Studio.html
 python3 tools/studio-benchmark.py
 ```
 
-Open V3-Match-Studio.html locally in a WebGL browser. The file includes the licensed library, app stage, eight complete recorded chapters and a small review control strip. No gameplay is re-simulated. It opens at selected exchanges. **↺** plays from the start. The app has its own Compose controls, loadout, history and inspector. Winter Shoals includes Laning (wave 1), First contest (wave 2) and Regroup (wave 4) from a single revision 31 fixture. The 6v6 comparison retains the revision 27 wave 3 recording with its original draft. Breachwire includes Keelwater round 2, Cinnabar rounds 5 and 13 and Lantern Row round 14. [Screenshots](PREVIEW.md).
+Open V3-Match-Studio.html locally in a WebGL browser. It includes the licensed library, app stage and ten replay chapters. **↺** plays from the start. The Android app has its own Compose controls, loadout, history and inspector. On Winter Shoals the current clips are Laning (wave 1), First contest (2), Regroup (4) and 6v6 (4), drawn from separate fixtures on revision 33. Archive v27 preserves the earlier wave 3 encounter. Breachwire includes Keelwater rounds 9 and 15, Cinnabar 11 and 13 and Lantern Row 2. [Screenshots](PREVIEW.md).
 
 ## Prior host measurements · Glass Caldera and Keelwater
 

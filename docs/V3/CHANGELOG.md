@@ -1,5 +1,9 @@
 # V3 changes · unreleased
 
+## Sight lines and motion · 31 December 2026
+
+Standalone V3 on codex/v3-foundation. 6v6 uses the current Winter Shoals, with v27 archived. Both games carry turns through replay ticks and shift weight at rest. Added river motion, shoulder clearance, solid freight, visible approaches, clearing smoke and longer falls in player lenses. No simulation or save change. Offline Chromium checked 49,952 camera samples and 800 impact projections. All ten moving contacts entered view in both lenses. Five stayed concealed until smoke cleared. Android tests and final review in progress. No APK.
+
 ## Current 6v6 encounter · 31 December 2026
 
 Standalone V3 on codex/v3-foundation. The review menu now starts 6v6 on the same 61 × 55 Winter Shoals layout as Laning. The old 49 × 45 clip stays under Archive v27. Direct JVM StudioTest passed 7 tests, including all twelve contesting one pit in six seconds. Generated ten clips. Next check shooter entries in first and third person. No APK.

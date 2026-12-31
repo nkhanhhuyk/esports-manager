@@ -18,13 +18,18 @@ function hinge(a,b,pole,upper,lower){
 }
 // Stay on each recorded path segment, even in narrow corridors. Match
 // scalar velocity at a shared waypoint. A stop or reversal has zero tangent.
-function pathFrame(f,b,k,t,i){
+// Shortest-arc monotone Hermite. Consecutive turns keep their angular
+// velocity through a tick. A reversal or a held angle comes to rest.
+function bearingSlope(a,b){
+ return a*b>0?2*a*b/(a+b):0;
+}
+function pathFrame(f,b,k,t,i,contact=false){
  const u=f.u[i],v=b.u[i],p=D.frames[max(0,k-1)],n=D.frames[min(k+2,D.frames.length-1)];
- const delta=(a,b)=>{
+ const delta=(a,b,observed=false)=>{
   const l=a.u[i],r=b.u[i],x=r[0]-l[0],z=r[1]-l[1];
-  return l[2]&&r[2]&&sent(a,i)&&sent(b,i)&&abs(x)+abs(z)<=192?[x,z,Math.hypot(x,z)/32]:[0,0,0];
+  return l[2]&&(observed||r[2]&&sent(a,i)&&sent(b,i))&&abs(x)+abs(z)<=192?[x,z,Math.hypot(x,z)/32]:[0,0,0];
  };
- const before=delta(p,f),d=delta(f,b),after=delta(b,n),s=t-k;
+ const before=delta(p,f),d=delta(f,b,contact),after=delta(b,n),s=t-k;
  const speed=(a,b)=>{
   if(!a[2]||!b[2])return 0;
   const dot=(a[0]*b[0]+a[1]*b[1])/(1024*a[2]*b[2]);
@@ -37,12 +42,18 @@ function pathFrame(f,b,k,t,i){
  const instant=max(0,6*s*(1-s)*len+(3*s*s-4*s+1)*l+(3*s*s-2*s)*r);
  const run=smooth(clip(instant/.94));
  const pace=lerp(clip(l),clip(r),smooth(s));
- const turn=sent(b,i)&&u[2]&&v[2]&&abs(u[0]-v[0])+abs(u[1]-v[1])<=192?smooth(s):0;
- const yaw=u[8]*.001+wrap((v[8]-u[8])*.001)*turn;
+ const angle=(a,b)=>wrap((b.u[i][8]-a.u[i][8])*.001);
+ const known=(a,b)=>a.u[i][2]&&b.u[i][2]&&sent(a,i)&&sent(b,i)&&
+  abs(a.u[i][0]-b.u[i][0])+abs(a.u[i][1]-b.u[i][1])<=192;
+ const turn=contact||known(f,b)?angle(f,b):0;
+ const arrive=known(p,f)?bearingSlope(angle(p,f),turn):0;
+ const leave=known(b,n)?bearingSlope(turn,angle(b,n)):0;
+ const yaw=u[8]*.001+smooth(s)*turn+s*(1-s)*((1-s)*arrive-s*leave);
+ const steering=clip(6*s*(1-s)*turn+(3*s*s-4*s+1)*arrive+(3*s*s-2*s)*leave,-1,1);
  // Rotate the gait progressively through corners without turning the weapon.
  const dir=Math.atan2(d[1],d[0]),other=s<.5?before:after;
  const travel=wrap(dir+(other[2]?wrap(Math.atan2(other[1],other[0])-dir)*.5*smooth(abs(2*s-1)):0)-yaw);
- return {x,z,yaw,travel,run,stride:a.dist+along,lean:clip(instant-pace,-1,1)};
+ return {x,z,yaw,steering,travel,run,stride:a.dist+along,lean:clip(instant-pace,-1,1)};
 }
 
 // All 48 sleeves and trouser legs share one indexed surface. In the hinge

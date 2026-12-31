@@ -61,7 +61,7 @@ with sync_playwright() as p:
     for detail in (0,1):
         assert run(f"by('quality').selectedIndex={detail};update();"+"""
             const centres=new Set();
-            for(const m of Object.values(land.list))if(m.material===sedgeLeaf){
+            for(const m of Object.values(actors.list))if(m.material===sedgeLeaf){
                 const a=m.instanceMatrix.array;
                 for(let i=0;i<m.count;i++){
                     centres.add(Math.floor(a[16*i+12])+W*Math.floor(a[16*i+14]));
@@ -71,12 +71,18 @@ with sync_playwright() as p:
                 const n=y*W+x;
                 return centres.has(n)&&centres.has(W*H-1-n);
             })""")
+    assert run("""const plant=()=>Object.values(actors.list).find(m=>m.material===sedgeLeaf&&m.count).instanceMatrix.array.slice(0,16);
+        const now=slider.valueAsNumber,m=plant(),stamp=stampKey;
+        slider.value=now+.25;update();const moved=plant();
+        slider.value=now;update();const again=plant();
+        return m[12]===moved[12]&&m[14]===moved[14]&&m.some((v,i)=>v!==moved[i])&&
+            m.every((v,i)=>v===again[i])&&stamp===stampKey""")
     assert run("""return cuts.filter(c=>c.game===6&&c.zoom===2.6).length===3""")
     for bank in range(3):
         assert run(f"const bank={bank};"+"""
             const c=cuts.filter(c=>c.game===6&&c.zoom===2.6)[bank];
             moments.value=cuts.indexOf(c);moments.onchange();
-            const plants=Object.values(land.list).filter(m=>m.material===sedgeLeaf);
+            const plants=Object.values(actors.list).filter(m=>m.material===sedgeLeaf);
             return !running && opts.mode==='free' && D.maps[D.frames[current].map][c.center]==='*' &&
                 plants.some(m=>m.count>0 && m.geometry.attributes.color.count>0)""")
         capture(("river-mid","river-top","river-bottom")[bank])

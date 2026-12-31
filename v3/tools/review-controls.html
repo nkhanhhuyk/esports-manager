@@ -156,7 +156,7 @@ function update(){
  by('time').textContent=(t/4).toFixed(1)+' / '+(slider.max/4).toFixed(0)+' s';
 }
 function toggle(go){
- running=go;stamp=performance.now();
+ running=go;lastFrame=stamp=performance.now();
  if(running&&slider.valueAsNumber>=Number(slider.max))slider.value=0;
  playingButton.textContent=running?'Ⅱ Pause':'Play';
 }
@@ -331,6 +331,11 @@ function listMoments(){
    if(k>=0)look(k,d.frames[k].wards.find((n,i)=>n>=0&&(d.frames[k].swept&(1<<i))),'Ward sweep',3.3);
   }
   if(game===8){
+   const corner=d.events.find(e=>e[3]==='FIRE'&&e[14]&&e[0]===18);
+   if(corner){
+    cue(corner[1],corner[0],'first','Corner peek · eyes',1,2);
+    cue(corner[1],corner[0],'third','Corner peek · chase',1,2);
+   }
    const full=d.events.find(e=>e[10]==='ONE TAP'&&e[4]===100&&(side<0||Math.floor(e[1]/6)===side));
    if(full)cue(full[1],full[0],'first','100 HP one-tap · '+full[9],1,2);
    const chest=d.events.find(e=>e[10]==='CHEST'&&(side<0||Math.floor(e[1]/6)===side));
@@ -382,9 +387,12 @@ moments.onchange=()=>{
 by('vision').addEventListener('change',listMoments);
 listMoments();
 function animate(now){
- if(running&&now-lastFrame>=1000/Number(by('frames').value)-.5){
+ const interval=1000/Number(by('frames').value);
+ if(running&&now-lastFrame>=interval-.5){
   const step=min(.18,(now-stamp)*.001);
-  stamp=lastFrame=now;slider.value=slider.valueAsNumber+4*Number(by('speed').value)*step;
+  // Keep fractional vsync time on 90/120 Hz displays.
+  lastFrame+=interval*max(1,Math.floor((now-lastFrame+.5)/interval));
+  stamp=now;slider.value=slider.valueAsNumber+4*Number(by('speed').value)*step;
   update();if(slider.valueAsNumber>=Number(slider.max))toggle(false);
  }
  requestAnimationFrame(animate);

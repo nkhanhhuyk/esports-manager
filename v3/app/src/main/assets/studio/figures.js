@@ -431,7 +431,7 @@ function mantle(p,time,run,phase,detail){
 // One phase clock per athlete. The foot cycle is distance-driven, the
 // spine balances above the planted leg, and the arms can independently
 // interrupt their swing with a recorded play.
-function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,spawn,travel=0,reloadPhase=0,lean=0){
+function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,spawn,travel=0,reloadPhase=0,lean=0,steering=0,alert=u[9]>=0?1:0){
  const mark=team[i<6?0:1],{coat:c,trim:b,form:f,weapon:k}=p;
  const w=lerp(1,p.w,tide?.87:.66)*(tide?.914:.831),h=lerp(1,p.h,.773)*1.036;
  const heavy=p.w>1.1,detail=quality>0&&(groundView()||px*scale>=24||opts.mode==='lineup');
@@ -452,6 +452,13 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
  const tank=f==='keep'||f==='crab'||f==='bulwark';
  const breath=sin(time*(.33+.038*(p.id%5))+p.id*5);
  const cc=u[5]?1:0;
+ // The feet stay planted. Transfer weight across the pelvis, with the
+ // shoulders counterbalancing and the head leading into a change of aim.
+ const quiet=1-clip(run+actionBlend+cc+pain+fallen);
+ const pendulum=time*(heavy?.277:ready?.434:.346)+p.id*2.41;
+ const settle=quiet*(1-.64*alert),shift=settle*(.71*sin(pendulum)+.29*sin(pendulum*1.87));
+ const scan=settle*sin(.69*pendulum+.53*cos(pendulum))*sin(.48*pendulum);
+ const bankTurn=steering*(1-clip(actionBlend+channel+fallen));
  // Quicker footwork on narrow frames, longer push-off for heavy builds.
  const strideLength=(heavy?2.58:2.32)*h,cycle=(stride/strideLength+p.id*.317)%1;
  const phase=tau*cycle,step=sin(phase)*run;
@@ -459,17 +466,17 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
  const lateral=sin(travel),forward=cos(travel);
  const duck=(ready?.069:tank?.057:!tide?.043:.015)+channel*.25+.084*cc+.051*pain+.135*rush+.07*push;
  const rise=floating?.124+.05*sin(time*.46+p.id):run*bob;
- const hip=.848+rise-duck+.009*breath;
- const sway=side*run+.018*breath*(1-run)+.034*push;
+ const hip=.848+rise-duck+.016*breath-.035*abs(shift);
+ const sway=side*run+.064*shift+.024*breath*(1-run)+.034*push;
  const drive=.18*rush+.109*push+.075*reach;
- const ease=1-clip(run+actionBlend+load+pain+(u[9]>=0&&opts.mode!=='lineup'?1:0));
+ const ease=1-clip(run+actionBlend+load+pain+(opts.mode==='lineup'?0:alert));
  const inspecting=opts.mode==='model'||opts.mode==='lineup';
  const rest=tide?0:inspecting?1:ease*({bulwark:.39,marshal:.83,courier:.64,warden:.51,sapper:.71,diver:.36,rigger:.925,wraith:.47}[f]||.24);
  const bladed=tide?(bow?-.54:heavy?-.265:-.201):inspecting?-.296:-.397-.38*rest;
- const waist=bladed+counter*run*(tide?1:.48)+twist+.49*spellRoll-.48*arch+.68*wind;
+ const waist=bladed+counter*run*(tide?1:.48)+twist+.49*spellRoll-.48*arch+.68*wind+.123*shift+.153*bankTurn;
  const pitchBody=(ready?.129:tank?.158:.059)+run*forward*.189+.062*lean+
-  .566*channel-.194*pain-.065*pull+drive-.06*lift+.015*breath;
- const bank=.066*step+.136*pain+.13*load+.18*twist+.16*run*lateral;
+  .566*channel-.194*pain-.065*pull+drive-.06*lift+.024*breath+.044*scan;
+ const bank=.066*step+.136*pain+.13*load+.18*twist+.16*run*lateral-.072*shift+.113*bankTurn;
  joint(x,.011,z,0,PI/2-yaw,0,scale*spawn);
  shade(.878);
  joint(0,0,0,-fallen*1.47,0,fallen*.14,w,h,w);
@@ -528,7 +535,7 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
  mantle(p,time,run,phase,detail);
  if(!tide)fieldPack(p,mark,detail);
  joint(0,.729,.052,-pitchBody*.67+.54*channel+.12*cc+.014*cos(time*.41+p.id),
-  -.78*waist+.067*breath-.049*step,-.65*bank,.904/w,.943,.904/w);
+  -.78*waist+.067*breath-.049*step+.238*scan-.239*bankTurn,-.65*bank,.904/w,.943,.904/w);
  headpiece(p,mark,detail);end();
  // Weapon placement relative to the relaxed shoulder, including the
  // support hand on a rifle. Do not rotate the fired barrel with the gait.
@@ -538,7 +545,7 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
  const support=u[7]===0?.054:u[7]===1?.222:u[7]===3?.396:.328;
  for(const s of [-1,1]){
   const active=s>0||['knives','tower','axes','claw'].includes(k);
-  const shoulder=[.217*s,.452+.023*breath-.031*load*s,.013];
+  const shoulder=[.217*s,.452+.03*breath-.031*load*s+.019*shift*s,.013];
   const [out,high,far]=sampleClip('sprint',(cycle+(s<0?.5:0))%1);
   const swing=run*(1-clip(actionBlend));
   let hand,rx,ry,rz;
@@ -548,8 +555,8 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
    const idle=staff?.221:guard?.311:bow?.188:ready?.146:heavy?.193:.096;
    const guardZ=guard?.321:staff?.226:bow?.246:ready?.275:.169;
    hand=[(lerp(.318,out,swing)+.059*abs(twist))*s,
-    lerp(idle,high,swing)+.027*breath+.041*s*step,
-    lerp(guardZ,far,swing*(active?.66:1))];
+    lerp(idle,high,swing)+.035*breath+.041*s*step+.065*shift*s,
+    lerp(guardZ,far,swing*(active?.66:1))+.054*scan*s];
    if(slash){
     hand[1]+=(s>0?.341:.156)*kick-.132*arc;
     hand[2]+=(s>0?.329:-.164)*push;
@@ -567,9 +574,9 @@ function figure(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
    if(active&&heavy)hand[1]+=.093*ease;
    hand[1]+=lift*(s>0?.493:.274)+.083*rush;
    hand[2]+=reach*(s>0?.236:.31)+.094*rush;
-   rx=(staff?.042:bow?.19:ready?.893:guard?.18:.462)-.42*ease*(heavy&&s>0?1:0)+arc+.31*step*s-.55*lift+.68*reach-.27*raise;
+   rx=(staff?.042:bow?.19:ready?.893:guard?.18:.462)-.42*ease*(heavy&&s>0?1:0)+arc+.31*step*s-.55*lift+.132*shift+.68*reach-.27*raise;
    ry=bow?-.86*waist:.362*twist+.143*s;
-   rz=-s*(guard?.11:staff?.23:.41)-.116*ease*sin(p.id*1.379)-.14*step+.518*twist+.37*spellRoll+.037*breath;
+   rz=-s*(guard?.11:staff?.23:.41)-.116*ease*sin(p.id*1.379)-.14*step+.518*twist+.37*spellRoll+.037*breath+.107*scan;
   }else{
    if(s>0){
     hand=grip.slice();hand[1]+=.406*pitch;hand[2]+=.494*extend;

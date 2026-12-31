@@ -1,8 +1,8 @@
 'use strict';
 // Replay time is in quarter seconds. Poses are pure functions of that clock,
 // including mid-tick seeks, missed shots and interrupted actions.
-function movement(f,b,k,t,i){
- const u=f.u[i],a=tracks[i][k],path=pathFrame(f,b,k,t,i);
+function movement(f,b,k,t,i,contact=false){
+ const u=f.u[i],a=tracks[i][k],path=pathFrame(f,b,k,t,i,contact);
  const e=a.act,age=e?t-e[0]:99,type=e?.[3];
  const shot=type==='FIRE',duration=shot?1.08:type==='SLASH'?2.06:2.56;
  const phase=clip(age/duration);
@@ -12,10 +12,12 @@ function movement(f,b,k,t,i){
  const fallen=u[2]?0:smooth(clip((t-a.death)/1.6));
  const channel=f.bomb==='DEFUSING'&&f.relay[5]===i||f.bomb==='PLANTING'&&f.relay[0]===i?1:0;
  const reload=a.reload&&u[6]?clip((t-a.reload[0])/a.reload[1]):0;
- return {...path,act,pain,fallen,channel,reload,spawn:.5+.5*clip((t-a.born)/2)};
+ // Settle out of the ready pose over a few frames after losing a target.
+ const guard=act||channel?1:lerp(D.frames[max(0,k-1)].u[i][9]>=0?1:0,u[9]>=0?1:0,smooth(t-k));
+ return {...path,act,pain,fallen,channel,reload,guard,spawn:.5+.5*clip((t-a.born)/2)};
 }
 function perform(p,i,u,m,scale,t){
- figure(p,i,u,m.x,m.z,m.yaw,t,m.stride,m.run,m.act,m.pain,m.fallen,scale,m.channel,m.spawn,m.travel,m.reload,m.lean);
+ figure(p,i,u,m.x,m.z,m.yaw,t,m.stride,m.run,m.act,m.pain,m.fallen,scale,m.channel,m.spawn,m.travel,m.reload,m.lean,m.steering,m.guard);
 }
 const elemental={
  SLASH:'#ffe1a3',ARROW:'#ffc15f',DASH:'#80e8ef',FLAME:'#ff853e',ARC:'#b79bff',STORM:'#92c7ff',

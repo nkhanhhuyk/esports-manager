@@ -24,7 +24,7 @@ with sync_playwright() as playwright:
         }"""), (w, h)
     print('5 headers fit')
     page.set_viewport_size(dict(width=400, height=920))
-    for name in ('Bronze Circuit', 'Snow Cleave', 'Shoulder', 'First person', 'Cover reload', 'Plant', 'Defuse', '100 HP one-tap', 'Chest hit · shoulder view', '6v6 · River clash'):
+    for name in ('Bronze Circuit', 'Snow Cleave', 'Shoulder', 'First person', 'Cover reload', 'Plant', 'Defuse', '100 HP one-tap', 'Chest hit · shoulder view', '6v6 · River clash', 'Corner peek · eyes', 'Corner peek · chase'):
         result = page.evaluate("""name=>{
           const choice=Array.from(moments.options).find(o=>o.text.includes(name));
           if(!choice)throw Error('Missing '+name);

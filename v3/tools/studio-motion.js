@@ -1,7 +1,7 @@
 // Run against exported game recordings without a WebGL draw per sample.
 ()=>{
  const ensure=(v,label)=>{if(!v)throw Error('Motion · '+label)};
- let positions=0,stops=0,steps=0,reloads=0,meshes=0;
+ let continuous=0,positions=0,stops=0,steps=0,reloads=0,meshes=0;
  const kinds=new Set();
  for(const name of ['balance','step','sprint','creep','link']){
   const begin=sampleClip(name,0),end=sampleClip(name,1);
@@ -40,9 +40,17 @@
     ensure(start.act?.type!=='BOMB','bomb treated as a throw');
     if(start.channel&&!start.fallen&&u[2])ensure(['Planting','Defusing'].includes(describePose(i,k,start,u)),'interaction label');
     if(!u[2]||!v[2])continue;
+    const end=movement(f,b,k,k+1,i);
+    ensure(abs(wrap(end.yaw-(abs(u[0]-v[0])+abs(u[1]-v[1])>192?start.yaw:v[8]*.001)))<1e-6,'missed final bearing');
+    if(k&&d.frames[k-1].u[i][2]&&abs(start.steering)>.01){
+     const incoming=pathFrame(d.frames[k-1],f,k-1,k,i);
+     ensure(abs(incoming.steering-start.steering)<1e-6,'jerk at turn');
+     continuous++;
+    }
     let dist=start.stride;
     for(const blend of [.1,.5,.97]){
      const m=movement(f,b,k,k+blend,i);
+     ensure(abs(wrap(m.yaw-start.yaw))<=abs(wrap(end.yaw-start.yaw))+1e-6,'bearing overshoot');
      ensure(Number.isFinite(m.travel+m.yaw+m.stride+m.run+m.x+m.z),'non-finite pose');
      ensure(m.stride>=dist-.00001,'backward clock');dist=m.stride;
      ensure(abs((m.x*32-u[0])*(v[1]-u[1])-(m.z*32-u[1])*(v[0]-u[0]))<.0001,'cut corner');
@@ -68,6 +76,6 @@
   people.begin();people.flush();
   ensure(!stage.children.some(c=>c.isMesh&&c.visible),'stale character after a camera change');
  }
- ensure(stops&&steps&&reloads&&kinds.has('SLASH')&&kinds.has('FIRE'),'missing action coverage');
- return {positions,steps,stops,reloads,meshes,slip,actions:kinds.size};
+ ensure(continuous&&stops&&steps&&reloads&&kinds.has('SLASH')&&kinds.has('FIRE'),'missing action coverage');
+ return {continuous,positions,steps,stops,reloads,meshes,slip,actions:kinds.size};
 }

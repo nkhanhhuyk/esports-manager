@@ -41,7 +41,7 @@ Bodies can still overlap during close contact because the viewer preserves their
 
 ## Player lenses
 
-Close corners can bring the camera very near the Operative or switch the shoulder. Check abrupt turns and clips on an actual phone. Height, recoil, weapon alignment and reload timing are visual approximations from the quarter-second replay. Weapon families share models. Dynamic props and smoke require a hardware frame-time check. The previous Android POV and 3D first-person view are different renderers.
+The fixed shoulder can still retract very close to an Operative in a tight passage. An opponent revealed by clearing smoke and eliminated in the same tick has no earlier visible movement to reconstruct. Watch for sudden exposure at the edge of a smoke cloud. Check abrupt turns and clips on an actual phone. Height, recoil, weapon alignment and reload timing are visual approximations from the quarter-second replay. Weapon families share models. Dynamic props and smoke require a hardware frame-time check. The previous Android POV and 3D first-person view are different renderers.
 
 ## Current 3D appearance · 29 December 2026
 

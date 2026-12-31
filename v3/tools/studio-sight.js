@@ -1,9 +1,10 @@
 // Lens geometry for every live Operative, including halfway between ticks.
 // Exercise the thin-wall check in addition to selected WebGL captures.
 ()=>{
- let samples=0,retracted=0,smoke=0,blockedViews=0,finishes=0,aimed=0;
+ let samples=0,retracted=0,smoke=0,blockedViews=0,finishes=0,aimed=0,approaches=0,obscured=0,previews=0;
  for(const d of replays.filter(d=>!d.tide)){
   D=d;W=d.width;H=d.height;tide=false;
+  rigs=d.cast.map(design);tracks=motionTracks();
   for(const [k,f] of D.frames.entries()){
    const map=D.maps[f.map],b=D.frames[Math.min(k+1,D.frames.length-1)];
    for(const n of f.smoke){
@@ -21,6 +22,38 @@
      if(lensHit(f,k,i))throw Error('Opposing camera learned a shot position');
      opts.vision=1-opts.vision;
      if(hit[14]&&!sent(f,hit[2]))finishes++;
+    }
+    const next=lensHit(b,k+1,i);
+    if(next?.[14]&&!sent(f,next[2])){
+     const j=next[2],seen=[false,false];
+     sw=740;sh=414;
+     for(let n=0;n<20;n++){
+      const t=k+n/20,m=movement(f,b,k,t,i);
+      const p=approach(f,b,k,t,i,j,m,next);
+      if(!p)continue;
+      if(n===0||!exposed(f,m.x,m.z,p.x,p.z)||!exposed(b,m.x,m.z,p.x,p.z))
+       throw Error('Premature sighting');
+      const cell=Math.floor(m.x)+W*Math.floor(m.z);
+      if(approach({...f,smoke:[cell]},b,k,t,i,j,m,next))throw Error('Approach in smoke');
+      if(approach(f,b,k,t,i,j,m,null))throw Error('Unconfirmed casualty');
+      opts.vision=1-opts.vision;
+      if(approach(f,b,k,t,i,j,m,next))throw Error('Opposing lens leaked contact');
+      opts.vision=1-opts.vision;
+      for(const third of [false,true]){
+       const lead=n/20>.57?{x:p.x,z:p.z,y:contactHeight(next)}:null;
+       aimCamera(f,m,third,hit,n/20,lead);
+       if(!blocked(f,eyes.position.x,eyes.position.z,p.x,p.z)&&screen(p.x,p.z,.87)){
+        seen[Number(third)]=true;previews++;
+       }
+      }
+     }
+     if(f.smoke.some(n=>!b.smoke.includes(n))&&blocked(f,...cell(next[6]),...cell(next[7]))){
+      if(seen.some(Boolean))throw Error('Saw through departing smoke');
+      obscured++;
+     }else{
+      if(!seen.every(Boolean))throw Error('Missing approach '+d.venue+' '+k+' player '+i);
+      approaches++;
+     }
     }
     for(const alpha of [0,.5]){
      const blend=!v[2]||!sent(b,i)||abs(u[0]-v[0])+abs(u[1]-v[1])>192?0:alpha;
@@ -49,6 +82,6 @@
    }
   }
  }
- if(!retracted||!samples||!smoke||!finishes||!aimed)throw Error('Missing camera fixtures');
- return {samples,retracted,smoke,blockedViews,finishes,aimed};
+ if(!retracted||!samples||!smoke||!finishes||!aimed||!approaches||!obscured)throw Error('Missing camera fixtures');
+ return {samples,retracted,smoke,blockedViews,finishes,aimed,approaches,obscured,previews};
 }

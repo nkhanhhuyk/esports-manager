@@ -125,17 +125,35 @@ function facade(n,x,z,map,city){
  }
 }
 function hard(map,x,z){
- return x<0||z<0||x>=W||z>=H||map[Math.floor(x)+Math.floor(z)*W]==='#';
+ return x<0||z<0||x>=W||z>=H||'#+'.includes(map[Math.floor(x)+Math.floor(z)*W]);
 }
-function blocked(f,x,z,xx,zz,wallsOnly=false){
+function inSmoke(f,x,z,xx,zz){
  const dx=xx-x,dz=zz-z,len=dx*dx+dz*dz;
- if(!wallsOnly)for(const n of f.smoke){
+ for(const n of f.smoke){
   const [a,b]=cell(n),u=a-x,v=b-z;
   const k=len?clip((u*dx+v*dz)/len):0;
   if((u-k*dx)**2+(v-k*dz)**2<=3.25)return true;
  }
- const steps=Math.ceil(Math.sqrt(len)*6),map=D.maps[f.map];
- for(let n=1;n<steps;n++)if(hard(map,x+dx*n/steps,z+dz*n/steps))return true;
+ return false;
+}
+function blocked(f,x,z,xx,zz,wallsOnly=false){
+ if(!Number.isFinite(x+z+xx+zz)||!wallsOnly&&inSmoke(f,x,z,xx,zz))return true;
+ const dx=xx-x,dz=zz-z;
+ // Supercover traversal, including both cells at an exact corner.
+ // Thin slivers missed by fixed samples produced a one-frame glimpse.
+ const map=D.maps[f.map],sx=Math.sign(dx),sz=Math.sign(dz);
+ let col=Math.floor(x),row=Math.floor(z);
+ const endX=Math.floor(xx),endZ=Math.floor(zz);
+ const solid=(c,r)=>c<0||r<0||c>=W||r>=H||map[r*W+c]==='#'||map[r*W+c]==='+';
+ if(solid(col,row)||solid(endX,endZ))return true;
+ while(col!==endX||row!==endZ){
+  const a=col===endX?Infinity:abs((col+(sx>0?1:0)-x)*dz);
+  const b=row===endZ?Infinity:abs((row+(sz>0?1:0)-z)*dx);
+  if(abs(a-b)<1e-9&&(solid(col+sx,row)||solid(col,row+sz)))return true;
+  if(a<=b)col+=sx;
+  if(b<=a)row+=sz;
+  if(solid(col,row))return true;
+ }
  return false;
 }
 // End-of-tick vision contains survivors. Preserve just the shooter's direct
@@ -164,38 +182,87 @@ function contactPoint(e){
  return [p[0]-dz*scale,p[1]+dx*scale];
 }
 function highContact(e){return e[15]?e[15]==='HEAD':!!e[13]}
-function aimCamera(f,m,third,hit=null,age=0){
+// Model width at shoulder height. The depth buffer trims the emerging
+// silhouette against the solid cells. Never use an edge to bypass smoke.
+function exposed(f,x,z,xx,zz){
+ if(!blocked(f,x,z,xx,zz))return true;
+ if(inSmoke(f,x,z,xx,zz))return false;
+ const dx=xx-x,dz=zz-z,r=.207/max(.01,Math.hypot(dx,dz));
+ return !blocked(f,x,z,xx+dz*r,zz-dx*r)||!blocked(f,x,z,xx-dz*r,zz+dx*r);
+}
+// Movement precedes gunfire in Breachwire. The end-of-tick mask excludes
+// casualties. Allow just the approach to a confirmed sighting or the
+// observer's own impact, only once both physical sight lines are clear.
+// Keep it separate from live targets, nameplates and team vision.
+function approach(f,b,k,t,id,i,m,next){
+ const u=f.u[i],v=b.u[i],a=f.u[id],c=b.u[id];
+ if(t<=k||!u[2]||!a[2]||!sent(f,id)||!c[2]||!sent(b,id)||id===i||
+    Math.floor(id/6)===Math.floor(i/6)||opts.vision!==Math.floor(id/6))return null;
+ const lethal=next?.[14]&&next[1]===id&&next[2]===i&&next[0]===k+1;
+ if(!lethal&&(!v[2]||!sent(b,i)))return null;
+ if(lethal&&Math.floor(v[0]/32)+W*Math.floor(v[1]/32)!==next[7])return null;
+ // Never connect a discontinuity, a respawn or a stationary fog change.
+ const step=max(abs(v[0]-u[0]),abs(v[1]-u[1]),abs(c[0]-a[0]),abs(c[1]-a[1]));
+ if(step>32||!step&&!sent(f,i))return null;
+ const pose=movement(f,b,k,t,i,true);
+ const limit=min(a[11],c[11]);
+ const clear=(x,z,xx,zz)=>(x-xx)**2+(z-zz)**2<=limit&&
+  !blocked(f,x,z,xx,zz)&&!blocked(b,x,z,xx,zz);
+ if((m.x-pose.x)**2+(m.z-pose.z)**2>limit||!clear(c[0]/32,c[1]/32,v[0]/32,v[1]/32)||hard(D.maps[f.map],pose.x,pose.z))return null;
+ // At a corner the leading shoulder is visible before the centre. Only
+ // use that edge after movement begins, with the full cloud radius intact.
+ if(!clear(m.x,m.z,pose.x,pose.z)){
+  if(!exposed(f,m.x,m.z,pose.x,pose.z)||!exposed(b,m.x,m.z,pose.x,pose.z))return null;
+ }
+ return pose;
+}
+// Boom clearance tapers at corners. Blend several parallel feelers into
+// one fixed shoulder, rather than switching between left and right eyes.
+function boomRoom(map,x,z,dx,dz,length,offset){
+ const ax=dx*length+dz*offset,az=dz*length-dx*offset;
+ let lo=0,hi=1;
+ const free=t=>{
+  const a=x-ax*t,b=z-az*t;
+  // Allow for projecting eaves and balcony rails at boom height.
+  const r=.18+.31*smooth(clip(t*4));
+  return !hard(map,a-r,b-r)&&!hard(map,a+r,b-r)&&!hard(map,a-r,b+r)&&!hard(map,a+r,b+r);
+ };
+ for(let j=1;j<=40;j++){
+  if(!free(j/40)){hi=j/40;break}
+  lo=j/40;
+ }
+ if(lo===1)return 1;
+ for(let j=0;j<5;j++){const d=(lo+hi)/2;if(free(d))lo=d;else hi=d}
+ return lo;
+}
+function aimCamera(f,m,third,hit=null,age=0,lead=null){
  const {x,z,yaw}=m,dx=cos(yaw),dz=sin(yaw),map=D.maps[f.map];
- const target=f.u[following][9];
- const range=target>=0&&sent(f,target)?clip(Math.hypot(f.u[target][0]/32-x,f.u[target][1]/32-z),1.1,18):6;
  const sway=sin(m.stride*2.84)*m.run;
  let a=x,b=z,h=1.18+.019*sway-.29*m.channel;
  shoulderDistance=0;
  if(third){
-  // Retract along the shoulder boom *before* a corner clips the near plane.
   const length=sw<sh?3.24:4.04;
-  let best=-Infinity;
-  // A boom can be clear behind the player while a pillar still hides
-  // their opponent. Test both shoulders against the actual held angle.
-  for(const offset of [.81,-.81,0]){
-   let d=0;
-   for(let j=1;j<=40;j++){
-    const u=x-j/40*(dx*length+dz*offset),v=z-j/40*(dz*length-dx*offset);
-    if(hard(map,u-.16,v)||hard(map,u+.16,v)||hard(map,u,v-.16)||hard(map,u,v+.16))break;
-    d=j/40;
-   }
-   const u=x-d*(dx*length+dz*offset),v=z-d*(dz*length-dx*offset);
-   let score=d+(offset?.12:0);
-   for(const width of [0,-.33,.33]){
-    if(blocked(f,u,v,x+range*dx-width*dz,z+range*dz+width*dx,true))score-=width?.38:2;
-   }
-   if(score>best){a=u;b=v;shoulderDistance=d*length;best=score}
-  }
-  h=2.56+.38*clip(1-shoulderDistance/2);
+  const room=offset=>boomRoom(map,x,z,dx,dz,length,offset);
+  const offset=.79*smooth(room(.79));
+  const behind=room(offset);
+  let d=min(behind,(2*behind+room(offset-.45)+room(offset+.45))*.25);
+  // Keep a clear shot over the shoulder when the player is tucked up
+  // against cover. Retract along the same ray, never swap shoulders.
+  const target=hit?cell(hit[7]):lead?[lead.x,lead.z]:null;
+  if(target)while(d>.001&&blocked(f,x-d*(dx*length+dz*offset),z-d*(dz*length-dx*offset),...target))
+   d=max(0,d-.025);
+  a=x-d*(dx*length+dz*offset);b=z-d*(dz*length-dx*offset);
+  shoulderDistance=d*length;
+  h=2.14+.42*smooth(clip(shoulderDistance/2));
  }
- const dist=third?min(range,shoulderDistance*1.75):range;
- // Use the impact height at the shot, then ease back onto the held angle.
- let atX=x+dx*dist,atY=(third&&dist<range?.56:.91)-.59*m.channel,atZ=z+dz*dist;
+ // Keep the view level as focus IDs change. Ease into confirmed impacts
+ // only while the subject is already in direct sight, then recover.
+ const dist=third?min(5,1.28+shoulderDistance*1.65):6;
+ let atX=x+dx*dist,atY=.98-.59*m.channel,atZ=z+dz*dist;
+ if(lead){
+  const w=smooth(clip((age-.57)/.43));
+  atX=lerp(atX,lead.x,w);atY=lerp(atY,lead.y,w);atZ=lerp(atZ,lead.z,w);
+ }
  if(hit&&(hit[15]||hit[13])){
   const [u,v]=contactPoint(hit),w=1-smooth(clip((age-.22)/.78));
   atX=lerp(atX,u,w);atZ=lerp(atZ,v,w);atY=lerp(atY,contactHeight(hit),w);
@@ -226,7 +293,7 @@ function heldGear(m,u,p,t){
  const [loading,reach,insert]=sampleClip('load',m.reload);
  const [pitch,release]=sampleClip('toss',m.act?.phase||0);
  const toss=m.act&&['FLASH','SMOKE','FRAG','NOVA','ROOT','DRONE','ARC'].includes(m.act.type);
- const roll=m.run*sin(m.stride*2.84)*.019;
+ const roll=m.run*sin(m.stride*2.84)*.019+.006*sin(t*.37)*(1-m.run)-.027*m.steering;
  const bob=m.run*(.009*cos(m.stride*5.68)+.004*sin(m.stride*2.84));
  gearCam.aspect=sw/sh;
  gearCam.fov=clip(64/Math.sqrt(gearCam.aspect),54,85);gearCam.updateProjectionMatrix();
@@ -287,13 +354,13 @@ function heldGear(m,u,p,t){
 // eye level. Double sided for the subject entering the cloud.
 geos.mist=new T.SphereGeometry(.5,26,18);
 const hazeDome=new T.ShaderMaterial({
- side:T.DoubleSide,uniforms:{tick:{value:0}},
+ side:T.DoubleSide,uniforms:{tick:{value:0},clearance:{value:0}},
  vertexShader:`varying vec3 ray;
  void main(){
   ray=position*2.;
   gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
  }`,
- fragmentShader:`uniform float tick;varying vec3 ray;
+ fragmentShader:`uniform float tick,clearance;varying vec3 ray;
  void main(){
   vec3 p=normalize(ray);
   float v=dot(p,vec3(2.1,7.,-1.7))+tick*.27;
@@ -304,10 +371,25 @@ const hazeDome=new T.ShaderMaterial({
   c+=vec3(.089,.056,.191)*smoothstep(.35,.84,w);
   c+=vec3(.317,.235,.395)*smoothstep(.953,1.,w);
   c+=vec3(.189,.042,.129)*smoothstep(.8,1.,sin(v*1.92+curl*2.62));
-  gl_FragColor=vec4(c,1.);
+  float edge=clearance*(1.+.29*w+.12*curl);
+  gl_FragColor=vec4(c,1.-smoothstep(.0,.8,edge));
   #include <colorspace_fragment>
  }`
 });
+// Draw the remains *after* opaque figures. Characters enter through wisps
+// only once the recorded cloud is gone. Do not reveal a frame early.
+const passingMist=hazeDome.clone();
+passingMist.transparent=true;passingMist.depthWrite=false;
+function clearingSmoke(f,k,t){
+ const age=t-k;
+ if(!k||age>=.71)return;
+ passingMist.uniforms.tick.value=t;
+ passingMist.uniforms.clearance.value=age*2.7;
+ for(const n of D.frames[k-1].smoke)if(!f.smoke.includes(n)){
+  const [x,z]=cell(n);
+  piece('mist',0xffffff,x,.646+age*.22,z,3.61+age*.33,3.797+age*.49,3.61+age*.33,0,0,0,passingMist);
+ }
+}
 function fieldShield(c){
  band(0x263444,0,.376,0,.991,.749,.147);
  band(c,0,.754,0,1.021,.072,.158);
@@ -472,30 +554,55 @@ function perspective(f,b,k,t){
  const side=Math.floor(id/6),third=opts.mode==='third';
  following=id;opts.vision=side;
  const m=movement(f,b,k,t,id),u=f.u[id];
- const hit=lensHit(f,k,id);
- cx=m.x;cz=m.z;az=0;px=47;aimCamera(f,m,third,hit,t-k);
+ const hit=lensHit(f,k,id),next=f===b?null:lensHit(b,k+1,id);
+ let lead=null;
+ if(next&&t-k>.57){
+  const i=next[2];
+  const pose=approach(f,b,k,t,id,i,m,next)||
+   (sent(f,i)&&f.u[i][2]&&sent(b,i)&&b.u[i][2]?movement(f,b,k,t,i):null);
+  if(pose&&!blocked(f,m.x,m.z,pose.x,pose.z)){
+   const [x,z]=contactPoint(next),[a,c]=cell(next[7]);
+   lead={x:pose.x+x-a,z:pose.z+z-c,y:contactHeight(next)};
+  }
+ }
+ cx=m.x;cz=m.z;az=0;px=47;aimCamera(f,m,third,hit,t-k,lead);
  actorsAt.fill(null);overviewCards=[];overviewTags=[];lastLayout=null;
  landscape(f);
  const old=world.background;
  world.background=streetSky();world.fog=stage.fog=dynamic.fog=air;
  dynamic.background=null;
  actors.begin();streetProps(f,t,hit);actors.flush();
- people.begin();
- if(hit?.[14]){
-  const i=hit[2],[x,z]=cell(hit[7]),age=t-k;
-  if(!f.u[i][2]&&!blocked(f,eyes.position.x,eyes.position.z,x,z)&&screen(x,z,.87)){
-   // One quarter second of the fall. Do not add a live label or a target.
-   const pose={...movement(f,b,k,t,i),x,z,fallen:smooth(clip((age-.13)/.87))};
-   perform(rigs[i],i,f.u[i],pose,.89,t);
-  }
+ people.begin();clearingSmoke(f,k,t);
+ // Carry the last witnessed contact into a grounded fall, using the
+ // original pose and fixed cell only. Never track an unseen living target.
+ for(let frame=k;frame>=max(0,k-4);frame--){
+  const seen=D.frames[frame],kill=frame===k?hit:lensHit(seen,frame,id);
+  if(!kill?.[14])continue;
+  const i=kill[2],[x,z]=cell(kill[7]),age=t-frame;
+  if(f.u[i][2]||seen.u[i][2]||blocked(f,m.x,m.z,x,z)||blocked(f,eyes.position.x,eyes.position.z,x,z))continue;
+  const pose=movement(seen,seen,frame,frame,i);
+  pose.pain=clip(1-age*.752);pose.fallen=smooth(clip((age-.12)/1.71));
+  // Settle below the floor at the end of the hold.
+  joint(0,-.62*smooth(clip(age-4)),0);
+  perform(rigs[i],i,seen.u[i],pose,.89,frame+min(age,1.83));end();
  }
  for(let i=0;i<12;i++){
-  if(!sent(f,i)||!f.u[i][2])continue;
-  const pose=i===id?m:movement(f,b,k,t,i);
-  if(i===id&&!third)continue;
-  if(i!==id&&(blocked(f,m.x,m.z,pose.x,pose.z)||blocked(f,eyes.position.x,eyes.position.z,pose.x,pose.z)))continue;
-  if(i!==id&&!screen(pose.x,pose.z,.87))continue;
-  actorsAt[i]=[pose.x,pose.z];
+  if(!f.u[i][2]||i===id&&!third)continue;
+  const known=sent(f,i);
+  let pose;
+  if(i===id)pose=m;
+  else{
+   if(!known||next?.[14]&&next[2]===i)pose=approach(f,b,k,t,id,i,m,next);
+   if(!pose&&!known)continue;
+   pose??=movement(f,b,k,t,i);
+   const {x,z}=pose;
+   if(!exposed(f,m.x,m.z,x,z)||!exposed(f,eyes.position.x,eyes.position.z,x,z)||
+      !known&&!exposed(b,eyes.position.x,eyes.position.z,x,z))continue;
+   // Use a distance limit instead of a chest-point test. The GPU clips
+   // hands, packs and barrels at the frame edge as they enter the lens.
+   if((x-m.x)**2+(z-m.z)**2>36*36)continue;
+  }
+  if(known)actorsAt[i]=[pose.x,pose.z];
   perform(rigs[i],i,f.u[i],pose,.89,t);
   if(f.walls.some(w=>w[5]&&w[4]===i&&w[2]>0)){
    joint(pose.x,0,pose.z,0,PI/2-pose.yaw);

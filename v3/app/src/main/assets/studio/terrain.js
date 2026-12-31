@@ -151,6 +151,28 @@ const sedgeLeaf=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
 function coverTile(map,f,n){
  return map[n]==='*'||(f.river==='GROVE'&&map[n]==='~'&&n%W>=7&&n%W<=W-8&&abs(n%W-Math.floor(W/2))>2);
 }
+// Only these wind and water accents bypass the stationary landscape cache.
+// Build the visible tile list on a chunk change, never by scanning per frame.
+const banks=[],brooks=[];
+function riverMotion(f,t){
+ const map=D.maps[f.map];
+ for(const n of banks){
+  const x=n%W+.5,z=Math.floor(n/W)+.5;
+  const wave=sin(t*.83-x*.62-z*.39)+.44*sin(t*1.27+x*.36+z*.51);
+  joint(x,0,z,.041*wave,0,-.093*wave);
+  reedBed(n,0,0,map);
+  end();
+ }
+ const forge=f.river==='FORGE';
+ for(const n of brooks){
+  const u=(t*.142+rnd(n+7))%1,crest=sin(PI*u)**2;
+  if(crest<.04)continue;
+  const x=n%W+.22+.56*u,z=Math.floor(n/W)+.19+.62*u;
+  const span=(.32+.39*rnd(n))*crest;
+  piece('egg',forge?0xffac5c:f.night?0x5c9bb6:0x8dcdd1,x,.027,z,span,.019,.052,0,.79+.22*sin(t+n),0,soft);
+  if(quality&&crest>.28)piece('egg',forge?0xfdda80:0xb6eee3,x-.093,.026,z-.115,span*.66,.017,.036,0,.71,0,soft);
+ }
+}
 function reedBed(n,x,z,map){
  const river=map[n]==='~',rot=rnd(n+51)*tau;
  const core=map[n-1]==='*'&&map[n+1]==='*'&&map[n-W]==='*'&&map[n+W]==='*';
@@ -389,7 +411,7 @@ function landscape(f){
  const street=groundView();
  const chunk=[street,Math.floor(cx/4),Math.floor(cz/4),sw,sh,px,az].join('/');
  if(landKey===chunk)return;
- landKey=chunk;land.begin();
+ landKey=chunk;land.begin();banks.length=brooks.length=0;
  for(let n=0;n<map.length;n++){
   const [x,z]=cell(n),r=rnd(n+4),tile=map[n];
   if(!rimMask[n]||(street?(x-cx)**2+(z-cz)**2>36*36:!visible(x,z,10)))continue;
@@ -440,13 +462,36 @@ function landscape(f){
     }
    }
   }else if(tide&&coverTile(map,f,n)){
-   reedBed(n,x,z,map);
+   banks.push(n);
+  }else if(tide&&tile==='~'&&r<.38){
+   brooks.push(n);
   }else if(tide&&tile==='.'&&r<.129&&quality){
    for(let k=0;k<3;k++)piece('rock',k?0x818773:0x566449,x+.128*k,.02,z+sin(k)*.17,.093+r,.129,.206,r);
   }else if(!tide&&tile==='+'){
-   // Low equipment cases retain the tile footprint and cover height.
+   // '+' is a solid sight blocker in Battlefield.Grid. Keep the overhead
+   // cutaway, but build a full freight stack in the two player lenses.
+   // The separate breakable directional shields still have their low lip.
    const close=street&&quality>0&&Math.hypot(x-cx,z-cz)<15;
    const steel=0x35414f,shell=0x948364;
+   if(street){
+    const panel=city[5]==='garden'?0x517167:city[5]==='works'?0x896147:0x586877;
+    piece('slab',steel,x,1.255,z,1,2.51,1);
+    for(let j=0;j<3;j++){
+     const y=.794+.686*j;
+     piece('slab',panel,x,y,z,1.014,.596,1.014);
+     if(close)for(const angle of [0,PI/2]){
+      joint(x,y,z,0,angle);
+      for(const side of [-1,1]){
+       piece('slab',steel,.36*side,0,0,.084,.663,1.033);
+       piece('slab',shell,.36*side,-.19,0,.085,.066,1.041);
+       piece('slab',0x293744,0,.075,.513*side,.386,.098,.018);
+       if(j===1)piece('slab',0xdfb164,0,-.084,.513*side,.185,.071,.018);
+      }
+      end();
+     }
+    }
+    piece('slab',shell,x,2.55,z,1,.08,1);
+   }
    piece('slab',steel,x,.166,z,.921,.332,.931);
    piece('slab',shell,x,.379,z,.866,.09,.851);
    if(close){

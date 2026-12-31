@@ -2,6 +2,8 @@
 
 ## Current visual gate
 
+Compare **Corner peek · eyes** and **Corner peek · chase** on Keelwater at ¼×, then review the round 15 smoke clear. Check shot alignment, shoulder clearance and crossing behind solid freight. Compare **6v6 · River clash** to **Laning** on the current layout. Measure frame pacing on the handset, including the wind and river in whole-map mode.
+
 Check **Moments → Mid river brush**, both side entrances and the Keelwater hit cameras on the Find N5, folded and unfolded. Verify that Low quality still distinguishes reeds from trees. Profile the extra street detail in a long spectating session. Compare [the current kill mix](MATCH_BENCHMARKS.md) to another competition before tuning pistol buys again.
 
 Compare **Model → Next action** against a replay from the same tick in both games. Review the face silhouettes, moving trim, staff framing and hand contact on the bomb kit. Check overhead legibility on the Find N5 and measure WebView load time, frame pacing, thermal behaviour and memory through repeated chapter switches. More individual faces and animation variations can follow an on-device review. Keep the current viewer and the headless career simulation independent.

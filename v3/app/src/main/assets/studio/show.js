@@ -306,6 +306,7 @@ function volley(f,k,t,v){
  ctx.restore();
 }
 function nature(f,b,k,t){
+ if(tide)riverMotion(f,t);
  infantry.length=0;
  const mix=t-k;
  for(const p of f.p){
