@@ -17,6 +17,7 @@ select{max-width:100%;background-image:linear-gradient(45deg,transparent 50%,#ae
 .rail button.active{background:#34414a;color:#ffdc90;border-color:#45515a}
 main{flex:1;position:relative;overflow:hidden;min-height:0}
 #live{pointer-events:none;position:absolute;left:14px;top:12px;display:flex;align-items:center;gap:8px;background:#0c1724df;border-radius:5px;padding:6px 10px;box-shadow:0 3px 11px #101d2c40;font-size:12px}
+#bankState{display:block;color:#afddca;font-size:11px;line-height:1.4}
 #live b{color:#f4ca72;font-size:11px;letter-spacing:.8px;text-transform:uppercase}
 #clock{gap:10px;font-size:13px;font-variant-numeric:tabular-nums}
 #moments{color:#f8d794;border-color:#665739;background-color:#312f29;width:104px;padding-left:9px;min-height:33px}
@@ -67,7 +68,7 @@ input[type=range]{margin:0;min-width:0;flex:1;accent-color:var(--gold);height:18
 <div id="clock"><small id="venue"></small><div id="stats"><i></i><span id="score"></span><i></i></div></div>
 </header>
 <main id="stage">
-<div id="live"><b id="chapter"></b><span id="call"></span></div>
+<div id="live"><b id="chapter"></b><div><span id="call"></span><small id="bankState"></small></div></div>
 <div id="feed"></div>
 <div id="settings" hidden>
  <div class="row">Spectator settings<button id="done">Done</button></div>
@@ -103,6 +104,14 @@ area.prepend(by('field'),canvas,by('note'));
 function viewport(){return [area.clientWidth,area.clientHeight]}
 const slider=by('seek'),lens=by('lens'),playingButton=by('play');
 let running=false,stamp=0,lastFrame=0,which=0,rotation=1,magnify=1,site=0;
+// Derive the permanent shortcuts from the recorded cells. The river
+// effect itself can change later without closing the banks again.
+const shortcuts=replays[6].maps[0].split('').flatMap((tile,n)=>
+ tile==='#'&&replays[9].maps[0][n]==='.'?[n]:[]);
+function openBanks(d,f){
+ return d.tide&&d.width===replays[6].width&&d.height===replays[6].height&&
+  shortcuts.length>0&&shortcuts.every(n=>d.maps[f.map][n]==='.');
+}
 function update(){
  const mode=lens.value,t=Number(slider.value),f=D.frames[Math.floor(t)];
  const immersive=mode==='first'||mode==='third';
@@ -153,6 +162,7 @@ function update(){
  by('score').textContent=f.score.join(' – ');
  document.querySelectorAll('#stats i').forEach((el,i)=>el.style.background=css(team[i]));
  by('call').textContent=!D.tide&&opts.vision>=0?'In play':f.call;
+ by('bankState').textContent=which===0?'Archive · smaller island':openBanks(D,f)?'Cinders · jungle paths open':'';
  by('time').textContent=(t/4).toFixed(1)+' / '+(slider.max/4).toFixed(0)+' s';
 }
 function toggle(go){
@@ -321,6 +331,14 @@ function listMoments(){
    if(k>=0)look(k,d.frames[k].wards[0],'Live wards',3.1);
    cue(0,23,'follow','Minion wave',1.72,0);
   }
+  if(game===4&&side<0){
+   const k=d.frames.findIndex(f=>openBanks(d,f));
+   if(k>0){
+    const center=shortcuts.find(n=>shortcuts.includes(n-1)&&shortcuts.includes(n+1));
+    const id=cuts.push({game,actor:0,start:max(0,k-4),mode:'free',center,zoom:2.9,play:true})-1;
+    group.append(new Option('Cinders · paths open',String(id)));
+   }
+  }
   if(game===4||game===5){
    const pits=d.frames[0].p.filter(p=>p[1]===4);
    pits.forEach((p,i)=>{
@@ -382,7 +400,7 @@ moments.onchange=()=>{
  magnify=cut.ranged?min(cut.zoom,max(1,area.clientWidth/area.clientHeight*.92)):cut.zoom;
  rotation=cut.ranged?1:0;slider.value=cut.start;
  if(cut.center!==undefined)anchor=cell(cut.center);
- update();toggle(cut.center===undefined);
+ update();toggle(cut.center===undefined||!!cut.play);
 };
 by('vision').addEventListener('change',listMoments);
 listMoments();

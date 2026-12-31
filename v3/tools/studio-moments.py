@@ -24,7 +24,7 @@ with sync_playwright() as playwright:
         }"""), (w, h)
     print('5 headers fit')
     page.set_viewport_size(dict(width=400, height=920))
-    for name in ('Bronze Circuit', 'Snow Cleave', 'Shoulder', 'First person', 'Cover reload', 'Plant', 'Defuse', '100 HP one-tap', 'Chest hit · shoulder view', '6v6 · River clash', 'Corner peek · eyes', 'Corner peek · chase'):
+    for name in ('Bronze Circuit', 'Snow Cleave', 'Shoulder', 'First person', 'Cover reload', 'Plant', 'Defuse', '100 HP one-tap', 'Chest hit · shoulder view', '6v6 · River clash', 'Corner peek · eyes', 'Corner peek · chase', 'Cinders · paths open'):
         result = page.evaluate("""name=>{
           const choice=Array.from(moments.options).find(o=>o.text.includes(name));
           if(!choice)throw Error('Missing '+name);
@@ -47,7 +47,13 @@ with sync_playwright() as playwright:
           }
           slider.value=c.start+1.45;
           update();
-          if(name==='6v6 · River clash'&&(which!==9||D.width!==replays[6].width||D.height!==replays[6].height||D.venue!==replays[6].venue))
+          if(name==='Cinders · paths open'){
+            if(by('bankState').textContent||D.maps[D.frames[current|0].map][c.center]!=='#')throw Error('Early shortcut');
+            slider.value=c.start+4;update();
+            if(!by('bankState').textContent||D.maps[D.frames[current|0].map][c.center]!=='.')throw Error('Closed shortcut');
+            return [current,shortcuts.length];
+          }
+          if(name==='6v6 · River clash'&&(which!==9||!by('bankState').textContent||D.width!==replays[6].width||D.height!==replays[6].height||D.venue!==replays[6].venue))
             throw Error('Wrong island');
           if(name==='Bronze Circuit'){
             const event=D.events.find(e=>e[9]===name&&e[0]===Math.floor(current));

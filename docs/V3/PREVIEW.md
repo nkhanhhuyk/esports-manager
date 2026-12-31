@@ -1,5 +1,11 @@
 # V3 · Watch week
 
+## Winter Shoals and Keelwater · 31 December 2026
+
+* Choose **6v6 · River clash** for twelve players contesting the same pit. The review playlist uses separate recorded matches. Laning and the new fight both use the 61 × 55 island. **Archive · v27** retains the 49 × 45 terrain.
+* Choose **Moments → Cinders · paths open**. The camera centres on the western bank before the capture. Watch three adjacent tiles open at tick 55 (13.75 seconds) of First contest. Across both banks, the capture opens 20 previously blocked tiles. The shortcuts stay open even when a new river effect takes over.
+* In Breachwire choose **Moments → Tide · Corner peek · eyes** or **Corner peek · chase**. Use ¼× to see Belt step out from behind the freight on Keelwater. **Arc · ONE TAP · Wrath** in round 15 shows how a different engagement begins when smoke clears.
+
 ## Keelwater · 30 December 2026
 
 Open **Breachwire** and use **Moments → Gaze · 100 HP one-tap · Trestle** for the first-person hit, then **Kite · Chest hit · shoulder view**. Both are from the ninth round. A body finish gets a different coloured marker. Use **½×** to follow the sparks, fall and bomb status.

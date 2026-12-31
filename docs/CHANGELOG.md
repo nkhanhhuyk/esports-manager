@@ -12,7 +12,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. 6v6 uses the current Winter Shoals, with v27 archived. Both games carry turns through replay ticks and shift weight at rest. Added river motion, shoulder clearance, solid freight, visible approaches, clearing smoke and longer falls in player lenses. No simulation or save change. Offline Chromium checked 49,952 camera samples and 800 impact projections. All ten moving contacts entered view in both lenses. Five stayed concealed until smoke cleared. Android tests and final review in progress. No APK.
+V3 · Reinforcements and team tactics · Standalone V3, codex/v3-foundation. Renderer 5518b14d improves both games' motion and both operatives' cameras. The new 6v6 clip uses the current Winter Shoals island. Cinders opens 20 tiles. The review menu jumps to this capture and labels opened banks. Archive v27 keeps the smaller island. Checked the actual tile changes in the recordings and 18,420 path samples in Chromium. Further Android and interactive playback checks in progress. No APK.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 
