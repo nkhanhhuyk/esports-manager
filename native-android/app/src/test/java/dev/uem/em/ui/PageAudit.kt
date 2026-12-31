@@ -36,7 +36,8 @@ internal class PageAudit(private val w: World, private val dp: Float, like: Page
         other.add("OP")
         // An instruction's first word that a generated handle can also be (the Arena home tip: "Tap the play arrow…"), and
         // the "Data" label of an organisation's page.
-        other.add("Tap"); other.add("Data"); other.add("Pot"); other.addAll(listOf("GAME", "THEM")); other.addAll(listOf("Bo1", "Bo3", "Bo5", "Bo7"))
+        // (The Arena edition's side menu is headed "ARENA  /  MENU".)
+        other.add("Tap"); other.add("Data"); other.add("Pot"); other.addAll(listOf("GAME", "THEM", "MENU")); other.addAll(listOf("Bo1", "Bo3", "Bo5", "Bo7"))
         // Column heads, answers and statistics that are also someone's handle or a club's short name: creep score, games
         // played, "Potential", "Damage a game".
         other.addAll(listOf("No", "Yes", "CS", "GP", "PA", "Potential", "Damage"))

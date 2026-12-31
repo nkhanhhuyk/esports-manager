@@ -94,13 +94,17 @@ class CupScoutPageTest {
         await("Stood out most"); await("Position by position"); shot("cup-scout")
         assertTrue(shown(if (r.games == 1) "a hint, not proof" else "still one opponent", part = true)); assertTrue(shown("Team strength"))
         // One tap: the player gets a page of their own, and it is they who are on the shortlist and in the scouts' book.
-        val name = book.world.players[r.best[0].id].handle
+        val shown = book.world.players[r.best[0].id]
         val before = w.shortlist.toSet()
         tap("☆ Shortlist")
         val new = w.shortlist.toSet() - before
-        assertEquals(1, new.size); assertEquals(name, w.players[new.first()].handle); assertTrue(new.first() < AmateurBooks.PLAYERS)
+        assertEquals(1, new.size); assertTrue(new.first() < AmateurBooks.PLAYERS)
+        // The same person; the handle too, unless somebody of the career had it already ("ridge" then goes by "iRidge").
+        val them = w.players[new.first()]
+        assertEquals(them.id, CupScout.identity(w, book, shown.id)!!.id); assertEquals("${shown.first} ${shown.last}", "${them.first} ${them.last}"); assertEquals(shown.birth, them.birth)
+        assertTrue("${shown.handle} is now ${them.handle}", them.handle == shown.handle || w.players.any { it.id != them.id && it.handle.equals(shown.handle, true) })
         await("★ Shortlisted"); tap("Watch", beside("★ Shortlisted", "Watch")); assertTrue(new.first() in w.scoutQueue)
-        assertEquals("no second copy of them", 1, w.players.count { it.handle == name && it.mainRole == r.best[0].role && it.titleId == "lol" })
+        assertTrue(them.amSeed != 0L); assertEquals("no second copy of them", 1, w.players.count { it.amSeed == them.amSeed })
         shot("cup-scout-after")
         rule.runOnIdle { vm.go(Screen.OpenCups("lol", e.season)) }
         await("Cup upsets", part = true); shot("cup-upsets"); await("Who made it ›")

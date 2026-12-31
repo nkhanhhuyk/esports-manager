@@ -61,7 +61,8 @@ class NewTeamPageTest {
         rule.setContent { AppRoot(vm) {} }
         rule.waitForIdle()
         find("Start another team"); shot("newteam-games")
-        tap(Catalogue.get("dota2").short)
+        // (The club's shirt stands above it: on a phone the games lie below the edge.)
+        find(Catalogue.get("dota2").short); tap(Catalogue.get("dota2").short)
         await("Arrange for 1 January"); find("Arrange for 1 January"); shot("newteam-offer")
         val offers = Expansion.offers(w, o, "dota2")
         // Every way has its own sheet with a price.
