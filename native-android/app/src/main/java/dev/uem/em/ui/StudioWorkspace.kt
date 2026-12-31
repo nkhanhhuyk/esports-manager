@@ -84,11 +84,7 @@ internal fun Workbench(label:String,modifier:Modifier=Modifier.fillMaxSize(),pre
     }
     BoxWithConstraints(modifier) {
         val previewPanel:@Composable ColumnScope.()->Unit={
-            Row(Modifier.fillMaxWidth().background(ArenaStyle.hero).arenaLines().padding(14.dp),verticalAlignment=Alignment.CenterVertically){
-                ArenaMark(28.dp)
-                HGap()
-                Kicker(label,tint=Color.White)
-            }
+            BenchTitle(label)
             preview()
         }
         if(maxWidth>=660.dp) Row(Modifier.fillMaxSize()){
@@ -99,6 +95,37 @@ internal fun Workbench(label:String,modifier:Modifier=Modifier.fillMaxSize(),pre
             val limit=this@BoxWithConstraints.maxHeight*.48f
             Column(Modifier.fillMaxWidth().heightIn(max=limit).verticalScroll(rememberScrollState()),content=previewPanel)
             Column(Modifier.fillMaxWidth().weight(1f),content=tools)
+        }
+    }
+}
+
+@Composable
+private fun BenchTitle(label:String) {
+    Row(Modifier.fillMaxWidth().background(ArenaStyle.hero).arenaLines().padding(14.dp),verticalAlignment=Alignment.CenterVertically){
+        ArenaMark(28.dp)
+        HGap()
+        Kicker(label,tint=Color.White)
+    }
+}
+
+/**
+ * A long introduction above a list: both in one list, so that everything in it is seen and reached on a small or folded screen and with large letters. Only [choice] stays at the top while the list
+ * scrolls. (The unfolded screen of the Arena edition has the introduction beside the list.)
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun ListWithHead(label:String,modifier:Modifier=Modifier.fillMaxSize(),head:@Composable ColumnScope.()->Unit,choice:@Composable ()->Unit,rows:LazyListScope.()->Unit) {
+    BoxWithConstraints(modifier) {
+        if(arena && maxWidth>=660.dp) Row(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxHeight().weight(.43f).background(Ui.card2).verticalScroll(rememberScrollState())) { BenchTitle(label); head() }
+            Column(Modifier.fillMaxHeight().weight(.57f)) {
+                choice()
+                LazyColumn(Modifier.fillMaxWidth().weight(1f),contentPadding=PaddingValues(bottom=16.dp),content=rows)
+            }
+        } else LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(bottom=16.dp)) {
+            item(key="head") { Column { if(arena) BenchTitle(label); head() } }
+            stickyHeader(key="choice") { Box(Modifier.fillMaxWidth().background(Ui.bg)) { choice() } }
+            rows()
         }
     }
 }

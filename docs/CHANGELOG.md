@@ -19,6 +19,8 @@ Since the APKs of 29 Dec 2026 (`7fdd7f4`); in no APK yet.
   they are: Home has "Resume both", and a day you simulate finishes them from the games already played. Nobody stands in in both.
 * **Fixed: a career saved with an unfinished live match did not open any more** (`persist/ChunkedSave.kt`). Whoever left a live series after a game and closed the app before it was finished got "No readable
   copy" at the next start. The file itself was never damaged, so such a career opens again with this build. The fault came with the save format of 1 December.
+* **The club chooser of a new career is one page** (`ui/StudioWorkspace.kt`: `ListWithHead`). In the Arena edition the introduction had an upper half of the screen to itself, which hid "Found your own
+  club", "Amateur clubs" and the row of games; in the Original it left the clubs little room on a small screen. Now everything scrolls together and the row of games stays at the top.
 * **Fixed: a country's new top league had a University League of one team.** Its universities and new community clubs came from the whole region and so counted for the league next door, and four more
   universities would have been founded every winter. Now they come from the league's own country.
 * **This season's shirt** (`mgmt/Shirts.kt`, `ui/ShirtUi.kt`). Design what your club wears: twelve patterns, four collars, five kinds of sleeves, three colours, a company across the chest, small on the

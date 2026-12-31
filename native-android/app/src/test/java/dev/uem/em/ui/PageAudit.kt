@@ -40,7 +40,7 @@ internal class PageAudit(private val w: World, private val dp: Float, like: Page
         other.add("Tap"); other.add("Data"); other.add("Pot"); other.addAll(listOf("GAME", "THEM", "MENU")); other.addAll(listOf("Bo1", "Bo3", "Bo5", "Bo7"))
         // Column heads, answers and statistics that are also someone's handle or a club's short name: creep score, games
         // played, "Potential", "Damage a game".
-        other.addAll(listOf("No", "Yes", "CS", "GP", "PA", "Potential", "Damage"))
+        other.addAll(listOf("No", "Yes", "CS", "GP", "PA", "Potential", "Damage", "RTG", "BEST"))
         // Groups of attributes, kinds of characters, goals on the map and parts of a player's summary.
         dev.uem.em.model.AttrGroup.entries.forEach { other.add(it.name) }
         other.addAll(listOf("Carry", "Lord", "Turtle", "Pace", "Macro", "Map", "Clutch", "Flash", "Age", "AGE", "LEGACY", "to"))

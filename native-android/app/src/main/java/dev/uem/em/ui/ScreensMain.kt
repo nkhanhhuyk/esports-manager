@@ -352,7 +352,7 @@ fun PickOrgScreen(vm: GameVm, w: World) {
             // Clubs in a professional league first: teams of the past are real too, but they play amateur leagues now.
             .sortedWith(compareByDescending<dev.uem.em.model.Org> { o -> o.real && o.teams.any { w.teams[it].active && w.teams[it].leagueId >= 0 } }.thenByDescending { it.real }.thenByDescending { it.rep })
     }
-    Workbench("Club selection", Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), preview = {
+    ListWithHead("Club selection", Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), head = {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 4.dp)) {
             Text("STEP 1 OF 2", color = Ui.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text("Choose your job", color = Ui.text, fontWeight = FontWeight.Bold, fontSize = 22.sp)
@@ -398,30 +398,29 @@ fun PickOrgScreen(vm: GameVm, w: World) {
             }
         }
         Gap(4)
+    }, choice = {
         Tabs(listOf("All") + Catalogue.IDS.map { Catalogue.get(it).short }, if (title == null) 0 else Catalogue.IDS.indexOf(title) + 1) { i -> title = if (i == 0) null else Catalogue.IDS[i - 1] }
     }) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-            items(orgs, key = { it.id }) { o ->
-                val teams = o.teams.map { w.teams[it] }.filter { it.active }
-                Card {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OrgPic(w, o, 44.dp)
-                        HGap(12)
-                        Column(Modifier.weight(1f)) {
-                            Text(o.name, color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                            Gap(2)
-                            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                            androidx.compose.foundation.layout.FlowRow { for (t in teams.distinctBy { it.titleId }) TitleTag(t.titleId) }
-                            Gap(2)
-                            val main = teams.filter { it.parentId < 0 }
-                            Muted((main.map { t ->
-                                when { t.leagueId >= 0 -> w.leagues[t.leagueId].short; t.kind == "amateur" -> "amateur club"; t.kind == "collegiate" -> "university team"; else -> "no league" }
-                            } + listOfNotNull((teams.size - main.size).takeIf { it > 0 }?.let { count(it, "second team") })).joinToString(" · "), 11)
-                            Muted("Reputation ${o.rep.roundToInt()} · balance ${formatMoney(o.balance)}", 11)
-                        }
-                        HGap(8)
-                        PrimaryButton("Manage") { vm.chooseOrg(o.id, role) }
+        items(orgs, key = { it.id }) { o ->
+            val teams = o.teams.map { w.teams[it] }.filter { it.active }
+            Card {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OrgPic(w, o, 44.dp)
+                    HGap(12)
+                    Column(Modifier.weight(1f)) {
+                        Text(o.name, color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Gap(2)
+                        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                        androidx.compose.foundation.layout.FlowRow { for (t in teams.distinctBy { it.titleId }) TitleTag(t.titleId) }
+                        Gap(2)
+                        val main = teams.filter { it.parentId < 0 }
+                        Muted((main.map { t ->
+                            when { t.leagueId >= 0 -> w.leagues[t.leagueId].short; t.kind == "amateur" -> "amateur club"; t.kind == "collegiate" -> "university team"; else -> "no league" }
+                        } + listOfNotNull((teams.size - main.size).takeIf { it > 0 }?.let { count(it, "second team") })).joinToString(" · "), 11)
+                        Muted("Reputation ${o.rep.roundToInt()} · balance ${formatMoney(o.balance)}", 11)
                     }
+                    HGap(8)
+                    PrimaryButton("Manage") { vm.chooseOrg(o.id, role) }
                 }
             }
         }

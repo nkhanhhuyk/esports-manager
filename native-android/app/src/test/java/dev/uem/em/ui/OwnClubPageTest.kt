@@ -67,7 +67,7 @@ class OwnClubPageTest {
         rule.setContent { AppRoot(vm) {} }
         rule.waitForIdle()
         shot("own-chooser"); assertTrue("the club chooser offers it", shown("Found your own club"))
-        tap("Found your own club")
+        find("Found your own club"); tap("Found your own club") // (below the edge of the screen in the Arena edition)
         assertTrue(vm.founding); val first = vm.plan!!
         assertTrue(shown("Home town")); shot("own-club")
         // The game's own countries; the five follow the game until one of them is changed.

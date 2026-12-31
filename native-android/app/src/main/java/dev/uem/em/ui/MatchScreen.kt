@@ -3,6 +3,7 @@ package dev.uem.em.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -411,7 +412,10 @@ internal fun TeamCompare(w: World, t: TitleDef, f: Fixture, lines: List<Line>, o
     if (keys.isEmpty() || lines.isEmpty()) return
     val teams = intArrayOf(f.a, f.b)
     Card("Team comparison") {
-        Row { Text(w.teams[teams[order[0]]].short, color = Ui.blue, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f)); Text(w.teams[teams[order[1]]].short, color = Ui.red, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TeamLink(w, teams[order[0]], short = true, color = Ui.blue, size = 12.sp, weight = FontWeight.Bold)
+            TeamLink(w, teams[order[1]], short = true, color = Ui.red, size = 12.sp, weight = FontWeight.Bold)
+        }
         for (k in keys) {
             val a = lines.filter { it.team == order[0] }.sumOf { stat(t, it, k) }
             val b = lines.filter { it.team == order[1] }.sumOf { stat(t, it, k) }
