@@ -51,3 +51,23 @@ Inspected front, side and back on all four. Current gallery is a working candida
 The first pose comparison showed the crescent staff crossing Willow’s eyes at clash tick 16.95. Bake the weapon orientation in armature space relative to the moving hand and skin the front tabard to the leading thigh and belt. Re-exported all four studies with Blender 4.3.2, optimized via glTF Transform 4.1.1 and validated with gltf-validator 2.0.0-dev.3.10. No errors or warnings. Only Willow’s optimized GLB hash changed. Updated manifest and evidence/import.json. Re-capture the affected frames and inspect before judging.
 
 The environment restarted during FoundationTest.tenSeasonRolloverAndHistoricalReplay. Full-suite result unavailable. A targeted 17-class/method run and both movies restarted. Original/arena untouched. No APK or renderer migration. Keep checking the long run and device budgets separately.
+
+## Matched review · 1 January 2027 · study assets at 7d8ef021
+
+The diagonal spectator default, ground contact and occluded fragment pass are V3 app changes. The import trial remains in v3/quality, outside all Android applications. Compare the current studio export after 93e9a162 to the isolated rig trial at 7d8ef021. They share the same camera fix. Three r160 is still the renderer. No simulation, art expansion, APK or save work.
+
+See [capture order](evidence/shots.json). Each row lists zero-based chapter, camera, subject, tick, zoom, azimuth in eighth turns, vision (-1 observer, 0 blue, 1 red), width and height. High detail, labels on. The offline gallery holds 18 matched pairs per sport, including three turntable angles per pilot. The full-size captures come directly from the renderer and HUD. After the host restarted, recovered the baseline and 19 unchanged candidates as the original JPEG bytes from the gallery, then rerendered 17 views affected by the Willow change. Reviewed the four corrected fronts and the cast at clash tick 16.95. The staff now clears Willow's eyes. The gallery loaded every pair at 400×920, 920×400, 860×946 and 946×860 in offline Chromium.
+
+| Replay and camera | Current studio | Study |
+| --- | --- | --- |
+| Winter Shoals, lane tick 43.6, follow Willow, 1.55× | [Before](evidence/Willow-arc-before.jpg) | [After](evidence/Willow-arc.jpg) |
+| Cinnabar, defuse tick 40.15, Belt from cover, 1× | [Before](evidence/Belt-shoulder-before.jpg) | [After](evidence/Belt-shoulder.jpg) |
+
+All use StudioTest's rally world in 2027. Lane is week 5, 170 vs 171, RUSH vs CONTROL. Clash is week 5, 822 vs 823, CONTROL vs BALANCED. Both use Sundertide 33. Defuse is week 1, 12 vs 13, default vs CONTROL, Cinnabar 32. Firefight uses the same matchup on current Keelwater. See StudioTest.kt for fixture selection and outcome checks. All ten embedded chapters in both offline files matched the ordered StudioTest data. The four optimized GLBs in the lab and the private source archive matched the hashes in evidence/import.json.
+
+### What the images show
+
+- Suri's wide brim and red shoulder layers separate from Willow's high bun, long aqua panels and staff. The spell and minion health bars stay legible close up. Brush can still hide a torso and the pit overview clusters labels. The board has a much richer mix of rock, plants and water edges. This trial retains the underlying cell art with additional contact tones and ripples.
+- Belt carries a warm shield-shaped back plate. Tide has a light swept fringe and twin cylinders. The first-person view retains the existing sight picture with new glove surfaces, rail and receiver details. The recorded Tide impact at firefight tick 18.12 displays in both versions. At defuse 40.15 the tight wall pushes the shoulder camera close enough to crop most of the body. Further work on this framing and support-hand contact is needed. Distant architecture and costumes are simpler than the target.
+- The Blender sources are scripted, editable studies. Shared anatomy and facial planes are still apparent. Walk speed blends idle and run. Dedicated strafe, crouch and walk cycles and manual cloth and wrist polish remain open. Figures face +Z, Y up in the viewer. Authoring uses (X, −Z, Y) in Blender. Root motion comes from the recorded position. The four optimized files total 3,660,028 bytes. Two RGBA8 512-square maps with full mip chains would require about 2.67 MiB per loaded actor before geometry, bones and driver overhead. This estimate excludes the offline HTML payload and is not a GPU measurement.
+- Hold further cast work. The owner should judge motion, scale, faces, the full-map labels, the tight cover shot and the impact pose. Hardware and duration gates stay open.

@@ -1,6 +1,6 @@
 """Audit captured sequences. Fails for missing frames, mismatched shots or a substituted replay."""
 from pathlib import Path
-import sys, hashlib, json, math
+import sys, hashlib, json, math, base64
 
 lab=Path(sys.argv[1])
 studio=Path(__file__).resolve().parents[1]/'app/build/studio'
@@ -27,15 +27,30 @@ for name in ('pre','post','Sundertide','Breachwire'):
     if name in ('Sundertide','Breachwire'):
         require(len(set(hashes))>110,'static recording')
         results[name]['sha256']=digest(lab/(name+'.mp4'))
+# Compare the complete ordered list. A reordered clip would silently change
+# which match a numeric study cut displays, even if every JSON was present.
 summary={}
-for clip in ('lane','clash','defuse','firefight'):
+clips=('river','wire','cinnabar','lantern_row','opening','return','lane','defuse','firefight','clash')
+replays=[]
+for clip in clips:
     path=studio/(clip+'.json')
     replay=json.loads(path.read_text())
-    for page in ('base','pilot'):
-        require(json.dumps(replay,separators=(',',':')).replace('<',r'\u003c') in (lab/(page+'.html')).read_text(),clip)
+    replays.append(replay)
     summary[clip]=dict(sha256=digest(path),venue=replay['venue'],chapter=replay['chapter'],
                        frames=len(replay['frames']),events=len(replay['events']))
+for page in ('base','pilot'):
+    text=(lab/(page+'.html')).read_text()
+    embedded,_=json.JSONDecoder().raw_decode(text.split('const replays=',1)[1])
+    require(embedded==replays,page+' changed replay data or ordering')
+    if page=='pilot':
+        bundle,_=json.JSONDecoder().raw_decode(text.split('const bundle=',1)[1])
+        expected=json.loads((lab/'validation.json').read_text())
+        require(set(bundle)=={r['file'] for r in expected}=={'Willow','Suri','Belt','Tide'},'roster')
+        for row in expected:
+            raw=base64.b64decode(bundle[row['file']],validate=True)
+            require(hashlib.sha256(raw).hexdigest()==row['sha256'],row['file']+' changed')
 results['replays']=summary
+results['gallerySHA256']=digest(lab/'comparison.html')
 measurements=json.loads((lab/'post/audit.json').read_text())
 for name in ('legacyCast','candidate'):
     rows=measurements[name]
