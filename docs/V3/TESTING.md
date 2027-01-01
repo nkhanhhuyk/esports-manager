@@ -1,5 +1,11 @@
 # Testing V3 independently
 
+## Diagonal studio and four-character pilot · 1 January 2027
+
+- V3 app changes at 93e9a162. Isolated assets at 7d8ef021 and report tooling at 271b4e9c. [Review evidence](QUALITY_KIT/HANDOFF.md) and [host measurements](PERFORMANCE_BENCHMARKS.md#four-character-review--1-january-2027). No Original or Arena changes.
+- V3 Gradle on JDK 21 and SDK 36, one worker, offline, Kotlin compiler in process. Ran `:app:testDebugUnitTest` with `--tests dev.uem.v3.<filter>` for StudioTest, StudioHostTest, StudioComparisonTest, MotionTest, ModelActionTest, VisorTest, RiverAndAimTest, SightTest, ContactTest, EntryTest, SpatialTest, BattleTest, WaveCombatTest, LaningTest, InterfaceTest, VaultTest and FoundationTest.recordingsAreReproducibleAndOrdersAffectPlay. **45 passed**, 0 failed, 0 errors, 0 skipped in 23m 2s including compilation while making software captures. App sources were identical in the staging tree. Confirmed all ten StudioTest JSON files were newly written and byte-identical to the viewer sources. InterfaceTest exercised the four foldable layouts. Robolectric uses the Android fallback, so the skinned lab requires separate browser tests.
+- Before the lab, studio-check.py passed 14,560 layouts, 124,120 label checks, the cached depth check, 2,544 model transforms, 18,420 motion samples, 49,952 lens samples and 137 smoke checks. studio-moments.py passed the 15 cues including both cover shots and five header sizes. Used longer host timeouts and disabled accelerated 2D canvas. After the lab, capture.py and check-gallery.py passed. See [lab instructions](../../v3/quality/README.md). No phone or sustained GPU/thermal test.
+
 ## Motion and vision · 31 December 2026
 
 * From the standalone V3 directory ran `:app:testDebugUnitTest` with a separate `--tests dev.uem.v3.<class>` filter for StudioTest, StudioHostTest, MotionTest, RiverAndAimTest, ModelActionTest, VisorTest, SightTest, EntryTest and ContactTest. JDK 21, SDK 36, offline, one worker. Both passes completed with 26 tests and zero failures, errors or skips. Final run took 4m 40s. Staged app/src and all ten exported chapters matched the review inputs byte for byte. No full suite, APK build, emulator, device tests or hardware performance measurements.

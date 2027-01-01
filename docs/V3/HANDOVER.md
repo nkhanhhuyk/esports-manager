@@ -2,7 +2,7 @@
 
 The owner is keeping V3 with Codex for now. No handoff or build requested. Current launch direction is in [the content brief](CONTENT_REQUIREMENTS.md). The earlier checkpoints below are historical.
 
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. First V3 review package delivered for approval. WebGL replay/fog, mesh level, grip and fallback checks passed. 36 paired shots, four layouts, two 15.125 s captures, 121 distinct frames per title. See docs/V3/QUALITY_KIT/HANDOFF.md and PERFORMANCE_BENCHMARKS.md. Software rendering only. Android tests running, full suite interrupted. Keep expansion on hold. No APK.
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Four-character replay review on 7d8ef021. See docs/V3/QUALITY_KIT/HANDOFF.md and docs/V3/TESTING.md. All 45 targeted V3 tests passed, zero skips. All 10 newly generated chapters match the captures byte for byte. Both videos and 36 paired views verified. Retrying the interrupted full suite. Physical Android validation and owner review pending. No APK.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](PREVIEW.md) · [balance](MATCH_BENCHMARKS.md) · [memory and compatibility](PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 
