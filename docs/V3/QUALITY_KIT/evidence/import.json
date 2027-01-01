@@ -47,14 +47,14 @@
   },
   {
     "file": "Willow",
-    "sha256": "7e8abb6b38f8ed99c824485a55d4faac82c30ee58e4ce35a89e8a975dae4cfe8",
+    "sha256": "72ea1c115fe659fda44b55b359cc876f2f394100777badeb473f2ed233368aba",
     "tris": {
       "Far": 1568,
       "Mid": 4092,
       "Near": 7724
     },
-    "raw": 956520,
-    "bytes": 904692,
+    "raw": 956208,
+    "bytes": 904384,
     "clips": [
       "idle",
       "run",

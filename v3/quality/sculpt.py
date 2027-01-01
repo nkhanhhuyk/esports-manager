@@ -137,8 +137,11 @@ def pattern():
                            (1.678,.056,.084,s*.115,-.048),(1.813,.045,.083,s*.102,-.024)])
             jewel('Head',5,s*.138,1.799,-.079,.048,.139,.024)
             jewel('Head',8,s*.136,1.818,-.056,.022,.079,.02)
-            loft('Hem'+('R' if s>0 else 'L'),6,[(.354,.006,.006,.207*s,.217),(.502,.07,.016,.173*s,.213),
-                (.776,.069,.021,.115*s,.176),(.95,.083,.023,.084*s,.148)],8)
+            # Front panel follows the leading thigh while its belt stays pinned.
+            lead='Thigh'+('R' if s>0 else 'L')
+            loft(lead,6,[(.354,.006,.006,.207*s,.246),(.502,.07,.016,.173*s,.236),
+                (.776,.069,.021,.115*s,.194,mix(lead,'Hips',.47)),
+                (.95,.083,.023,.084*s,.148,'Hips')],8)
         # Orbit staff with an open crescent head.
         loft('Grip',5,[(.057,.015,.016,.245*w,.04),(.798,.019,.019,.245*w,.04),(1.326,.024,.026,.245*w,.04)])
         for s in [-1,1]:
@@ -306,7 +309,18 @@ def animate(rig):
                     rotate('Upper'+side,swing-.49*s*step+reach,0,s*(.249+.46*cast+.072*stride))
                     rotate('Fore'+side,.23+.47*rear+.28*attack+.17*cast)
                     rotate('Hand'+side,-.194+attack*.16)
-                    if s>0:rotate('Grip',-.259-swing+.49*step-.47*rear-.62*reach,0,-.16)
+                    if s>0:
+                        if willow:
+                            # Aim the crystal outboard as the shoulder rolls in. All rest
+                            # bone axes coincide, so solve the wrist relative to the hand.
+                            parent=Quaternion()
+                            for link in ['Hips','Spine','UpperR','ForeR','HandR']:
+                                parent=parent @ bones[link].rotation_quaternion
+                            aim=Quaternion((0,1,0),.18+.4*cast+.11*step) @ Quaternion((1,0,0),.19+.53*cast+.24*attack)
+                            bones['Grip'].rotation_quaternion=parent.inverted() @ aim
+                            bones['Grip'].keyframe_insert(data_path='rotation_quaternion',frame=k*3+1)
+                        else:
+                            rotate('Grip',-.259-swing+.49*step-.47*rear-.62*reach,0,-.16)
                 else:
                     # Shoulder stock and support wrist sit on opposite sides of the receiver.
                     rotate('Upper'+side,(.5 if s==1 else .99)-.31*reload+.16*cast+.26*crouch+.043*step,

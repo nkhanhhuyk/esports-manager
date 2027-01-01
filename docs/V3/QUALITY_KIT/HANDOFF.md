@@ -45,3 +45,9 @@ From d13c5a5e. v3/quality builds an isolated single file with the pinned Three r
 ### Capture checkpoint after 8b847949
 
 Inspected front, side and back on all four. Current gallery is a working candidate. First-person pilot captured an interleaved attribute exception while extracting the hand from a GLB. Replaced getComponent with getX/Y/Z across strides. Recheck first person before approval. The lab remains outside the Android project. Baseline studio-moments passed 15 cues including both cover shots, plus five header sizes, plant/disarm and team vision. The full V3 unit run, final captures and audit are still in progress. Reproduction commands in v3/quality/README.md. No engine change, production character swap or APK.
+
+## Grip review · 1 January 2027 · branch codex/v3-foundation, parent daab344f
+
+The first pose comparison showed the crescent staff crossing Willow’s eyes at clash tick 16.95. Bake the weapon orientation in armature space relative to the moving hand and skin the front tabard to the leading thigh and belt. Re-exported all four studies with Blender 4.3.2, optimized via glTF Transform 4.1.1 and validated with gltf-validator 2.0.0-dev.3.10. No errors or warnings. Only Willow’s optimized GLB hash changed. Updated manifest and evidence/import.json. Re-capture the affected frames and inspect before judging.
+
+The environment restarted during FoundationTest.tenSeasonRolloverAndHistoricalReplay. Full-suite result unavailable. A targeted 17-class/method run and both movies restarted. Original/arena untouched. No APK or renderer migration. Keep checking the long run and device budgets separately.
