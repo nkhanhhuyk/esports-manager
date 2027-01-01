@@ -1,5 +1,7 @@
 # V3 changes · unreleased
 
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. The V3 lab adds a guided costume close-up and drag inspection, camera-relative Breachwire coast and Sundertide rock lights. The first bank treatment distracted from the lane and was replaced. All four packed Blender sources reopened successfully. See docs/V3/QUALITY_KIT/evidence/review3. Final renderer and layout checks in progress.
+
 V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Rebuilt Willow, Suri, Belt and Tide geometry and UVs in v3/quality/sculpt.py, revised lighting, glove textures and port scenery. Blender export and rig checks passed for 4 GLBs, zero Khronos warnings and errors. Initial cast review caught open shoulders, now bridged. Comparison and device checks pending. No Android changes.
 
 V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. New model study from 34721960. Added two original front and rear surface paintings in v3/quality/textures, verified both WebP dimensions and SHA-256. Fitting four new skins and replay evaluation pending. Previous study remains the baseline. No app changes.

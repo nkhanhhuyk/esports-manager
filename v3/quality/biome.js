@@ -22,7 +22,7 @@ streetSky=function(){
  const span=2*Math.atan(Math.tan(eyes.fov*PI/360)*eyes.aspect)/PI;
  const rise=Math.asin(clip(direction.y,-1,1))/PI;
  horizon.repeat.set(span,1.46);
- horizon.offset.set(.547+angle/PI-span*.5,-.975+rise*2.61);
+ horizon.offset.set(.547+angle/PI-span*.5,-.51+rise*1.19);
  return horizon;
 };
 function region(index,size,mirror=false){
@@ -56,7 +56,11 @@ const terrainReady=Promise.all([pavingImage.decode(),canopyImage.decode(),portIm
  const stone=skin(region(2,512));
  granite=new T.MeshLambertMaterial({map:stone});
  limestone=new T.MeshLambertMaterial({map:skin(region(1,512))});
- horizon=skin(dockTexture(1,1,1022,436));
+ const far=dockTexture(1,1,1022,436);
+ const wash=far.getContext("2d"),mist=wash.createLinearGradient(0,88,0,362);
+ mist.addColorStop(0,"#afd2f000");mist.addColorStop(.52,"#b2d4f44f");mist.addColorStop(1,"#b2cce7");
+ wash.fillStyle=mist;wash.fillRect(0,0,1022,436);
+ horizon=skin(far);
  horizon.wrapS=T.MirroredRepeatWrapping;
  packing=new T.MeshLambertMaterial({map:skin(dockTexture(2,444,507,578)),emissive:0x080703});
  geos.ridge=bevel();
@@ -103,8 +107,25 @@ reedBed=function(n,x,z,map){
     1.27,height,1.25,-.71,turn,.08*sin(n),leaves);
  }
 };
+// A weathered light marker on selected solid rocks beside the causeway.
+// Keep the irregular ridge silhouette and let the ferns cover the plinth.
+function channelLight(x,z){
+ joint(x,0,z,0,PI*.25);
+ piece('round',0xb7af9d,0,.83,0,.63,.58,.63,0,0,0,limestone);
+ piece('round',0x988568,0,1.112,0,.61,.071,.61,0,0,0,steel);
+ piece('round',0x41505b,0,1.154,0,.453,.088,.452);
+ piece('gem',0x86dcca,0,1.314,0,.211,.418,.211,0,.42,0,sun);
+ for(let j=0;j<4;j++){
+  joint(0,0,0,0,j*PI/2);
+  piece('quill',0xc39c64,0,1.234,.166,.091,.236,.061,.46,0,0,steel);
+  piece('fern',0xc9cb93,0,.776,.348,.69,.433,.7,-.482,0,.07,leaves);
+  end();
+ }
+ end();
+}
 window.stoneBank=(n,x,z,r,map)=>{
  if(!terrainLoaded||quality===0||px<12)return false;
+ if(abs(x+z-W)<=5.25&&abs(x-z)<W*.68&&r>.31&&r<.54)channelLight(x,z);
  const high=r>.54?.87:.57;
  piece('ridge',0xa4b5bd,x,.27,z,1.118,high,1.116,.03,r*1.45,.11,granite);
  piece('ridge',0xe7dfc8,x-.041,.34+high*.39,z+.02,.997,.48,.918,-.066,r*5.88,-.136,granite);

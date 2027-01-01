@@ -117,3 +117,5 @@ Keep the original games and V3 production app untouched. User approval and physi
 ### Body projection study · 1 Jan 2027
 
 Built on the 34721960 benchmark. New front/rear topology and UVs for the four approved test slots, including asymmetric poses, the hat, vest, coat and shoulder transitions. Two 1536 × 1024 sheets and one 1024 × 1024 port sheet live under `v3/quality/textures`. Recreate the rig sources with the commands in `v3/quality/README.md`. The four updated GLBs pass Khronos validation and the skin and movement checks. Capture and visual QA pending. Keep this in the lab.
+
+Added guided portraits with camera-only yaw on drag. Reshot the final harbour horizon and replaced the overly bright canal wall test with small lights only on solid bank cells. See `evidence/review3` for triangle and texture tradeoffs. All four packed Blender source files reopened. Full paired rendering and phone checks pending.
