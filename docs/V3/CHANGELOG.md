@@ -1,5 +1,7 @@
 # V3 changes · unreleased
 
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. New model study from 34721960. Added two original front and rear surface paintings in v3/quality/textures, verified both WebP dimensions and SHA-256. Fitting four new skins and replay evaluation pending. Previous study remains the baseline. No app changes.
+
 V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Second isolated visual review ready. Four original Blender candidates, layered motion, textured lane and industrial cover, and a guided camera that keeps both ends of Willow’s opening arc visible. 35/35 targeted tests passed, ten unchanged replay payloads, four layouts per title, 36 paired captures and two decoded clips. The software timing check was mixed. See docs/V3/QUALITY_KIT/HANDOFF.md. No Android build or production changes. Await owner review and device profiling before scaling.
 
 V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Guided V3 review opens on a visible Willow arc and a Belt shoulder shot. Tested both in Chromium at all four phone layouts plus first person, Fit map and 36 comparison pairs. All 35 targeted host tests passed with ten identical replay exports. See docs/V3/QUALITY_KIT/HANDOFF.md. Final controlled readback check pending. Pilot only, no APK or wider rollout.

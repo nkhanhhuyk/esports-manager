@@ -15,3 +15,15 @@ SHA-256
 b6bdffaa3ff596aac444fee6647d76e18ba1e1e5f23c5f57d9891353b2d1a16f  fronds.webp
 29a6ed2bec028be05c350ef3d5977e34fc73e55d261c7f57577096b75fbfe8b0  paving.webp
 ```
+
+## Study 3 · body projections
+
+Two new 1536 × 1024 original OpenAI ImageGen paintings by Codex for this private V3 study, prepared with ImageMagick on 1 Jan 2027. Each pair shows the front and rear in bind pose. No commercial characters, captured textures, logos or reference pixels used. Internal review only. The pink field is a packing key, never a costume colour.
+
+* `court.webp` • Willow and Suri
+* `unit.webp` • Belt and Tide
+
+```
+79608418907c05d2ac1c5d1361187e117087074fe4a6eaf72ef2e3444e0c7e26  court.webp
+f669527664c1b54352ee7c2641db4fb49bf3bdfc16199f35a89276e9e0ec6c96  unit.webp
+```

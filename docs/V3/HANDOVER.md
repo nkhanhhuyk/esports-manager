@@ -2,7 +2,7 @@
 
 The owner is keeping V3 with Codex for now. No handoff or build requested. Current launch direction is in [the content brief](CONTENT_REQUIREMENTS.md). The earlier checkpoints below are historical.
 
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Second isolated visual review ready. Four original Blender candidates, layered motion, textured lane and industrial cover, and a guided camera that keeps both ends of Willow’s opening arc visible. 35/35 targeted tests passed, ten unchanged replay payloads, four layouts per title, 36 paired captures and two decoded clips. The software timing check was mixed. See docs/V3/QUALITY_KIT/HANDOFF.md. No Android build or production changes. Await owner review and device profiling before scaling.
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. New model study from 34721960. Added two original front and rear surface paintings in v3/quality/textures, verified both WebP dimensions and SHA-256. Fitting four new skins and replay evaluation pending. Previous study remains the baseline. No app changes.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](PREVIEW.md) · [balance](MATCH_BENCHMARKS.md) · [memory and compatibility](PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 
