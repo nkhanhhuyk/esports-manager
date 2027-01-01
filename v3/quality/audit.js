@@ -32,13 +32,26 @@ async () => {
  const initial=render();
  measure('pose',4,14.29,-1);
  check(render()===initial,'pose changed on rewind');
+ // take() sets the test viewport for the pose shot. Restore the intended
+ // dimensions before timing, and alternate which cast goes first per tick.
+ window.vw=400;window.vh=580;
  for(const enabled of [false,true]){
    pilot.enabled=enabled;
    measure('map',4,20,-1);
-   const values=[];
-   for(let i=0;i<16;i++)values.push(measure('map',4,20+i*.25,-1));
-   stats[enabled?'candidate':'legacyCast']=values;
+   stats[enabled?'candidate':'legacyCast']=[];
  }
+ stats.viewport=[sw,sh];
+ check(sw===400&&sh===580,'unexpected sample viewport');
+ stats.order='alternating, legacy first on even samples';
+ for(let i=0;i<16;i++){
+  for(const enabled of (i%2?[true,false]:[false,true])){
+   pilot.enabled=enabled;
+   const row=measure('map',4,20+i*.25,-1);
+   stats[enabled?'candidate':'legacyCast'].push(row);
+  }
+ }
+ pilot.enabled=true;
+ measure('map',4,23.75,-1);
  check(pilot.active().length===2,'missing candidate in clash');
  // Inspect skinned bounds in motion and validate wrist transforms.
  const live=stage.children.filter(o=>o.visible&&o.getObjectByName('Grip'));

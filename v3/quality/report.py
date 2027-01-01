@@ -38,7 +38,8 @@ for clip in clips:
     replays.append(replay)
     summary[clip]=dict(sha256=digest(path),venue=replay['venue'],chapter=replay['chapter'],
                        frames=len(replay['frames']),events=len(replay['events']))
-pages=['base','pilot']
+pages=['base','pilot','tour']
+results['guidedLabSHA256']=digest(lab/'tour.html')
 if (lab/'previous.html').exists():
     pages.append('previous')
     results['previousLabSHA256']=digest(lab/'previous.html')
@@ -46,7 +47,7 @@ for page in pages:
     text=(lab/(page+'.html')).read_text()
     embedded,_=json.JSONDecoder().raw_decode(text.split('const replays=',1)[1])
     require(embedded==replays,page+' changed replay data or ordering')
-    if page=='pilot':
+    if page in ('pilot','tour'):
         bundle,_=json.JSONDecoder().raw_decode(text.split('const bundle=',1)[1])
         expected=json.loads((lab/'validation.json').read_text())
         sheets,_=json.JSONDecoder().raw_decode(text.split('const paints=',1)[1])
@@ -63,6 +64,9 @@ for page in pages:
 results['replays']=summary
 results['gallerySHA256']=digest(lab/'comparison.html')
 measurements=json.loads((lab/'post/audit.json').read_text())
+require(measurements['viewport']==[400,580],'timing viewport changed')
+results['timingViewport']=measurements['viewport']
+results['order']=measurements['order']
 for name in ('legacyCast','candidate'):
     rows=measurements[name]
     def percentile(p):

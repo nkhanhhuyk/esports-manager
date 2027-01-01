@@ -132,3 +132,14 @@ These are host timings for the current rules. There is no controlled pre-change 
 [GLB accounting](QUALITY_KIT/evidence/review2/rigs.json) covers 5,594,728 bytes across four embedded models before base64. Each model has two 512-square maps. Assuming RGBA8 with all mips, these require 2,796,200 texture bytes per model. Near mesh buffers are 548,192 to 773,908 bytes. These counts exclude driver allocation, object overhead, floor texture, world rendering and animation data. They are not measurements of device RAM.
 
 [Initial readbacks](QUALITY_KIT/evidence/review2/audit-concurrent.json) used Chromium SwiftShader on the same revised map. The pose rewind set the viewport to 360 × 420 before timing, overriding the initial 400 × 580 configuration. Each cast rendered 16 samples. The legacy characters peaked at 223 draw calls and 182,130 triangles. The two revised characters with ten incumbent players peaked at 197 calls and 184,270 triangles. Both groups used 15 textures. JS heap reported 76,600,000 bytes at the end. Median and p95 readbacks were 2,308.7 and 6,494.7 ms for legacy and 4,116.2 and 5,891.6 ms for the revision. Sample sets ran sequentially on two CPU cores with concurrent captures and Gradle work, so median regression warrants a controlled recheck. These synchronous software readbacks cannot predict mobile FPS. No physical device, sustained thermal result or confirmation of a 30 FPS budget.
+
+### Isolated repeat
+
+Once the rendering and Gradle jobs finished, the [second audit](QUALITY_KIT/evidence/review2/audit.json) explicitly restored the 400 × 580 render target and alternated which cast went first for each quarter-tick in the same river encounter. Each variant uses the revised environment, on Medium. [Results and payload hashes](QUALITY_KIT/evidence/review2/results.json) include the unmodified studio, previous lab, new pilot and guided review. All rendering work ran in software.
+
+| Cast | Samples | Median readback | p95 readback | Peak calls | Peak triangles |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Production cast | 16 | 477.5 ms | 721.8 ms | 223 | 182,130 |
+| Willow and Suri revisions | 16 | 450.5 ms | 744.7 ms | 197 | 184,270 |
+
+Both used 15 textures. With only 16 reads, p95 selects the slowest frame. The lower median and higher maximum do not establish an overall speedup. This is a synchronous diagnostic on the CPU, not a realtime mobile measurement. The change of viewport and concurrent load also preclude comparing absolute times with the first run. Android profiling remains a separate gate.
