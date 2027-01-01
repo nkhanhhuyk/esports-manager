@@ -105,3 +105,18 @@ A standalone JDK 21 probe kept one 2027 turntable world. Each revision ran in a 
 This includes world and engine data. Android rendering, native allocations and long careers on the device need separate measurements. A separate thread CPU sample played 192 unrecorded games of each sport per iteration. Median combined time over the last three of five iterations was 2,007 ms before packing and 1,914 ms after. Too few samples to infer a speed improvement.
 
 A separate JVM comparison wrote the clear flag and squared distance for each of 22,272,825 ordered walkable pairs on 29 grids, including the altered jungle banks and older replay maps. The two 66,818,475-byte streams matched exactly. On the checkpoint world starting in 2026, compared winners, scores and ordered Beat events for 32 fixtures on each of 16 prior spatial revisions and 96 fixtures per current revision before and after packing. All 704 matched. This comparison covers event histories, not every rendered frame.
+
+## Four-character review · 1 January 2027
+
+[Inputs and aggregate results](QUALITY_KIT/evidence/results.json) · [Raw samples](QUALITY_KIT/evidence/audit.json) · [Reproduction steps](../../v3/quality/README.md)
+
+A functional check in Chromium 156 with SwiftShader and WebGL 2 on a two-CPU cloud host. Both passes were in the isolated page with its landscape and textures resident. Start at the Winter Shoals clash, whole map, medium, rotation 7, observer, viewport request 360 × 420. Take a warm-up seek, then 16 quarter-tick steps from 20.00 to 23.75, first with the existing cast, then with Willow and Suri replaced. Each step includes seeking, drawing and synchronous pixel readback. JVM compilation and two more software renderers shared the machine. Initial load to ready in the corrected capture run took 93.13 s. Earlier baseline load on the previous host took 68.26 s. These are uncontrolled host timings.
+
+| Draw path | Median ms | p95 and p99 ms | Peak calls | Peak triangles | Retained geometry / texture counters |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Existing characters | 7,068.0 | 13,165.9 | 223 | 182,130 | 218 / 12 |
+| Two imported characters | 7,138.4 | 10,524.7 | 197 | 179,814 | 218 / 12 |
+
+The nearest-rank p95 and p99 both select the maximum with so few samples. The expensive synchronization and software rendering prevent any conclusion about Android FPS or speed differences. Three counters measure allocations known to the renderer. Chromium reported a single coarse JavaScript heap value of 64,000,000 bytes after disposal. No process peak, graphics-memory or leak bound follows from this. Texture counts held steady across the measured frames. The material and mesh teardown check verified removal of the two roots and a fallback draw. The recordings are deterministic image sequences at 8 samples per second.
+
+Keep the approval gate closed. Missing measurements include real Android WebView frame intervals in both games on Low and High, memory before and after repeated lens and draft switches, 10-minute sustained load, physical heat and battery use. No GLB was added to the APK assets. Measure headless throughput independently on an idle host before any production adoption.

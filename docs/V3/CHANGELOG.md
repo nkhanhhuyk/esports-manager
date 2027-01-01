@@ -1,5 +1,7 @@
 # V3 changes · unreleased
 
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. First V3 review package delivered for approval. WebGL replay/fog, mesh level, grip and fallback checks passed. 36 paired shots, four layouts, two 15.125 s captures, 121 distinct frames per title. See docs/V3/QUALITY_KIT/HANDOFF.md and PERFORMANCE_BENCHMARKS.md. Software rendering only. Android tests running, full suite interrupted. Keep expansion on hold. No APK.
+
 V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Four-character lab at 7d8ef021. Compared 36 pairs, including both team views. The offline gallery passed decoding, selection and wrap on four foldable sizes. Both viewer exports contain the same ten replays in order. The Blender archive and embedded rigs match validation hashes. See docs/V3/QUALITY_KIT/HANDOFF.md. Recordings, final WebGL audit and Android checks running. Full suite was interrupted. No APK or cast rollout.
 
 V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. The isolated four-rig viewer is on daab344f. Corrected Willow’s staff aim during casts and reweighted the tabard. All four optimized GLBs revalidated with zero errors/warnings. Interrupted full suite has no verdict. Targeted Android tests, corrected visual comparison and both recordings running. No production asset rollout.

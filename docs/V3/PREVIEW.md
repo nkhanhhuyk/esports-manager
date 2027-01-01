@@ -1,5 +1,13 @@
 # V3 · Watch week
 
+## Rigged replay lab · 1 January 2027
+
+The [study](QUALITY_KIT/HANDOFF.md#first-review-package--1-january-2027) is an offline file. Open V3-Replay-Lab.html in a WebGL browser. Choose **Study shots → Willow · lane arc**, **River · clash**, **Tide · shoulder** or **Tide · shot**. Resume playback or scrub. **Fit map** starts diagonal. Rotate once for north. Only the four study characters have imported rigs. The Android app keeps its existing characters.
+
+| Winter Shoals, behind the ridge | Cinnabar, final defuse |
+| --- | --- |
+| ![Fynn and Willow partially hidden by the ridge](QUALITY_KIT/evidence/behind-rocks.jpg) | ![Ghostlight halfway through defusing](QUALITY_KIT/evidence/defuse.jpg) |
+
 ## Winter Shoals and Keelwater · 31 December 2026
 
 * Choose **6v6 · River clash** for twelve players contesting the same pit. The review playlist uses separate recorded matches. Laning and the new fight both use the 61 × 55 island. **Archive · v27** retains the 49 × 45 terrain.
