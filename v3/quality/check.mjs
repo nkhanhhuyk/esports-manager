@@ -27,7 +27,7 @@ for(const file of ['Belt','Tide','Willow','Suri']){
     const names=root.listNodes().map(n=>n.getName());
     const clips=root.listAnimations().map(a=>a.getName());
     for(const key of ['Head','Support','Grip','Back','Near','Mid','Far'])assert(names.includes(key),key);
-    for(const key of ['idle','run','cast','attack','reload','objective','death','hit'])assert(clips.includes(key),key);
+    for(const key of ['idle','walk','strafe','run','cast','attack','reload','objective','death','hit'])assert(clips.includes(key),key);
     assert(root.listMaterials()[0].getBaseColorTexture());
     assert(root.listMaterials()[0].getMetallicRoughnessTexture());
     const tris={};

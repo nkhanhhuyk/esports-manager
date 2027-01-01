@@ -2,7 +2,7 @@
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Diagonal camera and wall depth 93e9a162. PR #1 merged 0c7157c8. Review-only textured GLB studies for Willow, Suri, Belt and Tide at 7d8ef021. Evidence and reproduction in docs/V3/QUALITY_KIT/HANDOFF.md. All 45 targeted tests and all 71 full-suite tests passed without skips. Ten-season and ten exported chapter checks passed. Original, Arena, saves and simulations unchanged. No APK or phone run. Await owner feedback and physical profiling before any production art rollout.
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Owner requested a closer fit to the boards. New four-character offline Blender study adds painted faces, shaped heads, tailored gear and layered walk/strafe motion. Khronos validated all four with zero errors or warnings. Twelve Chromium study captures. World pass and owner review pending. No app or simulation changes.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 

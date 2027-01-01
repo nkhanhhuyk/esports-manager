@@ -94,8 +94,12 @@ gun=function(model,flash,trim,close,removeMag){
 function weave(material){
  material.onBeforeCompile=shader=>{
    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    // Face island receives a soft portrait bounce and retains the painted eye highlights.
+    if(vMapUv.x < .499 && vMapUv.y < .499){
+      outgoingLight = outgoingLight*.76 + diffuseColor.rgb*.89;
+    }
     float glint=pow(1.0-max(0.,dot(normal,normalize(vViewPosition))),3.);
-    outgoingLight+=(vec3(.094,.14,.165)+diffuseColor.rgb*.28)*glint;
+    outgoingLight+=(vec3(.058,.08,.11)+diffuseColor.rgb*.21)*glint;
     #include <opaque_fragment>`);
  };
 }

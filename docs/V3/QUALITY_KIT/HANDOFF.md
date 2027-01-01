@@ -85,3 +85,7 @@ Review files delivered privately as V3-Replay-Lab.html, V3-Depth-Baseline.html, 
 ## Full host suite · 1 January 2027 · codex/v3-foundation
 
 After e2347e8d, the unfiltered V3 test task passed 71/71 across 29 classes with zero errors, failures and skips. See [regression inventory](evidence/regression.json), [long career](../PERFORMANCE_BENCHMARKS.md#headless-and-storage-checks-from-the-full-suite) and [testing notes](../TESTING.md). The previous interrupted run is superseded. All ten fresh exports still match. Reference code, capture assets, tools and evidence pushed on the V3 branch. No APK. Next decision is owner review of both benchmark slices. Test on Android hardware before making any phone performance claim. The legacy and Arena products stay separate.
+
+### Portrait and motion revision · 1 Jan 2027
+
+Still a four-candidate review. The owner wants a closer match to the boards. Preserve the earlier results and import-first.json as the comparison. The current import.json and manifest describe the new Blender models. Original texture sheet provenance and hashes are in v3/quality/textures/README.md. The fitted faces, outfit panels, walking and lateral motion are in the scratch build only. Each joint receives either a lower-body or upper-body layer. The remainder of the cast uses existing art. No Android promotion, scale-up or visual approval yet.

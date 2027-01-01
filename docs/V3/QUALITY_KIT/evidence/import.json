@@ -1,16 +1,18 @@
 [
   {
     "file": "Belt",
-    "sha256": "75fd74f715984a5733237b7df0a1f52bc1065e32c5de8dc471093b1cf7a3d4df",
+    "sha256": "d97dda992994c6fd091d104bb36e00ec6834ee793261364c5dca41d4ab392c3f",
     "tris": {
-      "Far": 1670,
-      "Mid": 4356,
-      "Near": 8224
+      "Far": 2380,
+      "Mid": 6239,
+      "Near": 11802
     },
-    "raw": 988540,
-    "bytes": 935976,
+    "raw": 1485536,
+    "bytes": 1419280,
     "clips": [
       "idle",
+      "walk",
+      "strafe",
       "run",
       "attack",
       "cast",
@@ -24,16 +26,18 @@
   },
   {
     "file": "Tide",
-    "sha256": "361f1557d8029209485fb048c1085049f2dd5ab930a8703e34d61fe128183134",
+    "sha256": "566311e828dfefca74c648e2f38c3d4cb37f7a3f8529b590c65b8f0dd9cb3fae",
     "tris": {
-      "Far": 1539,
-      "Mid": 4006,
-      "Near": 7562
+      "Far": 2209,
+      "Mid": 5729,
+      "Near": 10812
     },
-    "raw": 941100,
-    "bytes": 888540,
+    "raw": 1364200,
+    "bytes": 1298364,
     "clips": [
       "idle",
+      "walk",
+      "strafe",
       "run",
       "attack",
       "cast",
@@ -47,16 +51,18 @@
   },
   {
     "file": "Willow",
-    "sha256": "72ea1c115fe659fda44b55b359cc876f2f394100777badeb473f2ed233368aba",
+    "sha256": "1691ecb2f9360fb8a7e9aee9b9304a2d3ef3abcca98fbccd098ae36a0910c32c",
     "tris": {
-      "Far": 1568,
-      "Mid": 4092,
-      "Near": 7724
+      "Far": 1831,
+      "Mid": 4787,
+      "Near": 9034
     },
-    "raw": 956208,
-    "bytes": 904384,
+    "raw": 1184372,
+    "bytes": 1120684,
     "clips": [
       "idle",
+      "walk",
+      "strafe",
       "run",
       "attack",
       "cast",
@@ -70,16 +76,18 @@
   },
   {
     "file": "Suri",
-    "sha256": "f4e19a99e99a3b54d3d4338b8aba689796d91982db5fd7ae15f382708d5e4c91",
+    "sha256": "9b482a5e24533ff9e6b7456b991391225277806c4de39816cd1e5311e3937c8b",
     "tris": {
-      "Far": 1617,
-      "Mid": 4220,
-      "Near": 7968
+      "Far": 1822,
+      "Mid": 4775,
+      "Near": 9010
     },
-    "raw": 982748,
-    "bytes": 931128,
+    "raw": 1184524,
+    "bytes": 1120620,
     "clips": [
       "idle",
+      "walk",
+      "strafe",
       "run",
       "attack",
       "cast",

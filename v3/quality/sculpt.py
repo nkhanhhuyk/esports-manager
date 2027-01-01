@@ -39,6 +39,148 @@ def cord(b,tex,points,r,steps=7):
     for a,c in zip(points,points[1:]):
         if a[1]>c[1]:a,c=c,a
         loft(b,tex,[(a[1]-.001,r,r,a[0],a[2]),(c[1]+.001,r,r,c[0],c[2])],steps)
+def portrait():
+    # Continuous cheeks, lips, eye sockets and bridge. The artist's eye line sits
+    # above the atlas midline. Map each anatomical ring to its own painted row.
+    rings=[ # height, half-width, back radius, front plane, nose offset, UV row
+        (1.527,.026,.018,.100,0,.997),(1.542,.062,.076,.118,0,.975),
+        (1.568,.089,.10,.121,.002,.885),(1.582,.097,.109,.123,.004,.817),
+        (1.59,.102,.114,.122,.002,.785),(1.598,.106,.118,.126,.005,.749),
+        (1.616,.112,.122,.121,.004,.679),(1.633,.116,.125,.12,.021,.623),
+        (1.645,.118,.129,.124,.033,.556),(1.663,.121,.133,.122,.022,.456),
+        (1.683,.122,.138,.119,.015,.366),(1.699,.124,.14,.119,.012,.288),
+        (1.717,.124,.139,.122,.008,.206),(1.734,.123,.139,.128,.004,.149),
+        (1.757,.12,.135,.128,0,.078),(1.793,.108,.122,.112,0,.008),
+        (1.825,.079,.094,.086,0,.004),(1.841,.03,.069,.04,0,.002)]
+    for j,(h,r,b,front,nose,row) in enumerate(rings):
+        base=len(coords)
+        for i in range(32):
+            a=(i-16)*pi/16
+            x=r*sin(a)
+            x*=1.09 if belt else (.95 if willow else 1.)
+            z=(front*max(0,cos(a))**.68 if abs(a)<pi*.5 else b*cos(a))
+            if j==0:z=.065+.034*cos(a)
+            z+=nose*max(0,1-abs(i-16)/1.66)**2
+            if i in [14,18] and j in [10,11,12]: z-=.006
+            if abs(i-16) in (2,3) and j==9:z+=.004
+            coords.append(xyz((x,h,z)))
+            weights.append({'Head':1})
+        if j:
+            for i in range(32):
+                k=(i+1)%32
+                ids=[base-32+i,base-32+k,base+k,base+i]
+                def uv(ix,iy):
+                    u=max(.003,min(.997,.5+(ix-16)/8.6))
+                    return u,1-rings[iy][-1]+(.038 if belt and 7<=iy<=12 else .022 if tide and 7<=iy<=12 else 0)
+                faces.append((ids,0,[uv(i,j-1),uv(i+1,j-1),uv(i+1,j),uv(i,j)]))
+    faces.append((list(range(base,base+32)),1,[(.5,.5)]*32))
+
+def panel(b,tex,rows):
+    # Crease down a tailored panel. Rows describe the two outer seams and
+    # a displacement at the centre. Asymmetry and overlap survive decimation.
+    first=len(coords)
+    for i,(y,l,r,z,fold,dy) in enumerate(rows):
+        for j in range(5):
+            t=j/4
+            coords.append(xyz((l+(r-l)*t,y+t*dy,z+fold*(1-abs(2*t-1)))))
+            weights.append({b:1})
+            if i and j:
+                a=first+5*i+j
+                faces.append(([a-6,a-5,a,a-1],tex,[((j-1)/4,(i-1)/(len(rows)-1)),(j/4,(i-1)/(len(rows)-1)),
+                    (j/4,i/(len(rows)-1)),((j-1)/4,i/(len(rows)-1))]))
+
+def couture():
+    for side,s in [('L',-1),('R',1)]:
+        # Fitted shoulder harness, leg armour and cuff bindings.
+        x=.245*w*s
+        arm='Upper'+side
+        if fantasy:
+            cord('Spine',5,[(s*.021,1.134,.171),(s*.142,1.292,.14),(s*.174,1.409,.106),(s*.119,1.478,.099)],.011,6)
+            for j in range(3):
+                y=1.272+j*.046
+                dx=x+s*(.027+.014*j)
+                loft(arm,5 if j==0 else 4 if willow else 10,[(y,.024,.074,dx+.082*s),
+                    (y+.047,.094,.134,dx),(y+.099,.072,.093,dx-.013*s)],8)
+            cord('Shin'+side,5,[(s*.147,.149,.066),(s*.18,.292,.089),(s*.155,.4,.117)],.011,5)
+            if willow:
+                # Gold circlet, black-blue silk mantle, embroidered outer skirt.
+                cord('Head',5,[(0,1.761,.145),(.096*s,1.792,.128),(.119*s,1.856,.062)],.009,6)
+                for j in range(4):
+                    loft('Head',1,[(1.26+.071*j,.002,.002,s*(.23+.028*j),-.23-.01*j),
+                       (1.54,.035,.05,s*(.135+.009*j),-.083-.043*j),
+                       (1.755,.042,.058,s*.103,-.011-.032*j)],8)
+                if s>0:
+                    for j in range(3):
+                        loft('Spine',6 if j==0 else 4,[(1.008+j*.04,.126,.135),
+                             (1.084+j*.04,.151,.148),(1.138+j*.04,.142,.143)],12)
+                corner=sorted([.359*s,.085*s]);beltline=sorted([.184*s,.035*s])
+                panel('Hem'+side,4,[(.205,*corner,.105,.075,.115*s),(.65,*corner,.096,.075,.01),(.97,*beltline,.131,.041,.02)])
+                # Organic crescent tips above the caster's crystal.
+                jewel('Grip',5,.245*w+s*.083,1.6,.042,.018,.077,.017)
+                jewel('Grip',7,.245*w+s*.092,1.431,.049,.026,.078,.027)
+            else:
+                # Recurve limbs, a layered leather sash and hat feather.
+                if s>0:
+                    for j in range(2):
+                        cord('Spine',9 if j==0 else 5,[(-.17,1.043,.079+j*.008),(-.05,1.17,.172+j*.005),
+                             (.093,1.339,.165+j*.008),(.16,1.46,.074+j*.007)],.026 if not j else .009,6)
+                loft('Grip',10,[(.775+s*.21,.019,.031,.245*w,.112),
+                     (.775+s*.322,.022,.046,.245*w,.051),(.775+s*.469,.007,.011,.245*w,-.054)][::s],8)
+                if s>0:
+                    for n in range(3):
+                        xp=-.124-.034*n
+                        cord('Spine',9,[(.016,1.033,-.177),(xp,1.594+.041*n,-.274)],.011,6)
+                        jewel('Spine',7,xp,1.55+.047*n,-.264,.018,.069,.021)
+        else:
+            # Wrapped duty vest with stitched front and rear straps, buckles,
+            # lumbar pack and a low profile carrying handle.
+            dx=s*.13
+            cord('Spine',3,[(dx*.77,1.05,.182),(dx,1.266,.177),(dx,1.404,.099),
+                 (dx,1.467,0),(dx,1.383,-.151),(dx*.77,1.157,-.206)],.037,6)
+            for level in [1.276,1.323]:
+                edging('Spine',5,level,.047,.036,dx,.189,.021)
+            for j in range(3):
+                xp=s*(.05+j*.061)
+                loft('Hips',9,[(.813,.031,.035,xp,-.152),(.929,.032,.038,xp,-.152)],6)
+                edging('Hips',5,.911,.036,.043,xp,-.154,.022)
+            for j in range(3):
+                edging('Thigh'+side,3 if j==1 else 4,.57+.036*j,.109,.103,.123*s,size=.031)
+            for j in [0,1]:
+                edging('Fore'+side,9,.901+.074*j,.088,.087,x,size=.047)
+            if belt:
+                for j in range(6):
+                    xo=(.029+j*.018)*s
+                    cord('Head',1,[(xo,1.818,.082-j*.017),(xo,1.899,-.033-j*.017),
+                         (xo*.22,1.947,-.134),(xo*.91,1.848,-.186-j*.008)],.027,6)
+                for j in range(3):
+                    edging('Upper'+side,3 if j==0 else 7,1.257+j*.022,.108,.109,x,size=.015)
+                # Stacked rear plate, relief straps and bronze lock.
+                if s>0:
+                    loft('Spine',11,[(.99,.167,.065,0,-.157),(1.049,.209,.082,0,-.174),
+                         (1.354,.202,.077,0,-.17),(1.417,.164,.046,0,-.17)],10)
+                    for j in range(4):
+                        h=1.082+j*.069
+                        cord('Spine',9,[(-.148,h,-.23),(0,h-.021,-.258),(.148,h,-.23)],.019,5)
+                cord('Spine',7,[(dx,1.332,-.248),(0,1.241,-.275)],.021,6)
+                jewel('Spine',5,dx,1.344,-.219,.045,.048,.033)
+            else:
+                # Cowl, tech jacket and diagonal hip zip.
+                if s>0:
+                    loft('Spine',4,[(1.228,.104,.061,0,-.213),(1.31,.183,.118,0,-.192),
+                         (1.475,.203,.155,0,-.135),(1.561,.156,.115,0,-.094)],12)
+                dx=.155*s
+                cord('Spine',6,[(dx,1.023,.101),(dx*.53,1.246,.164),(0,1.371,.17),(dx*.74,1.536,.087)],.023,6)
+                for n in range(3):
+                    edging('Spine',8 if n==1 else 9,1.16+n*.034,.084,.082,s*.111,-.206,.033)
+                for j in range(4):
+                    loft('Head',1,[(1.552+j*.031,.003,.003,s*(.13+.008*j),-.101+.052*j),
+                       (1.718,.037,.043,s*.117,-.111+.049*j),(1.821,.024,.048,s*.09,-.092+.047*j)],8)
+    if willow:
+        jewel('Head',8,0,1.77,.15,.022,.042,.012)
+    if suri:
+        for j in range(5):
+            jewel('Head',7 if j%2 else 5,.11+.034*j,1.849+.032*j,-.015-j*.023,.033,.076,.02)
+
 def pattern():
     chest='Spine'
     # Pelvis and fitted undercoat with skin transitions along the ribcage.
@@ -53,29 +195,25 @@ def pattern():
     edging('Hips',5,.949,.198*w,.154,size=.017)
     jewel('Hips',5,0,.978,.155,.067,.065,.024)
     jewel('Hips',8,0,.983,.178,.036,.048,.014)
-    # Face UV is tied to ear, brow, chin and hairline landmarks.
-    loft('Head',0,[(1.537,.043,.052,0,.055),(1.564,.075,.077,0,.042),(1.614,.102,.096,0,.023),
-         (1.675,.125,.123,0,.011),(1.694,.123,.13,0,.001),(1.734,.128,.135),
-         (1.8,.117,.122),(1.846,.062,.075)],28)
-    loft('Head',2,[(1.637,.014,.012,0,.122),(1.649,.022,.023,0,.133),(1.678,.011,.011,0,.13),(1.703,.007,.008,0,.124)],8)
-    loft('Head',1,[(1.688,.128,.116,0,-.024),(1.741,.143,.146,0,-.009),
+    portrait()
+    loft('Head',1,[(1.688,.128,.116,0,-.024),(1.751,.143,.138,0,-.024),
                   (1.815,.13,.129,0,-.023),(1.86,.083,.094,0,-.043),(1.872,.032,.052,0,-.056)],18)
     for s in (-1,1):
         jewel('Head',2,.121*s,1.641,-.005,.024,.055,.031)
         jewel('Head',8,.133*s,1.596,-.001,.013,.048 if willow else .018,.015)
         for j in range(4):
-            x=s*(.034+j*.028)
-            loft('Head',1,[(1.76-j*.014,.002,.004,x+s*.054,.138-j*.017),
-                (1.806,.038,.042,x,.125-j*.021),(1.843,.041,.069,x*.76-.027,.058-j*.012),
+            x=s*(.028+j*.029)
+            loft('Head',1,[(1.805-j*.024,.002,.004,x+s*.054,.138-j*.017),
+                (1.825,.037,.039,x,.125-j*.021),(1.843,.041,.069,x*.76-.027,.058-j*.012),
                 (1.902-j*.014,.003,.005,x*.45-.084,-.058-j*.016)],7)
         side='L' if s<0 else 'R'
         shin,thigh,foot,arm,sleeve,hand=[k+side for k in ['Shin','Thigh','Foot','Upper','Fore','Hand']]
         x=.111*s*w
         leg=.139*s*w
         # Boots, ankle plates, fitted leggings or tactical tapered cargo pants.
-        loft(foot,9,[(.013,.085,.162,leg,.048),(.047,.087,.158,leg,.047),
-                     (.087,.079,.145,leg,.045),(.114,.073,.089,leg),(.173,.067,.073,leg)])
-        edging(foot,5,.044,.089,.163,leg,.048,.015)
+        loft(foot,9,[(.013,.073,.146,leg,.048),(.047,.073,.145,leg,.047),
+                     (.087,.073,.136,leg,.045),(.114,.073,.089,leg),(.173,.067,.073,leg)])
+        edging(foot,5,.044,.077,.148,leg,.048,.015)
         loft(shin,9,[(.094,.068,.071,leg,0,mix(foot,shin,.3)),(.183,.062,.063,leg,-.009),
             (.312,.084,.09,leg,-.018),(.399,.086,.078,leg),(.461,.068,.079,leg,0,mix(thigh,shin,.5))])
         edging(shin,5,.374,.095,.1,leg,size=.044)
@@ -102,7 +240,7 @@ def pattern():
             jewel(hand,9,x-.013*s,.741,(finger-1.5)*.025,.036,.038,.016)
         # Rolled structured collars, gold points, asymmetrical shoulders.
         cord(chest,5 if fantasy else 7,[(0,1.175,.15),(s*.155*w,1.36,.108),(s*.104,1.456,.08)],.016)
-        pad=1.34 if belt or (suri and s<0) else 1 if not willow else .86
+        pad=1.14 if belt or (suri and s<0) else .94 if not willow else .79
         loft(arm,6 if willow or belt else 11,[(1.28,.091*w,.1,x),(1.34,.109*pad,.124*pad,x),
                (1.415,.117*pad,.116*pad,x),(1.47,.055*pad,.072*pad,x-.025*s)],10)
         edging(arm,5,1.349,.115*pad,.129*pad,x,size=.036)
@@ -120,14 +258,7 @@ def pattern():
         edging(chest,6,1.462,.162,.132,size=.071)
         jewel(chest,5,0,1.35,.168,.07,.103,.024)
         jewel(chest,8,0,1.356,.19,.048,.071,.018)
-    # Brow, raised lids, cheek lights and glints separate the eyes at phone size.
-    for s in [-1,1]:
-        x=.046*s
-        jewel('Head',3,x,1.691,.126,.036,.016,.009,10)
-        jewel('Head',6,x,1.689,.132,.028,.012,.006,10)
-        jewel('Head',3,x-.003*s,1.69,.139,.012,.013,.006,10)
-        jewel('Head',8,x-.006*s,1.693,.145,.003,.004,.002)
-        cord('Head',3,[(.019*s,1.709,.135),(.061*s,1.723,.119),(.084*s,1.716,.097)],.007)
+    couture()
     if willow:
         # High twisted knot, long black side locks, head fan, split ivory tabard.
         jewel('Head',1,-.049,1.891,-.112,.117,.114,.097,14)
@@ -157,9 +288,7 @@ def pattern():
             jewel('Grip',8,.245*w,.776+s*.221,.119,.037,.079,.047)
         cord('Grip',6,[(.245*w,.305,-.052),(.245*w,1.248,-.052)],.004)
     if belt:
-        # Storm cape and turned collar.
-        loft('Spine',7,[(.61,.193,.023,-.177,-.341),(.829,.266,.03,-.118,-.279),
-               (1.326,.273,.054,-.069,-.178),(1.474,.135,.046,-.027,-.088)])
+        # High collar and armoured collarbone.
         edging('Spine',10,1.458,.171,.163,size=.111)
         # Reinforced vest with two staggered shell pockets and radio headset.
         loft(chest,11,[(1.061,.185,.124),(1.19,.238,.176),(1.327,.228,.189),(1.399,.151,.147)],8)
@@ -172,7 +301,7 @@ def pattern():
             jewel('Head',3,.141*s,1.649,0,.042,.084,.067,10)
             jewel('Head',7,.168*s,1.65,0,.021,.051,.042)
             for j in range(4):jewel('Head',1,.036*s*j,1.831,-.132+.06*j,.062,.072,.059,7)
-        loft('Head',1,[(1.49,.034,.065,0,.062),(1.54,.076,.082,0,.055),(1.57,.101,.092,0,.024)])
+
     if suri:
         edging('Head',10,1.79,.242,.212,0,-.015,.038)
         loft('Head',11,[(1.794,.157,.153),(1.867,.139,.12),(1.916,.107,.088)])
@@ -183,8 +312,8 @@ def pattern():
                               (1.408,.11,.072,.141*s,-.103)])
     if tide:
         # High collar, tactical band and temple guard.
-        edging('Head',3,1.744,.148,.148,size=.043)
-        jewel('Head',8,0,1.745,.149,.029,.015,.009)
+        edging('Head',3,1.786,.142,.15,size=.043)
+        jewel('Head',8,0,1.787,.151,.029,.015,.009)
         # Split wind jacket, hood, side sweep and relay cylinders.
         for s in (-1,1):
             flap='Hem'+('L' if s<0 else 'R')
@@ -194,8 +323,8 @@ def pattern():
             edging(chest,8,1.365,.081,.081,s*.111,-.205,.051)
         loft(chest,4,[(1.362,.189,.119,0,-.124),(1.49,.176,.169,0,-.073),(1.565,.148,.142,0,-.027)])
         for j in range(5):
-            loft('Head',1,[(1.695+.031*j,.004,.005,.172-.044*j,.086),
-                           (1.809,.064,.046,.096-.029*j,.123),(1.92-.011*j,.009,.008,-.176,-.032)],7)
+            loft('Head',1,[(1.725+.024*j,.004,.005,.172-.044*j,.086),
+                           (1.831,.054,.042,.096-.029*j,.123),(1.92-.011*j,.009,.008,-.176,-.032)],7)
 
 def make_armature():
     bpy.ops.object.armature_add(enter_editmode=True)
@@ -273,14 +402,20 @@ def animate(rig):
     data=rig.animation_data_create()
     bones=rig.pose.bones
     # All clips stay in place. Locomotion phase comes from distance in the replay.
-    for clip in ['idle','run','attack','cast','reload','objective','hit','death']:
+    for clip in ['idle','walk','strafe','run','attack','cast','reload','objective','hit','death']:
         act=bpy.data.actions.new(clip)
         data.action=act
         for k in range(9):
             t=k/8
             stride=sin(t*pi*2)
             wave=sin(t*pi)
-            step=stride if clip=='run' else 0
+            walking=clip=='walk'
+            crossing=clip=='strafe'
+            moving=walking or crossing or clip=='run'
+            step=stride*(.61 if walking else .21 if crossing else 1.) if moving else 0
+            # Anticipation, foot contact and recovery are distinct phases.
+            side_step=.385*stride if crossing else 0
+            lean=.08 if belt else -.036 if willow else .049 if tide else -.06
             cast=wave if clip=='cast' else 0
             hit=wave if clip=='hit' else 0
             attack=wave if clip=='attack' else 0
@@ -291,23 +426,27 @@ def animate(rig):
                 bone=bones[b]
                 bone.rotation_quaternion=Quaternion((0,0,1),-y) @ Quaternion((0,1,0),-z) @ Quaternion((1,0,0),-x)
                 bone.keyframe_insert(data_path='rotation_quaternion',frame=k*3+1)
-            rotate('Hips',-1.46*death,.15*step+.113,-.07*step)
-            bones['Hips'].location=(.026*step,0,-.025-.74*death-.238*crouch-.038*step**2+.009*stride)
+            rotate('Hips',-1.46*death,.15*step+.113,lean-.046*step+.05*side_step)
+            bones['Hips'].location=(.021*step+.046*side_step,0,-.032-.74*death-.238*crouch-.029*step**2+.013*stride)
             bones['Hips'].keyframe_insert(data_path='location',frame=k*3+1)
-            rotate('Spine',-.038-.057*abs(step)+.19*hit-.44*crouch-.06*cast,
-                   -.26*step-.45*cast+.11*reload-.47*attack if fantasy else -.16*step-.19*reload,.022*stride-.17*hit)
-            rotate('Head',.015+.26*crouch-.29*reload+.1*cast,.09*step+.24*attack+.16*cast,.04*stride)
+            rotate('Spine',-.063-.125*abs(step)+.19*hit-.44*crouch-.06*cast,
+                   -.26*step-.45*cast+.11*reload-.47*attack if fantasy else -.16*step-.19*reload,.026*stride-.17*hit-lean*1.62-.17*side_step)
+            rotate('Head',.084+.057*abs(step)+.26*crouch-.29*reload+.1*cast,-.108+.09*step+(.28 if fantasy else 0)*attack+.16*cast,.04*stride+.52*lean)
             for side,s in [('L',-1),('R',1)]:
                 rear=max(0,-step*s)
-                rotate('Thigh'+side,.14+.105*s+.55*step*s+.49*rear+.847*crouch,0,.069*s)
-                rotate('Shin'+side,-.237-.956*rear-1.41*crouch)
-                rotate('Foot'+side,.097+.37*rear+.5*crouch)
+                lift=max(0,-cos(t*2*pi)*s) if moving else 0
+                bend=lift*(.24 if walking else .31 if crossing else .54)
+                spread=.094 if willow else .186 if belt else .136
+                rotate('Thigh'+side,.16+(.17 if belt else .11)*s+.635*step*s+.35*rear+.847*crouch+.55*bend,
+                       -.147*s,spread*s-lean+side_step)
+                rotate('Shin'+side,-.272-.856*rear-1.41*crouch-bend)
+                rotate('Foot'+side,.112+.37*rear+.5*crouch+.29*bend,0,-spread*s-side_step)
                 rotate('Hem'+side,.03-.26*abs(step)-.12*s*stride-.38*cast,0,.075*s)
                 if fantasy:
-                    swing=(.338 if s>0 else -.164)+(.092 if s>0 else .14)*stride
+                    swing=((.44 if willow else .13) if s>0 else -.32)+(.092 if s>0 else .14)*stride
                     reach=.88*attack+1.04*cast
                     rotate('Upper'+side,swing-.49*s*step+reach,0,s*(.249+.46*cast+.072*stride))
-                    rotate('Fore'+side,.23+.47*rear+.28*attack+.17*cast)
+                    rotate('Fore'+side,(.71 if s<0 else .265)+.47*rear+.28*attack+.17*cast)
                     rotate('Hand'+side,-.194+attack*.16)
                     if s>0:
                         if willow:
@@ -337,16 +476,16 @@ def animate(rig):
 for name in (sys.argv[sys.argv.index('--')+2:] or ['Willow','Suri','Belt','Tide']):
     willow,suri,belt,tide=[name==i for i in ['Willow','Suri','Belt','Tide']]
     fantasy=willow or suri
-    w=1.147 if belt else .93 if willow or tide else 1
+    w=1.10 if belt else .86 if willow else .90 if tide else .91
     bpy.ops.wm.read_factory_settings(use_empty=True)
     coords,weights,faces=[],[],[]
     pattern()
     # Increase face detail while retaining a common neck pivot.
     for v,binding in zip(coords,weights):
         if 'Head' in binding:
-            v.x*=1.132
-            v.y*=1.125
-            v.z=1.512+(v.z-1.512)*1.054
+            v.x*=1.015 if belt else .975
+            v.y*=1.005
+            v.z=1.512+(v.z-1.512)*.985
     rig=make_armature()
     dress(rig)
     animate(rig)

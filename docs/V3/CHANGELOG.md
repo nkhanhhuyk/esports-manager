@@ -1,5 +1,7 @@
 # V3 changes · unreleased
 
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Owner requested a closer fit to the boards. New four-character offline Blender study adds painted faces, shaped heads, tailored gear and layered walk/strafe motion. Khronos validated all four with zero errors or warnings. Twelve Chromium study captures. World pass and owner review pending. No app or simulation changes.
+
 ## Diagonal camera and animated character studies · 1 January 2027
 
 - In V3, **Fit map** opens diagonally. Rotate once for north. The cached terrain preserves depth. Actors behind walls or rocks have a translucent hatched silhouette only where obstructed. Movement and minion ranks respect nearby wall edges. Team vision still applies.

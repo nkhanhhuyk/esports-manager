@@ -1,0 +1,94 @@
+[
+  {
+    "file": "Belt",
+    "sha256": "75fd74f715984a5733237b7df0a1f52bc1065e32c5de8dc471093b1cf7a3d4df",
+    "tris": {
+      "Far": 1670,
+      "Mid": 4356,
+      "Near": 8224
+    },
+    "raw": 988540,
+    "bytes": 935976,
+    "clips": [
+      "idle",
+      "run",
+      "attack",
+      "cast",
+      "reload",
+      "objective",
+      "hit",
+      "death"
+    ],
+    "numErrors": 0,
+    "numWarnings": 0
+  },
+  {
+    "file": "Tide",
+    "sha256": "361f1557d8029209485fb048c1085049f2dd5ab930a8703e34d61fe128183134",
+    "tris": {
+      "Far": 1539,
+      "Mid": 4006,
+      "Near": 7562
+    },
+    "raw": 941100,
+    "bytes": 888540,
+    "clips": [
+      "idle",
+      "run",
+      "attack",
+      "cast",
+      "reload",
+      "objective",
+      "hit",
+      "death"
+    ],
+    "numErrors": 0,
+    "numWarnings": 0
+  },
+  {
+    "file": "Willow",
+    "sha256": "72ea1c115fe659fda44b55b359cc876f2f394100777badeb473f2ed233368aba",
+    "tris": {
+      "Far": 1568,
+      "Mid": 4092,
+      "Near": 7724
+    },
+    "raw": 956208,
+    "bytes": 904384,
+    "clips": [
+      "idle",
+      "run",
+      "attack",
+      "cast",
+      "reload",
+      "objective",
+      "hit",
+      "death"
+    ],
+    "numErrors": 0,
+    "numWarnings": 0
+  },
+  {
+    "file": "Suri",
+    "sha256": "f4e19a99e99a3b54d3d4338b8aba689796d91982db5fd7ae15f382708d5e4c91",
+    "tris": {
+      "Far": 1617,
+      "Mid": 4220,
+      "Near": 7968
+    },
+    "raw": 982748,
+    "bytes": 931128,
+    "clips": [
+      "idle",
+      "run",
+      "attack",
+      "cast",
+      "reload",
+      "objective",
+      "hit",
+      "death"
+    ],
+    "numErrors": 0,
+    "numWarnings": 0
+  }
+]

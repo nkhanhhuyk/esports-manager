@@ -11,8 +11,14 @@ async function prepare(name){
  const root=glb.scene, mixer=new T.AnimationMixer(root), actions={};
  const part=id=>root.getObjectByName(id);
  for(const clip of glb.animations){
-   const action=actions[clip.name]=mixer.clipAction(clip);
-   action.play();action.paused=true;
+   // Lower-body tracks remain distance-driven during a moving cast or reload.
+   // Split at import. Both layers bind to the same skeleton with disjoint tracks.
+   const leg=track=>/^(Thigh|Shin|Foot|Hem)/.test(track.name);
+   for(const [suffix,filter] of [['',t=>!leg(t)],['Legs',leg]]){
+    const layer=new T.AnimationClip(clip.name+suffix,clip.duration,clip.tracks.filter(filter));
+    const action=actions[layer.name]=mixer.clipAction(layer);
+    action.play();action.paused=true;
+   }
  }
  const levels=['Near','Mid','Far'].map(part);
  for(const mesh of levels){
@@ -79,20 +85,30 @@ figure=function(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
  const type=action?.type,phase=action?.phase||0;
  const casting=type&&!['FIRE','ARROW','SLASH','RELOAD','DISARM','PLANT','BOMB'].includes(type);
  const loading=reload>0&&reload<1;
- const gait=((stride/2.12*(cos(travel)<-.35?-1:1))%1+1)%1;
+ const side=smooth(clip((abs(sin(travel))-.34)/.58));
+ const cycle=distance=>(distance%1+1)%1;
+ const gait=cycle(stride/2.12*(cos(travel)<0?-1:1));
+ const across=cycle(stride/1.62*(sin(travel)>0?-1:1));
  for(const a of Object.values(actions))a.weight=0;
  function sample(label,t,weight){
   const a=actions[label];a.time=t*a.getClip().duration;a.weight=weight;
  }
  const weight=fallen?0:channel||loading?1:action?min(1,Math.sin(PI*phase)*3):0;
- const hit=min(.72,pain)*(1-weight);
- const locomote=(1-hit-weight)*(1-fallen);
- sample('idle',(time/9+i*.37)%1,(1-run)*locomote);
- sample('run',gait,run*locomote);
- if(weight)sample(channel?'objective':loading?'reload':casting?'cast':'attack',
-  channel?.5:loading?reload:phase,weight);
- if(hit)sample('hit',.5,hit*(1-fallen));
- if(fallen)sample('death',fallen,1);
+ const hit=clip(pain,0,.72)*(1-weight);
+ for(const suffix of ['','Legs']){
+  const moving=suffix?clip(run)*.95:0;
+  const effort=weight*(1-moving), flinch=hit*(1-moving);
+  const base=(1-flinch-effort)*(1-fallen);
+  const sprint=smooth(clip((run-.48)/.45));
+  sample('idle'+suffix,(time/9+i*.37)%1,(1-run)*base);
+  sample('walk'+suffix,gait,run*(1-sprint)*(1-side)*base);
+  sample('run'+suffix,gait,run*sprint*(1-side)*base);
+  sample('strafe'+suffix,across,run*side*base);
+  if(effort)sample((channel?'objective':loading?'reload':casting?'cast':'attack')+suffix,
+    channel?.5:loading?reload:phase,effort*(1-fallen));
+  if(flinch)sample('hit'+suffix,.5,flinch*(1-fallen));
+  if(fallen)sample('death'+suffix,fallen,fallen);
+ }
  mixer.update(0);
  root.updateMatrixWorld(true);
  spellLight(rig,action,scale);
