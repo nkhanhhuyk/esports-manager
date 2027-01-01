@@ -120,3 +120,9 @@ A functional check in Chromium 156 with SwiftShader and WebGL 2 on a two-CPU clo
 The nearest-rank p95 and p99 both select the maximum with so few samples. The expensive synchronization and software rendering prevent any conclusion about Android FPS or speed differences. Three counters measure allocations known to the renderer. Chromium reported a single coarse JavaScript heap value of 64,000,000 bytes after disposal. No process peak, graphics-memory or leak bound follows from this. Texture counts held steady across the measured frames. The material and mesh teardown check verified removal of the two roots and a fallback draw. The recordings are deterministic image sequences at 8 samples per second.
 
 Keep the approval gate closed. Missing measurements include real Android WebView frame intervals in both games on Low and High, memory before and after repeated lens and draft switches, 10-minute sustained load, physical heat and battery use. No GLB was added to the APK assets. Measure headless throughput independently on an idle host before any production adoption.
+
+### Headless and storage checks from the full suite
+
+The unfiltered run completed in 24m 24s after the capture processes exited. FoundationTest simulated 64,980 matches and reopened the universe to verify both finals for each of ten seasons. Times by season in milliseconds were 85,357, 82,776, 74,113, 78,072, 93,150, 80,665, 64,139, 75,551, 72,839 and 89,344. Total 796.006 seconds including championship replay. The separate season-and-schedule test took 95,605 ms. VaultTest reported a 1,581,056-byte main database after the first season with a second fresh slot.
+
+These are host timings for the current rules. There is no controlled pre-change throughput run on the same host. The only Kotlin diff from 0d2cc017 is camera state in Broadcast.kt. The rigged studies are external to the app, and none of the headless code imports them.

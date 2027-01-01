@@ -1,0 +1,226 @@
+{
+  "targeted": {
+    "tests": 45,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0,
+    "classes": {
+      "BattleTest": [
+        "legacyJsonAndNewScoresReplayTheirOwnRules",
+        "combatIsAccountedForAndAllToolsReachPlay"
+      ],
+      "ContactTest": [
+        "wavesUseOnlyTheirLaneAndBackdoorProtectionTracksEscort",
+        "clearCloseTargetsComeFirstEvenAfterDistantFire"
+      ],
+      "EntryTest": [
+        "callsUseRealSightLinesAndComeFromRecordedPlay"
+      ],
+      "FoundationTest": [
+        "recordingsAreReproducibleAndOrdersAffectPlay"
+      ],
+      "InterfaceTest": [
+        "unfolded",
+        "book",
+        "cover",
+        "landscape"
+      ],
+      "LaningTest": [
+        "revision11FirstSpawnsAreStaggeredAndFarmingPrecedesRiverFights"
+      ],
+      "ModelActionTest": [
+        "noActionForAnEliminatedPlayer",
+        "seekOnlyMovesToThisPlayersEventsAndWraps"
+      ],
+      "MotionTest": [
+        "bothRenderersAnimateAndSeekExactly",
+        "openingFromBaseToFirstRiverContest",
+        "tacticalMapsFitTheCameraAndShowLivePlay"
+      ],
+      "RiverAndAimTest": [
+        "bothBanksArePlayableAndSymmetric",
+        "firstRoundsAndSprays",
+        "wardsSeeThroughBrushAndCampsMatch"
+      ],
+      "SightTest": [
+        "packedSightMatchesLineSegmentsIncludingCornerContacts"
+      ],
+      "SpatialTest": [
+        "prioritiesPersistAndChangeActualMovement",
+        "gunsNeedOpenSightAndObjectivesNeedBodies",
+        "mapsAndGearAffectLivePlay",
+        "bothSidesCanWinTheExchange",
+        "navigationCannotCrossCornersOrSolidObjects",
+        "lanesPersistAndMeleeNeedsContact"
+      ],
+      "StudioComparisonTest": [
+        "compareSameReplays"
+      ],
+      "StudioHostTest": [
+        "onlyServeTheBundledViewer",
+        "pinchKeepsTheFingerAnchorAndZoomOutRecentres"
+      ],
+      "StudioTest": [
+        "mixedFinishesAndARetake",
+        "alternativeDistricts",
+        "bombObjectiveUsesTheRecordedDefender",
+        "currentIslandFullFight",
+        "roundFromSpawnThroughResolution",
+        "bothTeamsFightAtTheSamePit",
+        "earlyAndLateRalliesOnTheCurrentIsland"
+      ],
+      "VaultTest": [
+        "anAbortedWeekRollsBackAllWrites",
+        "slotsAndHistorySurviveRestart",
+        "watchWeekCommitsExactlyOnceAndStartsTheRequestedGame"
+      ],
+      "VisorTest": [
+        "profilesHaveDistinctShapesAndImpactsNeedActualDamage",
+        "recordedPlantAndDefuseUseTheSameMeterOnBothCameras",
+        "spectatorSeesRecordedShotsAndCanSeek",
+        "smokeAndWallsHideTargetsEvenWhenTheCameraIsAimedAtThem",
+        "cameraLeavesControlsAndSplitViewUntouched"
+      ],
+      "WaveCombatTest": [
+        "everyPointOfLaneDamageHasASourceAndOnlyHeroLastHitsPay"
+      ]
+    }
+  },
+  "full": {
+    "tests": 71,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0,
+    "classes": {
+      "BattleTest": [
+        "legacyJsonAndNewScoresReplayTheirOwnRules",
+        "combatIsAccountedForAndAllToolsReachPlay"
+      ],
+      "CatalogueTest": [
+        "launchTablesAndPairedSpawns",
+        "autoDraftAndConflictingPicksAreDeterministic",
+        "budgetsAndKitAvailability"
+      ],
+      "ContactTest": [
+        "wavesUseOnlyTheirLaneAndBackdoorProtectionTracksEscort",
+        "clearCloseTargetsComeFirstEvenAfterDistantFire"
+      ],
+      "ContentSurveyTest": [
+        "watchBothPools"
+      ],
+      "CoverTest": [
+        "fanfoldExtendsToAnAllyOnlyWhileBraced",
+        "actualRoundCoverHasIndependentDurability",
+        "carriedGearCoversItsOwnerOnlyAndCannotRefill",
+        "staticCoverStopsCrossingShotsAndCanBeBreached"
+      ],
+      "CurrentTest": [
+        "frontsAttacksAndVisionSurviveRecording"
+      ],
+      "DuelTest": [
+        "eitherSideCanTurnAndAnswerIncomingFire"
+      ],
+      "EntryTest": [
+        "callsUseRealSightLinesAndComeFromRecordedPlay"
+      ],
+      "FootprintTest": [
+        "coastsAndOuterRoutes",
+        "hostileHitsAndSupportAreDifferent"
+      ],
+      "FoundationTest": [
+        "tenSeasonRolloverAndHistoricalReplay",
+        "recordingsAreReproducibleAndOrdersAffectPlay",
+        "everyChampionQualifiesAndBothTitlesFinish",
+        "allTerritoriesHaveDistinctClubsAndTwoSquads"
+      ],
+      "GunProfileTest": [
+        "opposingKillsAcrossAllSixteenVenues",
+        "contactSeparatesLimbTorsoAndHead",
+        "onlyCinnabarsNewRetakesGetAnExtraSecond"
+      ],
+      "InterfaceTest": [
+        "unfolded",
+        "book",
+        "cover",
+        "landscape"
+      ],
+      "LaningTest": [
+        "revision11FirstSpawnsAreStaggeredAndFarmingPrecedesRiverFights"
+      ],
+      "LaunchTest": [
+        "launchesTheStandalonePackageAndSystemBackClosesSetup"
+      ],
+      "ModelActionTest": [
+        "noActionForAnEliminatedPlayer",
+        "seekOnlyMovesToThisPlayersEventsAndWraps"
+      ],
+      "MotionTest": [
+        "bothRenderersAnimateAndSeekExactly",
+        "openingFromBaseToFirstRiverContest",
+        "tacticalMapsFitTheCameraAndShowLivePlay"
+      ],
+      "ReachTest": [
+        "longerContestsAndChangingConditions",
+        "allRoutesAndBothBanksAreTraversable"
+      ],
+      "RiverAndAimTest": [
+        "bothBanksArePlayableAndSymmetric",
+        "firstRoundsAndSprays",
+        "wardsSeeThroughBrushAndCampsMatch"
+      ],
+      "RotationTest": [
+        "compareClashesAndGanks"
+      ],
+      "SightTest": [
+        "packedSightMatchesLineSegmentsIncludingCornerContacts"
+      ],
+      "SpatialTest": [
+        "prioritiesPersistAndChangeActualMovement",
+        "gunsNeedOpenSightAndObjectivesNeedBodies",
+        "mapsAndGearAffectLivePlay",
+        "bothSidesCanWinTheExchange",
+        "navigationCannotCrossCornersOrSolidObjects",
+        "lanesPersistAndMeleeNeedsContact"
+      ],
+      "StudioComparisonTest": [
+        "compareSameReplays"
+      ],
+      "StudioHostTest": [
+        "onlyServeTheBundledViewer",
+        "pinchKeepsTheFingerAnchorAndZoomOutRecentres"
+      ],
+      "StudioTest": [
+        "mixedFinishesAndARetake",
+        "alternativeDistricts",
+        "bombObjectiveUsesTheRecordedDefender",
+        "currentIslandFullFight",
+        "roundFromSpawnThroughResolution",
+        "bothTeamsFightAtTheSamePit",
+        "earlyAndLateRalliesOnTheCurrentIsland"
+      ],
+      "TideKitTest": [
+        "recipesTradeAndCompetitiveEligibility",
+        "siegesSpellsAndShoppingAffectCompleteMatches"
+      ],
+      "VaultTest": [
+        "anAbortedWeekRollsBackAllWrites",
+        "slotsAndHistorySurviveRestart",
+        "watchWeekCommitsExactlyOnceAndStartsTheRequestedGame"
+      ],
+      "VisorTest": [
+        "profilesHaveDistinctShapesAndImpactsNeedActualDamage",
+        "recordedPlantAndDefuseUseTheSameMeterOnBothCameras",
+        "spectatorSeesRecordedShotsAndCanSeek",
+        "smokeAndWallsHideTargetsEvenWhenTheCameraIsAimedAtThem",
+        "cameraLeavesControlsAndSplitViewUntouched"
+      ],
+      "WaveCombatTest": [
+        "everyPointOfLaneDamageHasASourceAndOnlyHeroLastHitsPay"
+      ],
+      "WildsTest": [
+        "campsWavesAndBothPitsRemainLiveAcrossChapters",
+        "wavesLoseIndividualFighters"
+      ]
+    }
+  }
+}

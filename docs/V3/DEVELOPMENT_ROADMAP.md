@@ -2,6 +2,8 @@
 
 ## Current visual gate
 
+The [paired images and playback evidence](QUALITY_KIT/HANDOFF.md#first-review-package--1-january-2027) are ready for owner review. Full V3 host suite passed 71/71. Keep the next iteration limited to the same four candidates. Priorities from inspection are the wrist and stock contact, shoulder-camera clearance against walls, dedicated lateral movement, crowded labels and softer terrain edges. Profile the exact same cuts on Android before production adoption.
+
 Use [the four-character lab](../../v3/quality/README.md) and [the staged quality gates](QUALITY_KIT/QUALITY_GATES.md) before authoring a larger cast. Compare matched replays for both sports. The models are unapproved candidates. Use the owner’s current direction for material, animation and spectator quality. Keep the existing Three.js viewer and the independent Kotlin engine. Artist refinement, Android profiling and explicit owner review precede adoption or any expansion.
 
 ### Previous production camera checkpoint

@@ -1,20 +1,10 @@
 # V3 changes · unreleased
 
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Four-character replay review on 7d8ef021. See docs/V3/QUALITY_KIT/HANDOFF.md and docs/V3/TESTING.md. All 45 targeted V3 tests passed, zero skips. All 10 newly generated chapters match the captures byte for byte. Both videos and 36 paired views verified. Retrying the interrupted full suite. Physical Android validation and owner review pending. No APK.
+## Diagonal camera and animated character studies · 1 January 2027
 
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. First V3 review package delivered for approval. WebGL replay/fog, mesh level, grip and fallback checks passed. 36 paired shots, four layouts, two 15.125 s captures, 121 distinct frames per title. See docs/V3/QUALITY_KIT/HANDOFF.md and PERFORMANCE_BENCHMARKS.md. Software rendering only. Android tests running, full suite interrupted. Keep expansion on hold. No APK.
-
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Four-character lab at 7d8ef021. Compared 36 pairs, including both team views. The offline gallery passed decoding, selection and wrap on four foldable sizes. Both viewer exports contain the same ten replays in order. The Blender archive and embedded rigs match validation hashes. See docs/V3/QUALITY_KIT/HANDOFF.md. Recordings, final WebGL audit and Android checks running. Full suite was interrupted. No APK or cast rollout.
-
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. The isolated four-rig viewer is on daab344f. Corrected Willow’s staff aim during casts and reweighted the tabard. All four optimized GLBs revalidated with zero errors/warnings. Interrupted full suite has no verdict. Targeted Android tests, corrected visual comparison and both recordings running. No production asset rollout.
-
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Diagonal depth and ground contact on 93e9a162, PR #1 integrated via 0c7157c8. Isolated four-character replay pilot 8b847949, followed by a fix for interleaved first-person glove UV/position data. Baseline Chromium controls, layouts, 15 cues and five header sizes passed. Final pilot captures, audit and Gradle still in progress. Keep models out of the APK pending approval.
-
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. V3 review lab now loads four UV-textured animated Blender characters in actual replays. See v3/quality and docs/V3/QUALITY_KIT/evidence. Corrected the first poses after inspecting captures. Revalidated four GLBs without errors or warnings. Browser layout and cached wall-depth checks passed. Final paired recording, V3 suite and cue checks in progress. Original, Arena and saves untouched. Await review before adoption.
-
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. PR #1 merged at 0c7157c8. Wall depth and diagonal camera on 93e9a162. Four original Blender skin candidates and validation scripts in v3/quality. All four optimized GLBs passed Khronos validation, 0 errors and warnings. See QUALITY_KIT/HANDOFF.md for import evidence. Browser and Gradle suites still running. Next, render actual replay comparisons before any production decision.
-
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. The diagonal view shares terrain depth across passes. Hidden portions of units get a translucent silhouette. Ankles and minion ranks respect wall edges. Rotate once for north-up. Chromium passed 14,560 layouts (124,120 label checks), both cameras visually inspected. Environment reset before collecting full test results. Re-run verification.
+- In V3, **Fit map** opens diagonally. Rotate once for north. The cached terrain preserves depth. Actors behind walls or rocks have a translucent hatched silhouette only where obstructed. Movement and minion ranks respect nearby wall edges. Team vision still applies.
+- The separate offline [study](QUALITY_KIT/HANDOFF.md) imports four original textured, skinned Blender actors in existing Sundertide and Breachwire replays. Inspect them with **Study shots**. The Android app retains its existing cast. No change to match rules or stored data.
+- [All 71 V3 tests passed](TESTING.md). Review material includes 36 same-camera pairs and two 15-second recordings. Physical Android performance and owner approval are still pending. No APK.
 
 ## Verification and review files · 31 December 2026
 

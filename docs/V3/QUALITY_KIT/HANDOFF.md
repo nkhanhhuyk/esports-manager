@@ -81,3 +81,7 @@ Review files delivered privately as V3-Replay-Lab.html, V3-Depth-Baseline.html, 
 ## Targeted V3 regression check · after 75f3e9a6
 
 [Commands and results](../TESTING.md#diagonal-studio-and-four-character-pilot--1-january-2027). 45 tests in 17 classes passed without failures, errors or skips. No simulation changes. All ten fresh replay exports matched the viewer inputs byte for byte, including earlier revision clips. The database size reported by VaultTest after one season and a second fresh slot was 1,581,056 bytes. This is a host measurement of the main file only. Full suite restarted after the targeted run.
+
+## Full host suite · 1 January 2027 · codex/v3-foundation
+
+After e2347e8d, the unfiltered V3 test task passed 71/71 across 29 classes with zero errors, failures and skips. See [regression inventory](evidence/regression.json), [long career](../PERFORMANCE_BENCHMARKS.md#headless-and-storage-checks-from-the-full-suite) and [testing notes](../TESTING.md). The previous interrupted run is superseded. All ten fresh exports still match. Reference code, capture assets, tools and evidence pushed on the V3 branch. No APK. Next decision is owner review of both benchmark slices. Test on Android hardware before making any phone performance claim. The legacy and Arena products stay separate.
