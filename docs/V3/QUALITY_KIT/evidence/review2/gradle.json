@@ -1,0 +1,100 @@
+{
+  "summary": {
+    "tests": 35,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "classes": {
+    "ContactTest": {
+      "tests": 2,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    "EntryTest": {
+      "tests": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    "LaningTest": {
+      "tests": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    "ModelActionTest": {
+      "tests": 2,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    "MotionTest": {
+      "tests": 3,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    "RiverAndAimTest": {
+      "tests": 3,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    "SightTest": {
+      "tests": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    "SpatialTest": {
+      "tests": 6,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    "StudioComparisonTest": {
+      "tests": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    "StudioHostTest": {
+      "tests": 2,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    "StudioTest": {
+      "tests": 7,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    "VisorTest": {
+      "tests": 5,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    "WaveCombatTest": {
+      "tests": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    }
+  },
+  "fixtureSHA256": {
+    "river": "cfeda1176a5f21bc57b47f65d542ec9db70abab9d3a0e15b206b9656a153f6b1",
+    "wire": "ca6f0280ee11f19f7bdc1076e2703c62eea848bd2277e2aacbbb31d302fe3b42",
+    "cinnabar": "76cd2533c7583f6aa621adc35a51a883feb87302eb8d5fc935d76a77ef38a4cf",
+    "lantern_row": "987c195d0597d0171e029ba5a86b74dce6a786affa0590ca95f158be456fb6df",
+    "opening": "82fe4967238daeda6d946751c8fb618dff48ad87f7039f46421a21c8c0d060c5",
+    "return": "57e5c4d4e292e1c5b0139408308741c9410438c10cd1db1264325325692f7bb3",
+    "lane": "d70fbe69c2080464c79ea4f3c2ffc8f01edfd6067a45c0609580a28b7d5ab3c2",
+    "defuse": "a6279db25d1aad690a5777b653c9fd9d5329be5a0c678539285a1897ac7bada4",
+    "firefight": "c6f343abad40e2d746ce9db939b6ff8a72ce2465a6b9f106828a3d2cecd99643",
+    "clash": "e02b9951a8a98e2015fb4dfd401f1dbaedda1253b0722617f01c80739636464a"
+  }
+}

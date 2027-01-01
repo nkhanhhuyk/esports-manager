@@ -99,3 +99,9 @@ Checked the [lane](evidence/review2/024.jpg), [spell cast](evidence/review2/025.
 ### Comparison controls · 1 Jan 2027
 
 V3-Refinement-Compared.html compares the first study (pilot digest 93d7ef74… from the initial results) with the revised export at 8771664c. All 36 matches passed the gallery harness at each of the four viewport sizes, including the drag alignment check and latest-only view. See [gallery run](evidence/review2/compare-layouts.txt). Study framing and other test runs pending.
+
+### Guided lab · 1 January 2027
+
+[Before framing](evidence/review2/before-framing.jpg) shows the arc leaving the 400 dp camera. In the additional tour.html entry point only, bias the follow camera smoothly toward the recorded impact when both participants are visible, with no future lookahead. Check [Willow upright](evidence/review2/Willow-400.jpg), [Willow wide](evidence/review2/Willow-920.jpg) and [Belt on approach](evidence/review2/Belt-400.jpg). The original pilot.html remains the source for timing, same-camera comparisons and movies. The extra viewer has the same replay data and assets. The four layouts passed with both endpoints in the opening shot, each expected model present and no GL errors. The script also checked first-person selection and Fit map. See [layout results](evidence/review2/layouts.json) and [host tests](evidence/review2/gradle.json).
+
+The GLB import, gait track and joint-weight checks passed for four models. The first draft of the timed audit used a competing CPU workload and inherited the 360 × 420 pose viewport. Recheck with an explicit viewport and an alternating measurement order. The old numbers remain in audit-concurrent.json. No Android tests or APK, and no rollout until approval.

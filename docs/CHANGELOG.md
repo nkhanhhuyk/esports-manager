@@ -12,7 +12,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Updated the four-model 3D study and added matched full-width drag comparisons. Four GLBs validated. All 36 pairs opened at 400×920, 920×400, 860×946 and 946×860 in offline Chromium. The interactive viewer, audit, recordings and Gradle verification are still being checked. Original, Arena and the V3 app are unchanged.
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Guided V3 review opens on a visible Willow arc and a Belt shoulder shot. Tested both in Chromium at all four phone layouts plus first person, Fit map and 36 comparison pairs. All 35 targeted host tests passed with ten identical replay exports. See docs/V3/QUALITY_KIT/HANDOFF.md. Final controlled readback check pending. Pilot only, no APK or wider rollout.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 

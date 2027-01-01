@@ -60,3 +60,10 @@ src=patch(src,"const by=id=>document",script.replace('</script>',r'<\/script>')+
 src=patch(src,'<title>V3 · Match studio','<title>V3 · Four-character study')
 src=patch(src,"new ResizeObserver(",(here/"controls.js").read_text()+"\nnew ResizeObserver(")
 (lab/'pilot.html').write_text(src)
+
+# Keep the reviewed pilot immutable for the timing and paired capture runs.
+# This second entry point changes only the initial camera and study shortcuts.
+tour=(here/'tour.js').read_text()
+framed=patch(src,' width=min(fit.span,width/opts.zoom);',
+    ' width=min(fit.span,width/opts.zoom);\n if(window.frameExchange)[x,z,width]=window.frameExchange(f,k,t,x,z,width);')
+(lab/'tour.html').write_text(patch(framed,'</body></html>','<script>'+tour+'</script></body></html>'))

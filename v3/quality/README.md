@@ -11,6 +11,7 @@ python3 -I v3/quality/atlas.py "$LAB/assets"
 blender -b -t 1 --factory-startup --python-exit-code 1 --python v3/quality/sculpt.py -- "$LAB/assets"
 cp v3/quality/check.mjs "$LAB/"
 (cd "$LAB" && node check.mjs)
+python3 -I v3/quality/inspect-rigs.py "$LAB"
 python3 -I v3/quality/capture.py "$LAB/base.html" "$LAB/pre"
 ```
 
@@ -46,4 +47,4 @@ Capture uses Chromium + SwiftShader without network access. It asks the game's W
 
 ## Opening the refinement study
 
-`tour.html` uses the same renderer and data as `pilot.html` with one extra controls script. It opens the lane cast on High. The first Breachwire tap opens the approach behind Belt. The Study shots menu includes a first-person sight line. Fit map and the replay selectors remain available. Test both views before sharing the file. The offline harness uses the actual window size and controls, checks active model, GL errors and canvas aspect at the four phone and foldable layouts, then selects first person and returns to the map. Keep `pilot.html` for timed captures.
+`tour.html` uses the same renderer and data as `pilot.html` with extra study framing for visible exchanges. It opens the lane cast on High. The first Breachwire tap opens the approach behind Belt. The Study shots menu includes a first-person sight line. Fit map and the replay selectors remain available. Test both views before sharing the file. The offline harness uses the actual window size and controls, checks active model, both ends of the opening lane cast, GL errors and canvas aspect at the four phone and foldable layouts, then selects first person and returns to the map. Keep `pilot.html` for timed captures.

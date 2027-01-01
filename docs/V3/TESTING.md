@@ -1,5 +1,20 @@
 # Testing V3 independently
 
+## Painted surfaces and four rig revisions · 1 January 2027
+
+Offline JDK 21, SDK 36, Kotlin compiler in process. Ran the following from a scratch copy of the standalone V3 project with unchanged app sources. The initial test job was interrupted. The complete repeat took 7m30s and passed **35 tests in 13 classes**, zero errors, failures or skips. All ten chapter exports were byte-identical to the lab inputs. See [test counts and fixture hashes](QUALITY_KIT/evidence/review2/gradle.json). The 71-test full suite below belongs to the earlier review.
+
+```bash
+tests=()
+for c in StudioTest StudioHostTest StudioComparisonTest MotionTest ModelActionTest VisorTest RiverAndAimTest SightTest ContactTest EntryTest SpatialTest WaveCombatTest LaningTest
+do
+  tests+=(--tests "dev.uem.v3.$c")
+done
+../native-android/gradlew --offline --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process :app:testDebugUnitTest "${tests[@]}"
+```
+
+[Lab commands](../../v3/quality/README.md) are separate. The browser audit passed the six team-vision checks, pose rewind, active LOD, socket finiteness, texture count, disposal, fallback and read-only replay checks. [Four model inspections](QUALITY_KIT/evidence/review2/rigs.json) also validated skin indices and weight sums and nonstatic rotations for all ten clips, including both legs on walk, run and strafe. Variation in joint transforms does not establish convincing footwork.
+
 ## Diagonal studio and four-character pilot · 1 January 2027
 
 - **Unfiltered rerun passed all 71 tests across 29 classes** in 24m 24s. Zero failures, errors or skips. Ran the same V3 command without test filters, after the captures and targeted run. This resolves the interrupted earlier attempt. [Test case inventory from both sets of XML reports](QUALITY_KIT/evidence/regression.json). The 45 targeted tests overlap with the full run. All ten chapters regenerated again and matched [the recorded hashes](QUALITY_KIT/evidence/results.json).
