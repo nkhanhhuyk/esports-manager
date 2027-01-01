@@ -181,6 +181,88 @@ def couture():
         for j in range(5):
             jewel('Head',7 if j%2 else 5,.11+.034*j,1.849+.032*j,-.015-j*.023,.033,.076,.02)
 
+def finish():
+    # The cape has two independently moving hems. A single hard panel
+    # between them would stretch as the hip pivots.
+    for side,s in [('L',-1),('R',1)]:
+        x=.245*s*w
+        arm='Upper'+side
+        leg='Thigh'+side
+        shin='Shin'+side
+        dx=.139*s*w
+        if fantasy:
+            # Lacquered sabatons, fitted bodice and overlapping mantle scales.
+            loft('Foot'+side,5,[(.045,.057,.043,dx,.154),
+                 (.074,.067,.069,dx,.137),(.095,.042,.038,dx,.124)],8)
+            for j in range(3):
+                h=.31-.054*j
+                cord(shin,5,[(dx-s*.057,h,.061),(dx,h-.036,.119),(dx+s*.057,h,.061)],.007,5)
+            for j in range(3):
+                xo=s*(.026+.038*j)
+                cord('Spine',5,[(xo,1.034,.141),(xo*1.51,1.178,.151-.017*j),
+                     (s*.183,1.317+.026*j,.09)],.006,5)
+            if willow:
+                # Trailing ivory silk split over the green mantle.
+                corner=sorted([s*.39,s*.118])
+                panel('Hem'+side,6,[(.286,*corner,-.435,-.068,s*.154),
+                    (.684,*sorted([s*.291,s*.041]),-.278,-.064,s*.059),
+                    (1.007,*sorted([.167*s,.002*s]),-.146,-.022,0)])
+                cord('Spine',5,[(s*.029,1.022,-.149),(s*.139,1.24,-.124),(s*.156,1.441,-.076)],.014,5)
+                jewel('Spine',8,.093*s,1.229,-.148,.026,.061,.026)
+                for j in range(3):
+                    a=x+s*(.056+j*.023)
+                    loft(arm,5 if j==2 else 4,[(1.31,.034,.062,a),(1.405,.04,.086,a),
+                       (1.502-.021*j,.006,.007,a+s*.059,-.098)],6)
+            else:
+                # Firebrand's cross-body travel case and swept hat plume.
+                if s<0:
+                    for j in range(5):
+                        xx=-.104+.022*j
+                        cord('Spine',5,[(.084,1.04,-.203),(xx,1.458,-.166),(xx-.061,1.584,-.158)],.009,5)
+                        jewel('Spine',7,xx-.061,1.586,-.161,.018,.061,.026)
+                    loft('Spine',9,[(.98,.041,.06,.09,-.197),(1.347,.083,.081,-.049,-.189)],10)
+                    edging('Spine',5,1.343,.09,.091,-.049,-.19,.025)
+                cord('Hips',5,[(0,.959,.158),(.144*s,.876,.135),(.196*s,.908,.019)],.012)
+                jewel(leg,10,.173*s,.721,-.036,.065,.114,.093)
+        else:
+            # Fabric folds taper under articulated plates. Keep the ankle
+            # opening separate from the raised wing on the boot.
+            for j in range(3):
+                h=.51+.049*j
+                loft(leg,11 if belt else 4,[(h,.091,.104,dx),(h+.046,.118,.118,dx-.008*s),
+                     (h+.068,.103,.106,dx-.013*s)],10)
+            for h in (.147,.201):
+                edging(shin,9,h,.083,.091,dx,size=.032)
+            loft(shin,11 if belt else 3,[(.294,.082,.077,dx),(.382,.097,.089,dx),(.416,.079,.077,dx)],10)
+            loft('Foot'+side,3,[(.032,.079,.112,dx,.082),(.079,.078,.126,dx,.078),
+                 (.108,.065,.094,dx,.05)],10)
+            # Alternating direction pleats at the inside elbow and ceramic shell.
+            for j in range(3):
+                h=1.094+.05*j
+                loft(arm,11 if belt else 4,[(h,.079,.088,x),(h+.035,.097,.094,x,.006),
+                  (h+.053,.088,.085,x-.011*s)],9)
+            if belt:
+                loft(arm,11,[(1.254,.077,.091,x+.056*s),
+                    (1.301,.086,.134,x+.068*s),(1.4,.104,.14,x+.059*s),(1.461,.084,.081,x+.02*s)],9)
+                for j in range(3):
+                    h=1.257+.048*j
+                    cord(arm,7 if j==2 else 5,[(x+.049*s,h,-.119),(x+.156*s,h+.041,-.016),
+                         (x+.136*s,h+.026,.074)],.015,5)
+                for j in range(2):
+                    cord('Spine',9,[(.166*s,1.026+j*.11,-.211),(.212*s,1.287,-.216),
+                        (.179*s,1.434,-.102),(.157*s,1.452,.072),(.132*s,1.196,.184)],.025,6)
+                loft('Hips',11,[(.796,.054,.056,.184*s,-.079),(.954,.065,.071,.179*s,-.079)],8)
+            else:
+                for j in range(4):
+                    h=1.126+.047*j
+                    cord('Spine',7 if j==2 else 3,[(.171*s,h,-.229),(.052*s,h-.014,-.319),
+                          (0,h+.016,-.313)],.011,5)
+                for j in range(3):
+                    loft('Head',1,[(1.494-.042*j,.002,.003,.059*s,-.126-.015*j),
+                         (1.646,.079,.071,.052*s,-.133),
+                         (1.776,.053,.076,.074*s,-.113)],8)
+                cord('Hem'+side,7,[(s*.154,1.01,-.114),(s*.188,.704,-.197),(s*.233,.48,-.269)],.014,5)
+
 def pattern():
     chest='Spine'
     # Pelvis and fitted undercoat with skin transitions along the ribcage.
@@ -259,6 +341,7 @@ def pattern():
         jewel(chest,5,0,1.35,.168,.07,.103,.024)
         jewel(chest,8,0,1.356,.19,.048,.071,.018)
     couture()
+    finish()
     if willow:
         # High twisted knot, long black side locks, head fan, split ivory tabard.
         jewel('Head',1,-.049,1.891,-.112,.117,.114,.097,14)

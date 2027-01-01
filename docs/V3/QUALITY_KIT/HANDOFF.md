@@ -89,3 +89,9 @@ After e2347e8d, the unfiltered V3 test task passed 71/71 across 29 classes with 
 ### Portrait and motion revision · 1 Jan 2027
 
 Still a four-candidate review. The owner wants a closer match to the boards. Preserve the earlier results and import-first.json as the comparison. The current import.json and manifest describe the new Blender models. Original texture sheet provenance and hashes are in v3/quality/textures/README.md. The fitted faces, outfit panels, walking and lateral motion are in the scratch build only. Each joint receives either a lower-body or upper-body layer. The remainder of the cast uses existing art. No Android promotion, scale-up or visual approval yet.
+
+### Field and equipment revision · 1 Jan 2027
+
+The lab now uses original WebP surfaces for stone paving, brush, crown foliage, weathered masonry and reinforced cargo. The same tile tests and GL depth buffer determine the visible shell. Webs and posts close seams on adjoining crates. The four Blender candidates have garment and armour passes and the optical sight uses the weapon class. Lighting includes static ground shadows and projected cast shadows where stencil is available.
+
+Checked the [lane](evidence/review2/024.jpg), [spell cast](evidence/review2/025.jpg), [third person](evidence/review2/022.jpg) and [first person](evidence/review2/013.jpg) from the [36 captured camera positions](evidence/review2/shots.json). The latest exports validated with no errors or warnings. The hard edges on the gloves, repeated panels, joint angles and clipping at close camera distances need further review. Keep this in the lab. Recordings, the capture audit and targeted Gradle verification were interrupted and resumed against the byte-identical lab. No Android integration or approval.

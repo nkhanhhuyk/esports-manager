@@ -55,7 +55,7 @@ function sync(){
    const promise=prepare(name).catch(e=>console.error('GLB fallback',name,e.message)).finally(()=>pending.delete(name));
    pending.set(name,promise);
  }
- Promise.all([...pending.values()]).then(()=>{
+ Promise.all([terrainReady,...pending.values()]).then(()=>{
   if(stamp!==roster)return;
   for(const key of actorsById.keys())if(!needed.includes(key))release(key);
   pilot.ready=true;draw(current);

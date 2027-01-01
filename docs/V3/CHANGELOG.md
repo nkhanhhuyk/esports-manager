@@ -1,5 +1,7 @@
 # V3 changes · unreleased
 
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. The four-model lab now includes textured lane and industrial sets, cover, optics, projected shadows and layered motion. Validated four GLBs and reviewed 36 Chromium captures. See docs/V3/QUALITY_KIT/evidence/review2. Resuming interrupted recordings, audit and targeted V3 tests. Android app and saves unchanged. Await visual review before expanding.
+
 V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Owner requested a closer fit to the boards. New four-character offline Blender study adds painted faces, shaped heads, tailored gear and layered walk/strafe motion. Khronos validated all four with zero errors or warnings. Twelve Chromium study captures. World pass and owner review pending. No app or simulation changes.
 
 ## Diagonal camera and animated character studies · 1 January 2027

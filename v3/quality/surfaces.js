@@ -7,6 +7,19 @@ ground=function(map,f){
  const c=a.getContext('2d'), density=a.width/W;
  c.save();c.setTransform(density,0,0,density,0,0);
  c.globalCompositeOperation='source-atop';
+ // Form one union of all the footprints. Per-tile alpha blending
+ // otherwise produces black stripes under connected walls.
+ c.beginPath();
+ for(let n=0;n<map.length;n++){
+  if(!rimMask[n]||(map[n]!=='#'&&(tide||map[n]!=='+')))continue;
+  const [x,z]=cell(n);
+  const bay=Math.floor(x/5)+Math.floor(z/5)*29;
+  const h=tide?1.14+rnd(n+4)*.62:map[n]==='+'?2.59:2.87+Math.floor(rnd(bay+4)*4)*.84;
+  const a=x+.59*h,b=z-.48*h;
+  c.moveTo(x-.5,z-.5);c.lineTo(x-.5,z+.5);c.lineTo(x+.5,z+.5);
+  c.lineTo(a+.5,b+.5);c.lineTo(a+.5,b-.5);c.lineTo(a-.5,b-.5);c.closePath();
+ }
+ c.fillStyle=tide?'#0d1b3648':'#19264b69';c.fill();
  const silt=tide?'#16384844':'#30283940';
  for(let n=0;n<map.length;n++){
   if(!rimMask[n])continue;
@@ -55,6 +68,24 @@ facade=function(n,x,z,map,city){
   if(map[n+off]==='#'||!map[n+off])continue;
   joint(x,0,z,0,angle);
   const bay=(angle===0||angle===PI?Math.floor(x):Math.floor(z))%5;
+  if(terrainLoaded){
+   const section=Math.floor(x/5)+Math.floor(z/5)*29;
+   const height=2.87+Math.floor(rnd(section+4)*4)*.84;
+   // Parapet pipe, brackets, rooftop vine trays and workstation markings.
+   piece('slab',0x485569,0,height+.172,.476,1.01,.073,.158);
+   piece('slab',0x41485b,0,height+.572,.481,1.01,.053,.044);
+   piece('rod',0x596269,.439,height+.365,.485,.048,.428,.048);
+   if(rnd(section)>.39&&bay!==0){
+    const len=.777+1.014*rnd(n+24);
+    piece('vine',0xc9d388,0,height+.243-.5*len,.649,1.302,len,1,0,0,.062,leaves);
+    piece('fern',0xcdd482,.12,height+.275,.517,.94,.61,1,-.323,0,.161,leaves);
+   }
+   if(bay!==1&&bay!==2){
+    piece('slab',0x585e62,0,.532,.516,1,.23,.033);
+    piece('slab',0xc69040,0,.667,.521,1,.04,.027);
+    piece('slab',0x353d4d,0,.197,.516,1,.189,.057);
+   }
+  }
   if(bay===3){
    piece('slab',0x475567,0,1.54,.531,.626,.702,.051);
    for(let j=0;j<6;j++)piece('slab',0x8796a1,0,1.323+.087*j,.568,.534,.046,.079,-.33);
@@ -75,6 +106,14 @@ const oldGun=gun;
 gun=function(model,flash,trim,close,removeMag){
  oldGun(...arguments);
  if(!close||batches!==grip)return;
+ if(model!==0&&removeMag<.15){
+  // Cuff stitched into the existing support-arm pose, clear of the reload.
+  joint(.203,-.113,.171,0,-.67);
+  for(let j=0;j<3;j++)piece('bell',j===1?0x8e7952:0x292e39,0,0,.038*j,.18,.057,.17,PI/2);
+  piece('round',0x4e5560,0,.076,.033,.117,.046,.124);
+  for(let j=0;j<3;j++)piece('slab',0x232d39,0,.101,.003+.026*j,.086,.013,.009);
+  end();
+ }
  const brass=0xe2a052,alloy=0x6b7687;
  for(const s of [-1,1]){
   for(let i=0;i<4;i++)piece('slab',0x141d26,s*.069,.071,.049*i-.103,.009,.036,.021,.24,0,0);
@@ -85,6 +124,28 @@ gun=function(model,flash,trim,close,removeMag){
   }
  }
  if(model!==0){
+  // Porcelain receiver over an anodised slide. A low open reflex sight
+  // leaves the true aim point visible. Keep Ledger's original telescopic optic.
+  const glow=model===2?0xff8c35:0xffbb5b;
+  for(const s of [-1,1]){
+   piece('round',0xdacdb3,s*.086,.051,.118,.017,.072,.353,.058);
+   piece('slab',0x1a2433,s*.095,.072,.09,.009,.018,.293,.058);
+   for(let j=0;j<3;j++)piece('slab',j===0?glow:0x564f51,s*.098,.04,.002+.027*j,.009,.043,.012,.53,0,0,sun);
+   piece('round',0xe3d1b0,s*.061,.063,-.159,.018,.097,.156,.127);
+   for(let k=0;k<3;k++)piece('slab',0x332e32,s*.072,.063,-.134-k*.026,.009,.063,.011,-.35);
+   piece('slab',glow,s*.069,.103,-.164,.008,.012,.135,0,0,0,sun);
+  }
+  if(model===1||model===2||model===4){
+   piece('round',0x171f2b,0,.137,.027,.176,.059,.154);
+   piece('slab',0xc38b4c,0,.156,-.036,.146,.016,.019);
+   for(const s of [-1,1]){
+    piece('round',0x2f3443,s*.073,.22,.028,.035,.145,.067,0,0,s*.058);
+    piece('slab',glow,s*.055,.212,-.004,.005,.11,.008,0,0,s*.058,sun);
+    piece('rod',0xa3a1a0,s*.068,.144,-.059,.01,.013,.01,PI/2);
+   }
+   piece('round',0x373b41,0,.281,.028,.163,.033,.074);
+   piece('slab',glow,0,.263,-.004,.114,.005,.008,0,0,0,sun);
+  }
   piece('slab',0x333a50,0,.115,-.193,.099,.032,.153);
   for(let i=0;i<5;i++)piece('slab',alloy,0,.134,-.15-i*.022,.078,.014,.009);
   piece('slab',0x98939c,0,.109,-.269-.045*flash,.042,.02,.038);

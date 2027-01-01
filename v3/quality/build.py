@@ -24,6 +24,28 @@ loader=patch(loader,'sourceURI = URL.createObjectURL( blob );',"""let str='';
                 const bytes=new Uint8Array(bufferView);
                 for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));
                 sourceURI = 'data:'+sourceDef.mimeType+';base64,'+btoa(str);""")
+# Private review hooks, checked against the studio source in base.html.
+src=patch(src,'if(quality&&px>23)for(let j=0;j<7;j++){','if(window.stoneBank(n,x,z,r,map))continue;\n    if(quality&&px>23)for(let j=0;j<7;j++){')
+src=patch(src,'const steel=0x35414f,shell=0x948364;', 'if(window.freight(n,x,z,map,street,close))continue;\n   const steel=0x35414f,shell=0x948364;')
+for before,after in [
+ ('gfx.render(dynamic,eyes);','window.drawSun(eyes);gfx.render(dynamic,eyes);'),
+ ('gfx.render(dynamic,cam);','window.drawSun(cam);gfx.render(dynamic,cam);'),
+ ('swatch(2,512,false)','window.steelTile()'),
+ ('[20,34,44,54][quality]','[20,42,62,66][quality]'),
+ ('#edc97d38','#edc97d12'),('#ffda8729','#ffda8710'),('#1244405a','#12444026'),
+ ('industrial?0xb6cfeb','industrial?(r>.38?0xffede1:0xf9faff)'),
+ ('-.504+.047*kick','-.585+.047*kick'),
+ ('-.139-.102*rise','-.098-.102*rise'),
+ ("for(let j=0;j<11;j++)oval(j*.09-.52,sign*(1.199+.421*rnd(s+j)),.078,.023,j%3?'#bfd75e61':'#1a3c3587',sign*(.282+j*.184));",
+  "window.laneGrass(g,s,sign);"),
+ ('#19294a41','#19294a03'),
+ ('#486929f3','#48692985'),
+ ('#b2aa5666','#b2aa5622'),
+ ('#887c50b3','#887c507c')]:
+    src=patch(src,before,after)
+sheets={n:'data:image/webp;base64,'+base64.b64encode((here/'textures'/(n+'.webp')).read_bytes()).decode()
+        for n in ('fronds','paving')}
+environment='const paints='+json.dumps(sheets)+';\n'+(here/'biome.js').read_text()
 payload={}
 for r in json.loads((lab/'validation.json').read_text()):
     assert r['file'] in ('Willow','Suri','Tide','Belt') and not r['numErrors']
@@ -33,7 +55,7 @@ for r in json.loads((lab/'validation.json').read_text()):
     assert all('uri' not in a for a in meta['images']+meta['buffers'])
     assert all(i['mimeType']=='image/png' for i in meta['images'])
     payload[r['file']]=base64.b64encode(raw).decode()
-script='(()=>{\n/* '+(npm/'LICENSE').read_text()+'*/\n'+loader+'\nconst bundle='+json.dumps(payload)+';\n'+(here/'surfaces.js').read_text()+'\n'+(here/'pilot.js').read_text()+'\n})();\n'
+script='(()=>{\n/* '+(npm/'LICENSE').read_text()+'*/\n'+loader+'\nconst bundle='+json.dumps(payload)+';\n'+environment+'\n'+(here/'surfaces.js').read_text()+'\n'+(here/'pilot.js').read_text()+'\n})();\n'
 src=patch(src,"const by=id=>document",script.replace('</script>',r'<\/script>')+"const by=id=>document")
 src=patch(src,'<title>V3 · Match studio','<title>V3 · Four-character study')
 src=patch(src,"new ResizeObserver(",(here/"controls.js").read_text()+"\nnew ResizeObserver(")
