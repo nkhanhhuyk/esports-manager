@@ -1,6 +1,6 @@
 # Four-character studio lab
 
-Work only on the V3 branch. See docs/V3/QUALITY_KIT for the approval boundary. No installation, APK, asset purchases or external art. Generated art stays in a private scratch directory. Start from the repository root after running V3 StudioTest. Use an absolute path without spaces for LAB.
+Work only on the V3 branch. See docs/V3/QUALITY_KIT for the approval boundary. The lab does not install an APK. The three original WebP source atlases and their provenance are in [textures](textures/README.md). Packed .blend files, generated GLBs and the large review files stay in private scratch. The rebuild also uses ImageMagick convert, Pillow, Blender, Node, Chromium, Python Playwright and FFmpeg. Start from the repository root after running V3 StudioTest. Use an absolute path without spaces for LAB.
 
 ```sh
 export LAB=/path/to/new/scratch
@@ -37,7 +37,13 @@ Keep the baseline and pilot alongside each other. Use the same Lab folder for gl
 ```sh
 python3 -I v3/quality/gallery.py "$LAB"
 python3 -I v3/quality/check-gallery.py "$LAB"
+python3 -I v3/quality/check-tour.py "$LAB"
 python3 -I v3/quality/report.py "$LAB"
 ```
 
-Capture uses Chromium + SwiftShader without network access. It asks the game's WebGL renderer and HUD to draw, reads back those canvases and saves JPEGs. A movie samples one frame per half tick (eight per second) and lasts 15.125 seconds. That sampling rate is independent of achievable playback FPS. The standalone studio header and playback controls are outside the game canvases. The audit deliberately reads back pixels, tests rewind and hidden actors, switches back to the legacy cast in the same scene and checks disposal. The timed legacy and candidate renders share the pilot landscape. Paired screenshots compare the unmodified studio export with the complete pilot, including environment changes. The report verifies all ten embedded chapters in order against StudioTest, plus each bundled GLB against validation.json. They cannot establish phone performance. If interrupting a run, only resume with the same plan and same assets for already-captured shots. Use empty directories when an earlier frame could change.
+Capture uses Chromium + SwiftShader without network access. It asks the game's WebGL renderer and HUD to draw, reads back those canvases and saves JPEGs. A movie samples one frame per half tick (eight per second) and lasts 15.125 seconds. That sampling rate is independent of achievable playback FPS. The standalone studio header and playback controls are outside the game canvases. The audit deliberately reads back pixels, tests rewind and hidden actors, switches back to the legacy cast in the same scene and checks disposal. The timed legacy and candidate renders share the pilot landscape. By default the pairs compare the unmodified studio export and the complete pilot. For the second review, put the first pilot from the earlier review in `previous.html` and use its `post` folder as the new `pre` instead of capturing `base.html`. Check the prior lab hash against the original results. The gallery labels this comparison “First study” and supports side-by-side, sliding and full-width views. The report verifies all ten embedded chapters in order against StudioTest, plus each bundled GLB against validation.json. They cannot establish phone performance. If interrupting a run, only resume with the same plan and same assets for already-captured shots. Use empty directories when an earlier frame could change.
+
+
+## Opening the refinement study
+
+`tour.html` uses the same renderer and data as `pilot.html` with one extra controls script. It opens the lane cast on High. The first Breachwire tap opens the approach behind Belt. The Study shots menu includes a first-person sight line. Fit map and the replay selectors remain available. Test both views before sharing the file. The offline harness uses the actual window size and controls, checks active model, GL errors and canvas aspect at the four phone and foldable layouts, then selects first person and returns to the map. Keep `pilot.html` for timed captures.

@@ -1,5 +1,7 @@
 # V3 changes · unreleased
 
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Updated the four-model 3D study and added matched full-width drag comparisons. Four GLBs validated. All 36 pairs opened at 400×920, 920×400, 860×946 and 946×860 in offline Chromium. The interactive viewer, audit, recordings and Gradle verification are still being checked. Original, Arena and the V3 app are unchanged.
+
 V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. The four-model lab now includes textured lane and industrial sets, cover, optics, projected shadows and layered motion. Validated four GLBs and reviewed 36 Chromium captures. See docs/V3/QUALITY_KIT/evidence/review2. Resuming interrupted recordings, audit and targeted V3 tests. Android app and saves unchanged. Await visual review before expanding.
 
 V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Owner requested a closer fit to the boards. New four-character offline Blender study adds painted faces, shaped heads, tailored gear and layered walk/strafe motion. Khronos validated all four with zero errors or warnings. Twelve Chromium study captures. World pass and owner review pending. No app or simulation changes.

@@ -95,3 +95,7 @@ Still a four-candidate review. The owner wants a closer match to the boards. Pre
 The lab now uses original WebP surfaces for stone paving, brush, crown foliage, weathered masonry and reinforced cargo. The same tile tests and GL depth buffer determine the visible shell. Webs and posts close seams on adjoining crates. The four Blender candidates have garment and armour passes and the optical sight uses the weapon class. Lighting includes static ground shadows and projected cast shadows where stencil is available.
 
 Checked the [lane](evidence/review2/024.jpg), [spell cast](evidence/review2/025.jpg), [third person](evidence/review2/022.jpg) and [first person](evidence/review2/013.jpg) from the [36 captured camera positions](evidence/review2/shots.json). The latest exports validated with no errors or warnings. The hard edges on the gloves, repeated panels, joint angles and clipping at close camera distances need further review. Keep this in the lab. Recordings, the capture audit and targeted Gradle verification were interrupted and resumed against the byte-identical lab. No Android integration or approval.
+
+### Comparison controls · 1 Jan 2027
+
+V3-Refinement-Compared.html compares the first study (pilot digest 93d7ef74… from the initial results) with the revised export at 8771664c. All 36 matches passed the gallery harness at each of the four viewport sizes, including the drag alignment check and latest-only view. See [gallery run](evidence/review2/compare-layouts.txt). Study framing and other test runs pending.

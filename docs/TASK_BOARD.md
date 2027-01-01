@@ -2,7 +2,7 @@
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. The four-model lab now includes textured lane and industrial sets, cover, optics, projected shadows and layered motion. Validated four GLBs and reviewed 36 Chromium captures. See docs/V3/QUALITY_KIT/evidence/review2. Resuming interrupted recordings, audit and targeted V3 tests. Android app and saves unchanged. Await visual review before expanding.
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Updated the four-model 3D study and added matched full-width drag comparisons. Four GLBs validated. All 36 pairs opened at 400×920, 920×400, 860×946 and 946×860 in offline Chromium. The interactive viewer, audit, recordings and Gradle verification are still being checked. Original, Arena and the V3 app are unchanged.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 

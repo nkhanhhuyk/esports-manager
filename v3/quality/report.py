@@ -38,13 +38,24 @@ for clip in clips:
     replays.append(replay)
     summary[clip]=dict(sha256=digest(path),venue=replay['venue'],chapter=replay['chapter'],
                        frames=len(replay['frames']),events=len(replay['events']))
-for page in ('base','pilot'):
+pages=['base','pilot']
+if (lab/'previous.html').exists():
+    pages.append('previous')
+    results['previousLabSHA256']=digest(lab/'previous.html')
+for page in pages:
     text=(lab/(page+'.html')).read_text()
     embedded,_=json.JSONDecoder().raw_decode(text.split('const replays=',1)[1])
     require(embedded==replays,page+' changed replay data or ordering')
     if page=='pilot':
         bundle,_=json.JSONDecoder().raw_decode(text.split('const bundle=',1)[1])
         expected=json.loads((lab/'validation.json').read_text())
+        sheets,_=json.JSONDecoder().raw_decode(text.split('const paints=',1)[1])
+        require(set(sheets)=={'fronds','paving'},'terrain swatches')
+        for name,uri in sheets.items():
+            kind,data=uri.split(',',1)
+            source=Path(__file__).resolve().parent/'textures'/(name+'.webp')
+            require(kind=='data:image/webp;base64' and base64.b64decode(data,validate=True)==source.read_bytes(),
+                    'surface mismatch '+name)
         require(set(bundle)=={r['file'] for r in expected}=={'Willow','Suri','Belt','Tide'},'roster')
         for row in expected:
             raw=base64.b64decode(bundle[row['file']],validate=True)

@@ -28,6 +28,18 @@ with sync_playwright() as p:
                     if (a.src!==row.before || b.src!==row.after || row.game!==tab.textContent ||
                         a.naturalWidth!==b.naturalWidth || a.naturalHeight!==b.naturalHeight ||
                         document.body.scrollWidth>innerWidth+1) throw Error('Bad comparison '+row.label);
+                    const buttons=document.querySelectorAll('[data-view]');
+                    buttons[1].click();
+                    const range=el('reveal');
+                    range.value=25;range.dispatchEvent(new Event('input'));
+                    const rect=a.getBoundingClientRect(), other=b.getBoundingClientRect();
+                    if(!rect.width||rect.width!==other.width||rect.left!==other.left||rect.top!==other.top||
+                        range.offsetWidth<rect.width-1||!getComputedStyle(b.parentElement).clipPath.includes('25%'))
+                        throw Error('Slide alignment '+row.label);
+                    buttons[2].click();
+                    if(a.offsetWidth!==0||!b.offsetWidth||document.body.scrollWidth>innerWidth+1)
+                        throw Error('Selected capture '+row.label);
+                    buttons[0].click();
                     views++;
                 }
                 el('next').click();
@@ -41,6 +53,6 @@ with sync_playwright() as p:
         if count != 36 or errors:
             raise RuntimeError(errors or 'Missing comparisons')
         if width == 860:
-            page.evaluate("load('Breachwire');show(10)")
+            page.evaluate("load('Breachwire');show(16)")
             page.screenshot(path=lab/'comparison-view.jpg')
     browser.close()
