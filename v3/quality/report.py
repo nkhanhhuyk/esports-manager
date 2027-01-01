@@ -51,7 +51,7 @@ for page in pages:
         bundle,_=json.JSONDecoder().raw_decode(text.split('const bundle=',1)[1])
         expected=json.loads((lab/'validation.json').read_text())
         sheets,_=json.JSONDecoder().raw_decode(text.split('const paints=',1)[1])
-        require(set(sheets)=={'fronds','paving'},'terrain swatches')
+        require(set(sheets)=={'fronds','paving','port'},'terrain swatches')
         for name,uri in sheets.items():
             kind,data=uri.split(',',1)
             source=Path(__file__).resolve().parent/'textures'/(name+'.webp')

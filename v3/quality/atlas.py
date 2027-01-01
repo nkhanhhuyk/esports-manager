@@ -56,9 +56,18 @@ for name,pal in colors.items():
         sub.paste(cell,origin)
     target=OUT/(name+'.png')
     sub.save(target)
-    # UV packing. The front islands use a quarter of an original painted texture.
+    # The first 768 pixels are a pair of orthographic paint projections.
+    # Bleed neighbouring colour across the key to avoid pink seams in coarse mips.
     q=list(colors).index(name)
-    src=Path(__file__).with_name('textures')/'faces.webp'
-    subprocess.run(['convert',str(target),'(',str(src),'-crop',f'512x512+{q%2*512}+{q//2*512}',
-                    '+repage','-resize','256x256',')','-composite','PNG24:'+str(target)],check=True)
+    src=Path(__file__).with_name('textures')/('court.webp' if q<2 else 'unit.webp')
+    cmd=['convert', str(src),'-crop',f'768x1024+{q%2*768}+0','+repage',
+         '-fuzz','29%','-transparent','#ff00ff','-write','mpr:body','+delete',
+         'mpr:body','-channel','RGBA','-blur','0x6','+channel','-background','#27283a','-alpha','remove','-alpha','off',
+         'mpr:body','-compose','over','-composite','-background','#232237','-extent','1024x1024',
+         '(',str(target),'-resize','256x256',')','-geometry','+768+0','-composite','PNG24:'+str(target)]
+    subprocess.run(cmd,check=True)
+# Same layout for PBR. A quarter resolution suffices for the broad lobes.
 metal.save(OUT/'metal.png')
+subprocess.run(['convert','-size','256x256','xc:rgb(255,174,7)','(',str(OUT/'metal.png'),
+                '-resize','64x64',')','-geometry','+192+0','-composite',
+                'PNG24:'+str(OUT/'metal.png')],check=True)

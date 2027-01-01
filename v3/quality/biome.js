@@ -1,9 +1,30 @@
-// Two original material sheets. All coordinates come from the same tile and
+// Original V3 material sheets. All coordinates come from the same tile and
 // cover tests as the Kotlin replay. Nothing here creates gameplay geometry.
+const portImage=new Image();
+portImage.src=paints.port;
 const pavingImage=new Image(),canopyImage=new Image();
 pavingImage.src=paints.paving;
 canopyImage.src=paints.fronds;
-let terrainLoaded=false,leaves,granite,limestone,packing;
+let terrainLoaded=false,leaves,granite,limestone,packing,horizon;
+function dockTexture(x,y,width,height){
+ const c=document.createElement('canvas');c.width=width;c.height=height;
+ c.getContext('2d').drawImage(portImage,x,y,width,height,0,0,width,height);
+ return c;
+}
+// Keep the headland distant as the camera moves. A turn through 360 degrees
+// crosses exactly two reflected halves. Translation never moves the horizon.
+const streetBackdrop=streetSky;
+const direction=new T.Vector3();
+streetSky=function(){
+ if(!terrainLoaded)return streetBackdrop();
+ eyes.getWorldDirection(direction);
+ const angle=Math.atan2(direction.x,-direction.z);
+ const span=2*Math.atan(Math.tan(eyes.fov*PI/360)*eyes.aspect)/PI;
+ const rise=Math.asin(clip(direction.y,-1,1))/PI;
+ horizon.repeat.set(span,1.46);
+ horizon.offset.set(.547+angle/PI-span*.5,-.975+rise*2.61);
+ return horizon;
+};
 function region(index,size,mirror=false){
  const c=document.createElement('canvas');
  c.width=c.height=size*(mirror?2:1);
@@ -30,12 +51,14 @@ function spray(index){
  }
  shape.computeVertexNormals();return shape;
 }
-const terrainReady=Promise.all([pavingImage.decode(),canopyImage.decode()]).then(()=>{
+const terrainReady=Promise.all([pavingImage.decode(),canopyImage.decode(),portImage.decode()]).then(()=>{
  leaves=new T.MeshBasicMaterial({map:skin(canopyImage),side:T.DoubleSide,alphaTest:.48});
  const stone=skin(region(2,512));
  granite=new T.MeshLambertMaterial({map:stone});
  limestone=new T.MeshLambertMaterial({map:skin(region(1,512))});
- packing=new T.MeshLambertMaterial({map:skin(region(3,384))});
+ horizon=skin(dockTexture(1,1,1022,436));
+ horizon.wrapS=T.MirroredRepeatWrapping;
+ packing=new T.MeshLambertMaterial({map:skin(dockTexture(2,444,507,578)),emissive:0x080703});
  geos.ridge=bevel();
  const p=geos.ridge.attributes.position;
  for(let i=0;i<p.count;i++){
@@ -58,9 +81,9 @@ paving=function(g,index,units,fallback){
 };
 window.steelTile=()=>{
  if(!terrainLoaded)return swatch(2,512,false);
- const plaster=region(3,512);
+ const plaster=dockTexture(516,446,506,569);
  const c=plaster.getContext('2d');
- c.fillStyle='#fff8ee65';c.fillRect(0,0,512,512);
+ c.fillStyle='#fff8ee24';c.fillRect(0,0,512,512);
  // Drain marks stop at the foundation.
  const fade=c.createLinearGradient(0,0,0,512);
  fade.addColorStop(0,'#43546d32');fade.addColorStop(.26,'#edce8709');
@@ -111,7 +134,7 @@ window.freight=(n,x,z,map,street,close)=>{
  if(!terrainLoaded||!quality||(!street&&px<20))return false;
  const height=street?2.59:.443,section=height/(street?2:1);
  const dark=0x394250,band=0x525d68,trim=0xf5b75b;
- const color=[0xbccbcc,0xffe6ba,0xb4c8bf][n%3];
+ const color=[0xfdf9ed,0xfff4dd,0xe0f1ec][n%3];
  piece('slab',dark,x,height*.5,z,close?.84:1,height,close?.84:1);
  if(!street){
   piece('round',color,x,height+.014,z,.91,.051,.91);
@@ -132,27 +155,21 @@ window.freight=(n,x,z,map,street,close)=>{
   for(let j=0;j<2;j++){
    joint(x,section*(j+.5),z,0,a,0,1,1,.829);
    piece('round',band,0,0,.509,.971,1.26,.039);
-   piece('slab',color,0,0,.533,.789,1.077,.014,0,0,0,packing);
-   const flat=(n+2*j)%4===0;
-   if(flat){
-    piece('round',band,0,.25,.552,.54,.244,.04);
-    for(let k=-1;k<=1;k++)piece('slab',dark,0,.24+.056*k,.581,.45,.037,.033);
-    piece('slab',trim,0,-.341,.559,.794,.044,.021);
-    for(let k=-2;k<=2;k++)piece('slab',band,.087*k,-.341,.575,.04,.069,.014,0,0,-.41);
-   }
-   for(const s of [-1,1]){
-    piece('slab',dark,.423*s,0,.531,.046,1.179,.03);
-    piece('slab',dark,0,.567*s,.531,.849,.054,.03);
-    if(!flat)piece('slab',dark,0,0,.545,.082,1.232,.036,0,0,s*.597);
-    if(!flat)piece('slab',s>0&&n%2?trim:0x69717a,0,0,.568,.044,1.21,.014,0,0,s*.597);
+   // One painted panel bounded by physical metal rails. The central lock
+   // and corner blocks project from the painted face and catch the sun.
+   piece('slab',color,0,0,.556,.947,1.227,.043,0,0,0,packing);
+   for(const u of [-1,1]){
+    piece('slab',dark,.47*u,0,.551,.031,1.236,.06);
+    piece('slab',band,0,.609*u,.551,.96,.028,.063);
+    piece('slab',trim,0,.565*u,.578,.127,.013,.008,0,0,0,sun);
     for(const h of [-1,1]){
-     piece('round',0x242932,.397*s,.551*h,.56,.161,.182,.047);
-     piece('rod',0x9b9995,.398*s,.558*h,.594,.041,.017,.041,PI/2);
+     piece('round',0x3b3c40,.416*u,.535*h,.576,.099,.119,.04);
+     piece('rod',0x92908b,.418*u,.539*h,.603,.04,.02,.04,PI/2);
     }
    }
-   piece('round',dark,0,0,.57,.192,.291,.043);
-   piece('slab',trim,0,.047,.598,.114,.033,.017);
-   for(let k=-2;k<=2;k++)piece('slab',0x1a2033,k*.022,-.033,.598,.012,.059,.013);
+   piece('round',0x454348,0,0,.571,.174,.197,.067);
+   piece('round',0x585656,0,0,.602,.117,.139,.028);
+   piece('slab',trim,0,.022,.62,.068,.014,.012);
    end();
   }
  }

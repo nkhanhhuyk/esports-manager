@@ -1,6 +1,6 @@
 # Four-character studio lab
 
-Work only on the V3 branch. See docs/V3/QUALITY_KIT for the approval boundary. The lab does not install an APK. The three original WebP source atlases and their provenance are in [textures](textures/README.md). Packed .blend files, generated GLBs and the large review files stay in private scratch. The rebuild also uses ImageMagick convert, Pillow, Blender, Node, Chromium, Python Playwright and FFmpeg. Start from the repository root after running V3 StudioTest. Use an absolute path without spaces for LAB.
+Work only on the V3 branch. See docs/V3/QUALITY_KIT for the approval boundary. The lab does not install an APK. The original WebP source atlases and their provenance are in [textures](textures/README.md). Packed .blend files, generated GLBs and the large review files stay in private scratch. The rebuild also uses ImageMagick convert, Pillow, Blender, Node, Chromium, Python Playwright and FFmpeg. Start from the repository root after running V3 StudioTest. Use an absolute path without spaces for LAB.
 
 ```sh
 export LAB=/path/to/new/scratch
@@ -15,7 +15,7 @@ python3 -I v3/quality/inspect-rigs.py "$LAB"
 python3 -I v3/quality/capture.py "$LAB/base.html" "$LAB/pre"
 ```
 
-Each packed Blender source contains an armature with named NLA tracks, one painted 512px colour atlas and a 512px PBR metal/roughness map, hand-defined costume panels, three skinned resolutions, wrist attachments and a back anchor. The authored profile curves and UV patterns are the rebuildable source for the candidates. Artist finishing, deformations and contact review remain open. Capture records the actual viewer, fixed quarter-tick times and unaltered HUD. The optional third argument takes a JSON list of [clip, camera, slot, tick, zoom, azimuth step, vision, width, height]. Use a clean output folder for every revision.
+Each packed Blender source contains an armature with named NLA tracks, one painted 1024px colour atlas and a 256px PBR metal/roughness map, hand-defined costume panels, three skinned resolutions, wrist attachments and a back anchor. The authored profile curves and UV patterns are the rebuildable source for the candidates. Artist finishing, deformations and contact review remain open. Capture records the actual viewer, fixed quarter-tick times and unaltered HUD. The optional third argument takes a JSON list of [clip, camera, slot, tick, zoom, azimuth step, vision, width, height]. Use a clean output folder for every revision.
 
 After validation, bundle an **isolated review** and render comparisons.
 

@@ -27,3 +27,5 @@ Two new 1536 × 1024 original OpenAI ImageGen paintings by Codex for this privat
 79608418907c05d2ac1c5d1361187e117087074fe4a6eaf72ef2e3444e0c7e26  court.webp
 f669527664c1b54352ee7c2641db4fb49bf3bdfc16199f35a89276e9e0ec6c96  unit.webp
 ```
+
+The same original production process created `port.webp`, a 1024 × 1024 background, freight surface and masonry sheet for Breachwire. SHA-256 `1c85e0e56cbaa0fd567418ba61322210c6bc0631029e5418021fd10b1b4e0c55`. The sky area supplies only the distant horizon. The wall and box areas wrap the existing physical geometry.

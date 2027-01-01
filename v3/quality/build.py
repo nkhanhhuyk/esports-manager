@@ -44,7 +44,7 @@ for before,after in [
  ('#887c50b3','#887c507c')]:
     src=patch(src,before,after)
 sheets={n:'data:image/webp;base64,'+base64.b64encode((here/'textures'/(n+'.webp')).read_bytes()).decode()
-        for n in ('fronds','paving')}
+        for n in ('fronds','paving','port')}
 environment='const paints='+json.dumps(sheets)+';\n'+(here/'biome.js').read_text()
 payload={}
 for r in json.loads((lab/'validation.json').read_text()):

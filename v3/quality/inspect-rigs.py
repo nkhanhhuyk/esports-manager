@@ -35,7 +35,7 @@ def inspect(record):
         png=view(item['bufferView'])
         check(bytes(png[:8])==b'\x89PNG\r\n\x1a\n','embedded PNG')
         width,height=struct.unpack_from('>II',png,16)
-        check((width,height)==(512,512),'atlas dimensions')
+        check((width,height) in [(1024,1024),(256,256)],'atlas dimensions')
         while width:
             textures+=width*height*4
             width//=2

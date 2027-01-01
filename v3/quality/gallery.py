@@ -60,7 +60,7 @@ footer{margin:12px 0}#detail{font:13px/1.6 ui-monospace,monospace;word-spacing:3
 <h1 id="label"></h1><p id="detail"></p>
 <nav class="views" aria-label="Comparison mode"><button data-view="pair" aria-pressed="true">Side by side</button><button data-view="slide" aria-pressed="false">Drag to reveal</button><button data-view="latest" aria-pressed="false">Latest</button></nav>
 <main class="row"><figure><figcaption>01 &nbsp; EARLIER</figcaption><img id="before" alt="Previous capture"></figure>
-<figure><figcaption>02 &nbsp; Refined study</figcaption><img id="after" alt="Benchmark renderer"></figure>
+<figure><figcaption>02 &nbsp; Rebuilt study</figcaption><img id="after" alt="Benchmark renderer"></figure>
 <input type="range" min="0" max="100" value="50" id="reveal" aria-label="Percentage showing previous version"></main>
 <footer><select aria-label="Scene"></select><nav><button id="prev">← Previous</button><small id="pos"></small><button id="next">Next →</button></nav></footer>
 <p>Captured from the same Kotlin replay at the same camera settings. Focus on Willow, Suri, Belt and Tide. Other player models are unchanged. Chromium software rendering, high detail. R is the rotation setting in eighth turns. Use the arrow keys to step between shots.</p>
@@ -92,4 +92,4 @@ tabs.forEach(b=>b.onclick=()=>load(b.textContent));choices.onchange=()=>show(cho
 el('prev').onclick=()=>show(at-1);el('next').onclick=()=>show(at+1);
 document.onkeydown=e=>{if(e.target===choices||e.target===el('reveal'))return;if(e.key==='ArrowLeft')show(at-1);if(e.key==='ArrowRight')show(at+1)};
 load('Sundertide');</script></html>"""
-(lab/'comparison.html').write_text(html.replace('EARLIER','First study' if previous else 'Current studio').replace('RECORDS',json.dumps(records)))
+(lab/'comparison.html').write_text(html.replace('EARLIER','Previous study' if previous else 'Current studio').replace('RECORDS',json.dumps(records)))

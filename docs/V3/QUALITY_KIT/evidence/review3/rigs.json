@@ -1,0 +1,122 @@
+{
+  "Belt": {
+    "glbBytes": 1367780,
+    "levels": {
+      "Far": {
+        "vertices": 1265,
+        "bufferBytes": 139456
+      },
+      "Mid": {
+        "vertices": 2713,
+        "bufferBytes": 214752
+      },
+      "Near": {
+        "vertices": 4924,
+        "bufferBytes": 329724
+      }
+    },
+    "mipmappedRGBA8Bytes": 5941928,
+    "rotatingJoints": {
+      "idle": 4,
+      "walk": 13,
+      "strafe": 11,
+      "run": 13,
+      "attack": 6,
+      "cast": 11,
+      "reload": 9,
+      "objective": 12,
+      "hit": 4,
+      "death": 5
+    }
+  },
+  "Tide": {
+    "glbBytes": 1201784,
+    "levels": {
+      "Far": {
+        "vertices": 1050,
+        "bufferBytes": 119220
+      },
+      "Mid": {
+        "vertices": 2251,
+        "bufferBytes": 181672
+      },
+      "Near": {
+        "vertices": 4136,
+        "bufferBytes": 279692
+      }
+    },
+    "mipmappedRGBA8Bytes": 5941928,
+    "rotatingJoints": {
+      "idle": 4,
+      "walk": 13,
+      "strafe": 11,
+      "run": 13,
+      "attack": 6,
+      "cast": 11,
+      "reload": 9,
+      "objective": 12,
+      "hit": 4,
+      "death": 5
+    }
+  },
+  "Willow": {
+    "glbBytes": 1582276,
+    "levels": {
+      "Far": {
+        "vertices": 1116,
+        "bufferBytes": 128832
+      },
+      "Mid": {
+        "vertices": 2504,
+        "bufferBytes": 201008
+      },
+      "Near": {
+        "vertices": 4697,
+        "bufferBytes": 315044
+      }
+    },
+    "mipmappedRGBA8Bytes": 5941928,
+    "rotatingJoints": {
+      "idle": 7,
+      "walk": 16,
+      "strafe": 16,
+      "run": 16,
+      "attack": 11,
+      "cast": 9,
+      "reload": 7,
+      "objective": 13,
+      "hit": 7,
+      "death": 8
+    }
+  },
+  "Suri": {
+    "glbBytes": 1458172,
+    "levels": {
+      "Far": {
+        "vertices": 1308,
+        "bufferBytes": 145532
+      },
+      "Mid": {
+        "vertices": 2758,
+        "bufferBytes": 220932
+      },
+      "Near": {
+        "vertices": 5225,
+        "bufferBytes": 349216
+      }
+    },
+    "mipmappedRGBA8Bytes": 5941928,
+    "rotatingJoints": {
+      "idle": 7,
+      "walk": 16,
+      "strafe": 16,
+      "run": 16,
+      "attack": 11,
+      "cast": 9,
+      "reload": 7,
+      "objective": 13,
+      "hit": 7,
+      "death": 8
+    }
+  }
+}

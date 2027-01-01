@@ -1,14 +1,14 @@
 [
   {
     "file": "Belt",
-    "sha256": "16bcb0919f026030bdb0f20309b99c298a2487c20b1a0d068e01316e48440fa1",
+    "sha256": "45b87e1230f01b156ed3f50629e74bf6e289b15fcbaec95fd6c6062fd9ade8ff",
     "tris": {
-      "Far": 2756,
-      "Mid": 7238,
-      "Near": 13734
+      "Far": 1447,
+      "Mid": 3752,
+      "Near": 7080
     },
-    "raw": 1699912,
-    "bytes": 1633652,
+    "raw": 1434464,
+    "bytes": 1367780,
     "clips": [
       "idle",
       "walk",
@@ -26,14 +26,14 @@
   },
   {
     "file": "Tide",
-    "sha256": "b04eb986e44092bc3faba6cf8160b26ffb73011e0fd615a2428a25942fef047d",
+    "sha256": "8c2a0d0d1f9401c5314d6ba2f7eb869e3331435bb0a805e3fe8dff988a55756e",
     "tris": {
-      "Far": 2554,
-      "Mid": 6666,
-      "Near": 12624
+      "Far": 1272,
+      "Mid": 3290,
+      "Near": 6208
     },
-    "raw": 1558324,
-    "bytes": 1492484,
+    "raw": 1268036,
+    "bytes": 1201784,
     "clips": [
       "idle",
       "walk",
@@ -51,14 +51,14 @@
   },
   {
     "file": "Willow",
-    "sha256": "9d4edaa64b7fda79c275b8dc67d15a06ee665c36a48b0815c5ae70b1a1e80ac5",
+    "sha256": "2a466e223508de9746fc8771633b2d75419fa3d06d0ef8adcb181467daabece8",
     "tris": {
-      "Far": 1977,
-      "Mid": 5189,
-      "Near": 9882
+      "Far": 1390,
+      "Mid": 3606,
+      "Near": 6804
     },
-    "raw": 1280320,
-    "bytes": 1216628,
+    "raw": 1645036,
+    "bytes": 1582276,
     "clips": [
       "idle",
       "walk",
@@ -76,14 +76,14 @@
   },
   {
     "file": "Suri",
-    "sha256": "19e9e24a69f3c39f6e61c7d451ba32d387066db1955cd94588bc1a67668280db",
+    "sha256": "135e0263e8accc85375ee7c370aed0f22b67718ed9271b1bf93b07fe69ce62b5",
     "tris": {
-      "Far": 2022,
-      "Mid": 5351,
-      "Near": 10174
+      "Far": 1525,
+      "Mid": 3946,
+      "Near": 7448
     },
-    "raw": 1315872,
-    "bytes": 1251964,
+    "raw": 1521980,
+    "bytes": 1458172,
     "clips": [
       "idle",
       "walk",
