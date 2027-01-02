@@ -1,5 +1,11 @@
 # Testing V3 independently
 
+## Costume and weapon review · 2 January 2027
+
+Study 3 uses the same production app as study 2. The [35 targeted passes](QUALITY_KIT/evidence/review3/gradle.json) below were carried forward for that unchanged code. Rechecked the hashes of all ten exported recordings. No additional Android test run, signing or APK build in this pass.
+
+The [lab](../../v3/quality/README.md) ran in offline Chromium with Three.js r160 and SwiftShader. [Results](QUALITY_KIT/evidence/review3/README.md) include both aim poses, reload and cast rewind, both sides' visibility, resource checks and all 36 comparisons at four screen sizes. The guided viewer loaded both games at those sizes, switched camera and passed four portrait drag checks. The source ZIP was unpacked and the two lab pages rebuilt using the matching installed Three.js package. Both matched the original HTML byte for byte. Android WebView, physical-device stability, long-session memory and thermal behaviour remain untested for this lab.
+
 ## Painted surfaces and four rig revisions · 1 January 2027
 
 Offline JDK 21, SDK 36, Kotlin compiler in process. Ran the following from a scratch copy of the standalone V3 project with unchanged app sources. The initial test job was interrupted. The complete repeat took 7m30s and passed **35 tests in 13 classes**, zero errors, failures or skips. All ten chapter exports were byte-identical to the lab inputs. See [test counts and fixture hashes](QUALITY_KIT/evidence/review2/gradle.json). The 71-test full suite below belongs to the earlier review.

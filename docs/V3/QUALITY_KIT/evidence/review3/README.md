@@ -27,3 +27,9 @@ Renderer at `8430488a`, Three.js r160. The [capture plan](shots.json) includes t
 | Winter Shoals | [Early lane, tick 16](024.jpg), [arc, tick 43.6](025.jpg), [river exchange, tick 23.6](030.jpg) |
 
 The [runtime audit](audit.json) checked each shooter at tick 7 of the defuse chapter. The largest distance between the two glove centres and their respective weapon-space targets was under 0.0000002 model units across Belt's rifle and Tide's pistol. Rewinding after sampling tick 50.5 gave identical images for each character. This checks two reference poses. Individual finger contacts and arm travel between poses still require visual review. Both sides' vision at three fight ticks, repeated MOBA pose, one visible LOD per model, stable texture count across the timed draws, release of cast instances, fallback and unchanged replay content passed. The paired software timing pass ran during movie capture. Treat those durations as diagnostics only.
+
+## Guided browser checks
+
+The [layout results](layouts.json) give the live viewport and canvas sizes, active candidates and camera for each game at all four sizes in Chromium. Willow's opening cast kept the origin and target inside the gameplay canvas. Belt's third-person view started at tick 2 of the defuse chapter. The test also switched from Belt's sight to Fit map and turned each of the four portraits by dragging at 946 × 860. Rotation kept the clock fixed at tick 7.
+
+Sundertide's clip covers 0 through 60 in the clash chapter, starting on the full map, following Suri, then Willow, then Suri, and returning to overview. Decoded 241 different frames at 704 × 396. The frame rate is chosen for the file. These are offline captures.
