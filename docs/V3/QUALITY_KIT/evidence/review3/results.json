@@ -1,0 +1,148 @@
+{
+  "pre": {
+    "count": 36,
+    "different": 36
+  },
+  "post": {
+    "count": 36,
+    "different": 36
+  },
+  "Sundertide": {
+    "count": 241,
+    "different": 241,
+    "sha256": "b90f492a745c2d3a1c3f5a43e948f4a7a276837683cbc89baac6cd93a47a3382",
+    "stream": {
+      "codec_name": "h264",
+      "width": 704,
+      "height": 396,
+      "avg_frame_rate": "16/1",
+      "duration": "15.062500",
+      "nb_read_frames": "241",
+      "side_data_list": [
+        {}
+      ]
+    }
+  },
+  "Breachwire": {
+    "count": 241,
+    "different": 241,
+    "sha256": "7194d99ba1cba25353270f666abc4a0a8b16c833015a7ff25374a5aad4d74bde",
+    "stream": {
+      "codec_name": "h264",
+      "width": 704,
+      "height": 396,
+      "avg_frame_rate": "16/1",
+      "duration": "15.062500",
+      "nb_read_frames": "241",
+      "side_data_list": [
+        {}
+      ]
+    }
+  },
+  "guidedLabSHA256": "1ef86fd10331ed125c4a5e6ff6b316c368dbb00c235574070d0f451d632d4969",
+  "previousLabSHA256": "3f487938c9102393de2723eea931b1a9d21a06db7792d9443bff28b74323d589",
+  "replays": {
+    "river": {
+      "sha256": "cfeda1176a5f21bc57b47f65d542ec9db70abab9d3a0e15b206b9656a153f6b1",
+      "venue": "Winter Shoals",
+      "chapter": 3,
+      "frames": 65,
+      "events": 76
+    },
+    "wire": {
+      "sha256": "ca6f0280ee11f19f7bdc1076e2703c62eea848bd2277e2aacbbb31d302fe3b42",
+      "venue": "Keelwater",
+      "chapter": 15,
+      "frames": 83,
+      "events": 53
+    },
+    "cinnabar": {
+      "sha256": "76cd2533c7583f6aa621adc35a51a883feb87302eb8d5fc935d76a77ef38a4cf",
+      "venue": "Cinnabar",
+      "chapter": 13,
+      "frames": 70,
+      "events": 101
+    },
+    "lantern_row": {
+      "sha256": "987c195d0597d0171e029ba5a86b74dce6a786affa0590ca95f158be456fb6df",
+      "venue": "Lantern Row",
+      "chapter": 2,
+      "frames": 77,
+      "events": 74
+    },
+    "opening": {
+      "sha256": "82fe4967238daeda6d946751c8fb618dff48ad87f7039f46421a21c8c0d060c5",
+      "venue": "Winter Shoals",
+      "chapter": 2,
+      "frames": 65,
+      "events": 81
+    },
+    "return": {
+      "sha256": "57e5c4d4e292e1c5b0139408308741c9410438c10cd1db1264325325692f7bb3",
+      "venue": "Winter Shoals",
+      "chapter": 4,
+      "frames": 65,
+      "events": 40
+    },
+    "lane": {
+      "sha256": "d70fbe69c2080464c79ea4f3c2ffc8f01edfd6067a45c0609580a28b7d5ab3c2",
+      "venue": "Winter Shoals",
+      "chapter": 1,
+      "frames": 65,
+      "events": 44
+    },
+    "defuse": {
+      "sha256": "a6279db25d1aad690a5777b653c9fd9d5329be5a0c678539285a1897ac7bada4",
+      "venue": "Cinnabar",
+      "chapter": 11,
+      "frames": 61,
+      "events": 71
+    },
+    "firefight": {
+      "sha256": "c6f343abad40e2d746ce9db939b6ff8a72ce2465a6b9f106828a3d2cecd99643",
+      "venue": "Keelwater",
+      "chapter": 9,
+      "frames": 112,
+      "events": 51
+    },
+    "clash": {
+      "sha256": "e02b9951a8a98e2015fb4dfd401f1dbaedda1253b0722617f01c80739636464a",
+      "venue": "Winter Shoals",
+      "chapter": 4,
+      "frames": 65,
+      "events": 90
+    }
+  },
+  "gallerySHA256": "a92255e8f091c49e4822cefc838bbd0da77d11349a5822381b8d4ea559973020",
+  "timingViewport": [
+    400,
+    580
+  ],
+  "order": "alternating, legacy first on even samples",
+  "legacyCast": {
+    "samples": 16,
+    "p50": 905.8,
+    "p95": 1395.6,
+    "p99": 1395.6,
+    "peak": {
+      "geometries": 153,
+      "textures": 15,
+      "calls": 223,
+      "triangles": 182130
+    }
+  },
+  "candidate": {
+    "samples": 16,
+    "p50": 949.4,
+    "p95": 1228.8,
+    "p99": 1228.8,
+    "peak": {
+      "geometries": 153,
+      "textures": 15,
+      "calls": 197,
+      "triangles": 184422
+    }
+  },
+  "labSHA256": "b67b43d28b9d3960d10ebe973565114ef95345f7fec031fd4f3971cb5aad9626",
+  "baselineSHA256": "50f30da8299896bf8957695cde04ff0014616f28a5a4eab3ef95ad74706d9648"
+}

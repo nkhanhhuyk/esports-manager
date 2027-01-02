@@ -12,7 +12,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. All four gallery and interactive layouts passed for the V3 study, as did four portrait drags, sight-to-map switching, visibility, grip, rewind and disposal. Sundertide decoded to 241 different frames. The ZIP rebuilt both review pages byte for byte. Breachwire recording in progress. Do not expand the cast before owner review and device tests.
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Study 3 ready for owner review in the isolated V3 lab at renderer commit 8430488a. Rebuilt Willow, Suri, Belt and Tide, improved port and river surfaces and weapon contact. All 36 paired comparisons, eight screen checks, four portrait drags and both 241-frame recordings verified. All ten replay exports match. The prior 35 Gradle passes cover unchanged app code. Median software readback rose 4.8% with fewer peak calls. See docs/V3/QUALITY_KIT/evidence/review3 for remaining camera, seam, label and device risks. Approval pending. No rollout, APK, production app or save changes.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 

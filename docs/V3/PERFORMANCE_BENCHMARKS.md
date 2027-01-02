@@ -143,3 +143,15 @@ Once the rendering and Gradle jobs finished, the [second audit](QUALITY_KIT/evid
 | Willow and Suri revisions | 16 | 450.5 ms | 744.7 ms | 197 | 184,270 |
 
 Both used 15 textures. With only 16 reads, p95 selects the slowest frame. The lower median and higher maximum do not establish an overall speedup. This is a synchronous diagnostic on the CPU, not a realtime mobile measurement. The change of viewport and concurrent load also preclude comparing absolute times with the first run. Android profiling remains a separate gate.
+
+
+### Articulated costumes · 2 January 2027
+
+[Verification and file hashes](QUALITY_KIT/evidence/review3/results.json) correspond to the rebuilt cast on the revised Winter Shoals terrain. Three.js r160, Chromium WebGL 2 and SwiftShader, 400 × 580, Medium. The test alternated which cast rendered first at each of the same 16 times between ticks 20 and 23.75. The [first pass](QUALITY_KIT/evidence/review3/concurrent.json) shared the two CPU cores with recording. The [repeat below](QUALITY_KIT/evidence/review3/audit.json) ran after recording and video decoding finished. Synchronous readback includes GPU synchronization.
+
+| Characters in the same lab scene | Median ms | p95 ms | p99 ms | Peak calls | Peak triangles | Peak textures |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Production cast | 905.8 | 1395.6 | 1395.6 | 223 | 182,130 | 15 |
+| Willow and Suri rebuilt, ten unchanged | 949.4 | 1228.8 | 1228.8 | 197 | 184,422 | 15 |
+
+At this sample count p95 and p99 both select the single slowest observation. These diagnostics cannot predict Android frame rates. The higher-resolution costume maps cost about 3 MiB more per active candidate than in the last study, assuming uncompressed RGBA8 with mipmaps. The four near meshes together use 41,784 triangles, down from 46,414. That reduction at portrait range does not imply fewer triangles in the full scene. Device memory, WebView startup, battery, thermal stability and sustained frame times remain open. There was no new headless benchmark or APK build. No production assets changed.

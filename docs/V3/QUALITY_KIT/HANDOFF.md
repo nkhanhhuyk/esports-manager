@@ -127,3 +127,7 @@ Resumed at 80c28bf6. The four cast candidates now have shaped glove palms, thumb
 ### Paired capture · 2 January
 
 [Study 3 evidence](evidence/review3/README.md) covers nine selected shots, the shared plan for all 36 comparisons, grip measurements on both operatives and the renderer audit at 8430488a. All four gallery layouts passed. Use the matching `V3-Atelier-Compared.html` with `V3-Atelier-Lab.html`. The original ten StudioTest fixture hashes agree with the stored Gradle result. The full-map labels and the shoulder angle near cover remain visible risks. No change to Kotlin, the shipping renderer or any save. Keep both casts restricted to the lab.
+
+### Final study 3 check · 2 January 2027
+
+The layout, source rebuild and movie checks are complete for this four-model study. See the [review notes and remaining issues](evidence/review3/README.md), [verified media](evidence/review3/results.json) and [host measurements](../PERFORMANCE_BENCHMARKS.md#articulated-costumes--2-january-2027). The updated recordings each contain 241 real samples at 704 × 396. Preserve the previous three review stages as historical evidence. No phone test or production integration. The current direction needs owner review, more seam and close-cover work and Android measurements before any expansion. Do not issue an APK for this lab.
