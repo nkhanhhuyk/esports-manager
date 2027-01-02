@@ -12,12 +12,12 @@ results={}
 for name in ('pre','post','Sundertide','Breachwire'):
     directory=lab/name
     plan=json.loads((directory/'shots.json').read_text())
-    require(len(plan)==(36 if name in ('pre','post') else 121),name)
+    require(len(plan)==(36 if name in ('pre','post') else 241),name)
     if name=='post':
         require(plan==json.loads((lab/'pre/shots.json').read_text()),'capture plan changed')
     if name in ('Sundertide','Breachwire'):
         require(plan==json.loads((lab/(name+'.json')).read_text()),'wrong recording')
-        require([s[3] for s in plan]==[i*.5 for i in range(121)],'non-linear playback')
+        require([s[3] for s in plan]==[i*.25 for i in range(241)],'non-linear playback')
     hashes=[]
     for i,shot in enumerate(plan):
         file=directory/f'{i:03}.jpg'
@@ -25,7 +25,7 @@ for name in ('pre','post','Sundertide','Breachwire'):
         hashes.append(digest(file))
     results[name]=dict(count=len(hashes),different=len(set(hashes)))
     if name in ('Sundertide','Breachwire'):
-        require(len(set(hashes))>110,'static recording')
+        require(len(set(hashes))>220,'static recording')
         results[name]['sha256']=digest(lab/(name+'.mp4'))
 # Compare the complete ordered list. A reordered clip would silently change
 # which match a numeric study cut displays, even if every JSON was present.

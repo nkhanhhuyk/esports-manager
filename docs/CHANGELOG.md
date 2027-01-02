@@ -12,7 +12,7 @@ new one (the first was lost; `docs/BUILD_AND_TEST.md` → Signing). None was tes
 
 ## V3 · active development · 28 December
 
-V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. The V3 lab adds a guided costume close-up and drag inspection, camera-relative Breachwire coast and Sundertide rock lights. The first bank treatment distracted from the lane and was replaced. All four packed Blender sources reopened successfully. See docs/V3/QUALITY_KIT/evidence/review3. Final renderer and layout checks in progress.
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Updated the benchmark models, shaped the hands, added two-arm weapon contact for Belt and Tide, and doubled the recording sample rate. All four GLBs passed validation and skin checks and the Blender sources reopened. Verified the previous gallery hash and recovered the 36 baseline frames. The 35 prior targeted Gradle tests covered the unchanged app. Checking the new grips and recorded gameplay now.
 
 V3 · Sundertide 21 and Breachwire 22 on `codex/v3-foundation` have new silhouettes, larger basins, changing rivers and light, longer objective contests, lane and invasion decisions, hit feedback and coordinated entries. [Watch both replays](V3/PREVIEW.md) · [balance](V3/MATCH_BENCHMARKS.md) · [memory and compatibility](V3/PERFORMANCE_BENCHMARKS.md). Full V3 suite passed 46/46 at e332adb. After packing visibility, 22/22 targeted tests passed. Next check pre-plant 1v2s and individual map bias. Original and Arena are unchanged. No APK or phone run.
 

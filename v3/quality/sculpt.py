@@ -68,6 +68,11 @@ def shell(binding, rows, n=16, shape='', squareness=1):
                 zz+=cos(angle*10)*min(9,depth*.12)*b
             if shape=='bust' and b>0:
                 zz+=max(0,1-abs(y-255)/58)*(6-10*max(0,1-abs(u)*3))*b
+            if shape=='face':
+                # Preserve horizontal facial landmarks while carving the
+                # profile. The rear plate tucks under the occipital bone.
+                zz*=.77 if not fantasy else .86
+                zz+=2*max(0,1-abs(y-landmarks[0]+9)/10)*max(0,b)
             coords.append(xyz(((centre+u*width)*scale,height,zz*scale)))
             weights.append(skin if isinstance(skin,dict) else {skin:1})
             def across(start,end,t):
@@ -134,6 +139,28 @@ def head():
     shell(lambda y:transfer(y,chin-14,chin+22,'Head','Spine'),
           [(chin+d,origin-r,origin+r,rear-r,rear+r,r+3,-2)
            for d,r in [(-27,19),(-4,19),(13,20),(28,23),(53,35)]])
+    if not fantasy:
+        # The head turns independently of the high collar and radio strap.
+        # A sculpted temple, earpiece and hairline break the UV split.
+        for sign in [-1,1]:
+            temple=.063*sign
+            ear=alt(106)
+            jewel('Head',2,temple,ear,.003,.012,.029,.021,10)
+            if tide:
+                jewel('Head',3,sign*.075,ear,.002,.014,.033,.023,12)
+                jewel('Head',8,sign*.085,ear,.002,.006,.015,.012)
+                for i in range(5):
+                    z=-.034+.016*i
+                    loft('Head',1,[(alt(y+i*3),r,r*1.48,sign*xx,z+shift) for y,r,xx,shift in [
+                        (91,.002,.061,-.019),(75,.018,.063,0),(58,.017,.045,.016),
+                        (42,.002,.017,.027)]],8)
+            else:
+                loft('Head',1,[(alt(y),r,d,sign*xx,z) for y,r,d,xx,z in [
+                    (98,.006,.007,.065,.001),(77,.009,.021,.063,-.004),
+                    (56,.014,.056,.053,-.006),(44,.011,.046,.025,-.002)]],10)
+        loft('Spine',3 if tide else 11,[(1.434,.105,.099,0,-.011),
+            (1.505,.09,.083,0,-.014),(1.531,.071,.069,0,-.013)],16)
+        edging('Spine',4 if tide else 9,1.513,.086,.078,0,-.014,.012)
     if willow:
         shell('Head',[(5,188,205,569,586,12,-31),(13,176,216,556,598,31,-29),
            (28,167,225,550,603,39,-24),(40,158,234,540,614,46,-20),
@@ -179,9 +206,9 @@ def head():
         # Side-swept, layered angular forelock, undercut visible at the rear.
         for j in range(8):
             root=.037-.007*j
-            z=.082-.023*j
+            z=.069-.019*j
             loft('Head',1 if j%3 else 6,[(alt(y+j%3*4),r,r*.68,x,z+b)
-               for y,r,x,b in [(107-j*7,.001,-.093-.022*sin(j*2),-.01),
+               for y,r,x,b in [(105-j*4,.001,-.093-.022*sin(j*2),-.01),
                (76-j*3,.022,-.067,.011),(57-j*2,.035,-.032,.004),
                (44-j,.03,root*.36,0),(33-j*.9,.003,root,-.022)]],8)
 
@@ -246,6 +273,35 @@ def body():
           (181,886,1038,1259,1403,41,-55,181,0,73),
           (209,923,1001,1300,1362,23,-53,209,0,36)],16)
     shell(waist,rows,24,'bust' if not belt else '',.75 if belt else .95)
+
+def glove(side,s):
+    # Palm faces the grip. Four distinct curled fingers and a diagonal thumb
+    # share the wrist joint, including in the first-person mesh extraction.
+    joint='Hand'+side
+    radius=1.07 if belt else .94
+    x=s*.245*w
+    def X(t):return x+s*t*radius
+    def Y(t):return .851+t*radius
+    loft(joint,3,[(Y(y),r*radius,d*radius,X(o),z) for y,r,d,o,z in [
+        (-.117,.012,.021,.023,.02),(-.104,.026,.036,.029,.016),
+        (-.071,.029,.047,.032,.017),(-.042,.031,.045,.021,.008),
+        (-.016,.034,.041,.007,0),(.004,.034,.034,.002,0)]],12)
+    edging(joint,9,Y(-.009),.044*radius,.042*radius,x,0,.028)
+    edging(joint,5 if fantasy else 4,Y(-.017),.045*radius,.043*radius,x,0,.006)
+    for j in range(4):
+        y=Y(-.041-.021*j)
+        length=(1,.99,.92,.78)[j]
+        z=.058-.003*j
+        r=(.012 if j<3 else .010)*radius
+        # Individual leather knuckles, intermediate phalanges and fingertips.
+        jewel(joint,9,X(.037),y,z-.017,.022*radius,r*1.1,.019,7)
+        jewel(joint,3,X(.013),y,z,.033*length,r,.014,7)
+        jewel(joint,9,X(-.019*length),y,z-.009,.017,r,.019,7)
+        if j<3:
+            jewel(joint,5 if fantasy else 4,X(.054),y,z-.024,.006,r*.57,.013,8)
+    loft(joint,9,[(Y(y),r,r*1.14,X(a),z) for y,r,a,z in
+        [(-.077,.007,-.037,.039),(-.068,.013,-.043,.031),(-.052,.016,-.045,.008),
+         (-.032,.019,-.031,-.012),(-.015,.009,-.017,-.017)]],10)
 
 def limbs(s):
     side='L' if s<0 else 'R'
@@ -358,8 +414,35 @@ def limbs(s):
         b0,b1=sorted((rear-s*a,rear-s*b))
         seam.append((y,f0,f1,b0,b1,d,0,y,s*(a+b)*.55,(b-a)*.74))
     shell(lambda y:transfer(y,patch[0][0],patch[-1][0],'Spine','Upper'+side),seam,16)
+    sleeve=[row for row in sleeve if row[0]<=landmarks[3]+9]
+    # The skin passes through the low edge of the gauntlet at every pose.
+    y,a,b,d=sleeve[-1]
+    sleeve.append((landmarks[3]+14,a,b,14))
     shell(arm,cut(sleeve,True),16,'',.86)
+    glove(side,s)
     shell(leg,cut(pants,False),16,'',.84)
+    if not fantasy:
+        # Gusset sewn between front and back, full sleeve binding and
+        # rolled gauntlet. The side stays finished under a raised arm.
+        for j,(y,t) in enumerate([(1.022,.06),(1.115,.07)]):
+            x=s*(.147 if belt else .098)
+            loft('Spine',3,[(y-t,.028,.065,x,0),(y,.035,.087,x,0),
+                (y+t,.033,.069,x,0)],10)
+            edging('Spine',4 if tide else 11,y,.035,.089,x,0,.023)
+        if belt:
+            jewel('Upper'+side,11,s*.235,1.37,-.012,.085,.107,.113,12)
+            edging('Upper'+side,3,1.289,.097,.111,s*.253,-.01,.024)
+            # Pull the cloth over the outside of the shoulder, leaving
+            # the shoulder plate proud of the sleeve on the pack side.
+            if s<0:
+                loft('UpperL',11,[(1.318,.085,.1,-.23,0),(1.367,.103,.116,-.235,0),
+                     (1.434,.083,.095,-.224,0),(1.463,.046,.068,-.206,0)],12)
+        else:
+            edging('Fore'+side,3,1.026,.049,.056,s*.218,0,.039)
+            edging('Fore'+side,8,1.021,.05,.057,s*.218,0,.008)
+        # The cuff overlaps the joint, including when the arm bends back.
+        loft('Fore'+side,3,[(.819,.036,.037,.245*w*s,0),(.846,.046,.046,.245*w*s,0),
+            (.882,.043,.044,.245*w*s,0),(.891,.035,.039,.245*w*s,0)],10)
     if belt and s>0:
         shell('UpperR',[(151,279,288,497,504,12,0,155,114,12),
             (164,275,303,478,507,34,0,168,125,26),
@@ -418,6 +501,19 @@ def pattern():
         limbs(s)
         cloth(s)
     if willow:
+        # Engraved ferrules, pommel and pierced crown on the orbit staff.
+        x=.245*w
+        for y in [.116,.146,.641,.924,1.201,1.231]:
+            edging('Grip',5,y,.026,.026,x,.04,.015)
+        jewel('Grip',4,x,.084,.04,.030,.054,.028,8)
+        loft('Grip',4,[(1.212,.021,.022,x,.04),(1.281,.046,.042,x,.04),
+            (1.332,.026,.024,x,.04)],10)
+        edging('Grip',5,1.308,.043,.041,x,.04,.026)
+        for s in (-1,1):
+            for j in range(3):
+                jewel('Grip',4 if j==0 else 5,x+s*(.119-.018*j),1.449+.043*j,.036,
+                    .022,.061,.017,8)
+            jewel('Grip',5,x+s*.101,1.593,.04,.018,.056,.016)
         # Orbit staff with an open crescent head.
         loft('Grip',5,[(.057,.015,.016,.245*w,.04),(.798,.019,.019,.245*w,.04),(1.326,.024,.026,.245*w,.04)])
         for s in [-1,1]:

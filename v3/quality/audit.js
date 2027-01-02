@@ -16,6 +16,30 @@ async () => {
    if(which!==n)launch(n);
    while(!pilot.ready)await new Promise(resolve=>requestAnimationFrame(resolve));
  };
+ // The gun and the two glove centres must agree after seeking, even if
+ // the AnimationMixer suppresses writes of identical keyframe values.
+ await game(7);
+ stats.contact={};
+ for(const slot of [5,8]){
+  const paint=()=>window.take([7,'model',slot,7,2,2,-1,400,420])[0];
+  const current=paint();
+  const root=stage.children.find(o=>o.visible&&o.getObjectByName('HandR'));
+  check(root&&pilot.active().includes(D.cast[slot][1]),'missing shooter');
+  const inv=root.matrixWorld.clone().invert();
+  const point=(id,y=0,z=0)=>new T.Vector3(0,y,z).applyMatrix4(root.getObjectByName(id).matrixWorld).applyMatrix4(inv);
+  const shoulder=point('UpperR');
+  const centre=new T.Vector3(.057,shoulder.y+.008,shoulder.z+.253);
+  const weapon=D.frames[7].u[slot][7];
+  const offset=weapon===0?[-.035,-.108,.045]:[-.049,-.017,Math.min(.207,barrels[weapon]*.34)];
+  const misses=[
+    point('HandR',-.017,-.069).distanceTo(centre.clone().add(new T.Vector3(.021,-.076,.005))),
+    point('HandL',-.017,-.069).distanceTo(centre.clone().add(new T.Vector3(...offset)))
+  ];
+  check(misses.every(e=>e<.006),'unseated glove '+slot+' '+misses);
+  stats.contact[D.cast[slot][1]]={weapon,modelSpaceError:misses};
+  measure('pose',slot,50.5,-1);
+  check(paint()===current,'shooter changed on rewind');
+ }
  // Full-map fog cannot activate an unseen character even for the silhouette pass.
  window.vw=400;window.vh=580;
  await game(9);

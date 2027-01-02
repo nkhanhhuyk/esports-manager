@@ -25,7 +25,7 @@ python3 -I v3/quality/capture.py "$LAB/pilot.html" "$LAB/post"
 python3 -I v3/quality/reel.py "$LAB"
 for title in Breachwire Sundertide; do
   python3 -I v3/quality/capture.py "$LAB/pilot.html" "$LAB/$title" "$LAB/$title.json"
-  ffmpeg -framerate 8 -i "$LAB/$title/%03d.jpg" -c:v libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart "$LAB/$title.mp4"
+  ffmpeg -framerate 16 -i "$LAB/$title/%03d.jpg" -c:v libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart "$LAB/$title.mp4"
 done
 ```
 
@@ -54,3 +54,9 @@ Capture uses Chromium + SwiftShader without network access. It asks the game's W
 The front and back sheets live in [textures](textures/README.md). `atlas.py` packs each pair into one 768 × 1024 area plus a swatch strip on a square map. `shell` in `sculpt.py` converts the garment sections to shared seam vertices with separate UVs on each side. Move the front and rear landmarks together if editing a style. Preserve HandR and HandL skin groups for the first-person glove extracts. Check shoulder bridges at maximum reach and the slanted hat brim from above.
 
 In the guided viewer choose a **portrait** under **Study shots**, then drag sideways to turn the model. Use **−** to step back to a full-body view. The lab capture and interactive tour have separate hashes. Keep the same pilot for the whole evidence run. The body projection review is recorded in [review3](../../docs/V3/QUALITY_KIT/evidence/review3).
+
+### Hand contact and recordings
+
+The trigger hand and support hand are separate targets in gun space. `supportRig` solves each elbow from the imported bone lengths and the target centre. During a reload the support target travels to the magazine. The solver restores the previous unsolved animation pose before sampling again so scrubbing cannot compound the correction. It leaves the original objective, ability, falling and hidden-unit logic alone. `audit.js` checks both grip points from the actual skinned bones in model view and compares a repeat frame after seeking to the reload.
+
+The current reel uses four samples per 250 ms replay tick. Each of the two clips has 241 original renderer samples from tick 0 to 60 at 704 × 396 and plays at 16 frames per second. Capture rate is independent of the phone graphics settings. A frame's presence in these recordings does not establish live device performance.

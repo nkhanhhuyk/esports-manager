@@ -27,7 +27,8 @@ async function prepare(name){
  }
  root.visible=false;root.matrixAutoUpdate=false;
  stage.add(root);
- actorsById.set(name,{root,actions,mixer,levels,wrist:part('Grip'),head:part('Head')});
+ actorsById.set(name,{root,actions,mixer,levels,wrist:part('Grip'),head:part('Head'),
+  mount:(name==='Belt'||name==='Tide')?supportRig(part):null});
 }
 function release(key){
  const entry=actorsById.get(key);
@@ -71,6 +72,75 @@ behindCover.vertexShader=behindCover.vertexShader.replace('void main(){',`
  #include <begin_vertex>
  #include <skinning_vertex>
  vec4 p=vec4(transformed,1.);`);
+// Fit both arms to the same articulated receiver. The rig's joints use
+// Blender Z-up local axes. Solve in model space so turns and LOD don't
+// change either hand's contact point. Keep the mixer pose for restoration
+// (an unchanged action time can make Three skip the next track write).
+function supportRig(part){
+ const basis=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-PI/2);
+ const arms=[1,-1].map(sign=>{
+  const id=sign===1?'R':'L';
+  const bones=['Upper','Fore','Hand'].map(k=>part(k+id));
+  const axes=bones.slice(1).map(b=>b.position.clone().applyQuaternion(basis));
+  const lengths=axes.map(v=>v.length());
+  return {sign,bones,axes:axes.map(v=>v.normalize()),lengths,pose:bones.map(()=>new T.Quaternion())};
+ });
+ const inverse=new T.Matrix4(),rotation=new T.Quaternion(),parent=new T.Quaternion();
+ const axis=new T.Vector3(),bend=new T.Vector3(),toward=new T.Vector3();
+ const jointPos=new T.Vector3(),target=new T.Vector3(),hand=new T.Quaternion(),gunTurn=new T.Quaternion();
+ const origin=new T.Vector3(),turn=new T.Euler(),world=new T.Quaternion();
+ let changed=false;
+ function reset(){
+  if(!changed)return;
+  for(const {bones,pose} of arms)for(let i=0;i<3;i++)bones[i].quaternion.copy(pose[i]);
+  changed=false;
+ }
+ function seat(root,model,flash,tilt,run){
+  inverse.copy(root.matrixWorld).invert();
+  world.setFromRotationMatrix(rotationFrame.extractRotation(root.matrixWorld));
+  const pitch=-.17*flash-.43*tilt+.11*run,roll=.46*tilt;
+  gunTurn.setFromEuler(turn.set(pitch,0,roll,'YXZ'));
+  origin.setFromMatrixPosition(arms[0].bones[0].matrixWorld).applyMatrix4(inverse);
+  origin.set(.057-.032*tilt,origin.y+.008-.085*tilt-.03*run,origin.z+.253+.018*run);
+  for(const arm of arms){
+   const {sign,bones,axes,lengths:[a,b],pose}=arm;
+   const [shoulder,elbow,wrist]=bones;
+   for(let i=0;i<3;i++)pose[i].copy(bones[i].quaternion);
+   const support=sign<0,pistol=model===0;
+   // The support hand leaves the fore-end for the magazine during the
+   // same reload phase that removes the magazine from the gun mesh.
+   if(!support)target.set(.021,-.076,.005);
+   else if(pistol)target.set(-.035,-.108,.045);
+   else target.set(-.049,-.017-.179*tilt,lerp(min(.207,barrels[model]*.34),.16,tilt));
+   target.applyQuaternion(gunTurn).add(origin);
+   hand.setFromEuler(turn.set(support?-1.31:-.81,sign*.11,support?-.25:.09,'YXZ')).premultiply(gunTurn);
+   target.sub(axis.set(0,-.069,.017).applyQuaternion(hand));
+   jointPos.setFromMatrixPosition(shoulder.matrixWorld).applyMatrix4(inverse);
+   axis.copy(target).sub(jointPos);
+   const d=clip(axis.length(),abs(a-b)+.001,a+b-.001);
+   axis.normalize();
+   const along=(d*d+a*a-b*b)/(2*d);
+   bend.set(sign*(support?.23:.68),-1,-.33);
+   bend.addScaledVector(axis,-bend.dot(axis)).normalize().multiplyScalar(sqrt(max(0,a*a-along*along)));
+   shoulder.parent.getWorldQuaternion(parent);
+   for(let i=0;i<3;i++){
+    if(i===2)rotation.copy(hand);
+    else {
+     toward.copy(axis).multiplyScalar(i?d-along:along).addScaledVector(bend,i?-1:1);
+     rotation.setFromUnitVectors(axes[i],toward.normalize());
+    }
+    rotation.multiply(basis).premultiply(world);
+    bones[i].quaternion.copy(parent.invert()).multiply(rotation);
+    parent.copy(rotation);
+   }
+   shoulder.updateMatrixWorld(true);
+  }
+  changed=true;
+  return origin;
+ }
+ const rotationFrame=new T.Matrix4();
+ return {reset,seat};
+}
 const gripPosition=new T.Vector3(), local=new T.Matrix4();
 figure=function(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,spawn,travel=0,reload=0,lean=0,steer=0){
  const name=D.cast[i][1], rig=actorsById.get(name);
@@ -109,6 +179,7 @@ figure=function(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
   if(flinch)sample('hit'+suffix,.5,flinch*(1-fallen));
   if(fallen)sample('death'+suffix,fallen,fallen);
  }
+ rig.mount?.reset();
  mixer.update(0);
  root.updateMatrixWorld(true);
  spellLight(rig,action,scale);
@@ -116,8 +187,11 @@ figure=function(p,i,u,x,z,yaw,time,stride,run,action,pain,fallen,scale,channel,s
   local.copy(root.matrixWorld).invert().multiply(wrist.matrixWorld);
   gripPosition.setFromMatrixPosition(local);
   const tilt=loading?sin(reload*PI):0;
-  joint(gripPosition.x,gripPosition.y+.069,gripPosition.z,
-    -.17*(action?.flash||0)-.43*tilt,0,.46*tilt);
+  const kick=action?.flash||0;
+  const fitted=rig.mount&&!channel&&!casting&&!fallen&&scale*spawn>.001;
+  const at=fitted?rig.mount.seat(root,u[7],kick,tilt,run):gripPosition;
+  joint(at.x,at.y+(fitted?0:.069),at.z,
+    -.17*kick-.43*tilt+(fitted?.11*run:0),0,.46*tilt);
   if(channel)terminal(D.frames[Math.floor(time)].bomb==='PLANTING',time,true);
   else if(casting)device(type,phase,palette[name]);
   else gun(u[7],(action?.flash||0)*opts.fx,palette[name],lod===0,tilt);

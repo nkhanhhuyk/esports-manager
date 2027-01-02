@@ -1,18 +1,18 @@
 {
   "Belt": {
-    "glbBytes": 1367780,
+    "glbBytes": 1726832,
     "levels": {
       "Far": {
-        "vertices": 1265,
-        "bufferBytes": 139456
+        "vertices": 2139,
+        "bufferBytes": 225968
       },
       "Mid": {
-        "vertices": 2713,
-        "bufferBytes": 214752
+        "vertices": 4549,
+        "bufferBytes": 351288
       },
       "Near": {
-        "vertices": 4924,
-        "bufferBytes": 329724
+        "vertices": 8329,
+        "bufferBytes": 547848
       }
     },
     "mipmappedRGBA8Bytes": 5941928,
@@ -30,19 +30,19 @@
     }
   },
   "Tide": {
-    "glbBytes": 1201784,
+    "glbBytes": 1612948,
     "levels": {
       "Far": {
-        "vertices": 1050,
-        "bufferBytes": 119220
+        "vertices": 2068,
+        "bufferBytes": 219112
       },
       "Mid": {
-        "vertices": 2251,
-        "bufferBytes": 181672
+        "vertices": 4320,
+        "bufferBytes": 336216
       },
       "Near": {
-        "vertices": 4136,
-        "bufferBytes": 279692
+        "vertices": 8053,
+        "bufferBytes": 530332
       }
     },
     "mipmappedRGBA8Bytes": 5941928,
@@ -60,19 +60,19 @@
     }
   },
   "Willow": {
-    "glbBytes": 1582276,
+    "glbBytes": 1899952,
     "levels": {
       "Far": {
-        "vertices": 1116,
-        "bufferBytes": 128832
+        "vertices": 1921,
+        "bufferBytes": 207412
       },
       "Mid": {
-        "vertices": 2504,
-        "bufferBytes": 201008
+        "vertices": 4071,
+        "bufferBytes": 319212
       },
       "Near": {
-        "vertices": 4697,
-        "bufferBytes": 315044
+        "vertices": 7728,
+        "bufferBytes": 509376
       }
     },
     "mipmappedRGBA8Bytes": 5941928,
@@ -90,19 +90,19 @@
     }
   },
   "Suri": {
-    "glbBytes": 1458172,
+    "glbBytes": 1657160,
     "levels": {
       "Far": {
-        "vertices": 1308,
-        "bufferBytes": 145532
+        "vertices": 1778,
+        "bufferBytes": 193456
       },
       "Mid": {
-        "vertices": 2758,
-        "bufferBytes": 220932
+        "vertices": 3697,
+        "bufferBytes": 293244
       },
       "Near": {
-        "vertices": 5225,
-        "bufferBytes": 349216
+        "vertices": 7191,
+        "bufferBytes": 474932
       }
     },
     "mipmappedRGBA8Bytes": 5941928,
