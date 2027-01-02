@@ -1,5 +1,7 @@
 # V3 changes · unreleased
 
+V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Four reconstructed models in the isolated V3 viewer. Matched 36 shot pairs to the previous study and passed gallery controls at all four phone and foldable sizes. The renderer checks passed for both gun grips, repeat seeks, team visibility and disposal. Evidence in docs/V3/QUALITY_KIT/evidence/review3. Movie and interactive tour verification in progress. Device tests and art approval pending.
+
 V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. Updated the benchmark models, shaped the hands, added two-arm weapon contact for Belt and Tide, and doubled the recording sample rate. All four GLBs passed validation and skin checks and the Blender sources reopened. Verified the previous gallery hash and recovered the 36 baseline frames. The 35 prior targeted Gradle tests covered the unchanged app. Checking the new grips and recorded gameplay now.
 
 V3 · Reinforcements and team tactics · Standalone V3 on codex/v3-foundation. The V3 lab adds a guided costume close-up and drag inspection, camera-relative Breachwire coast and Sundertide rock lights. The first bank treatment distracted from the lane and was replaced. All four packed Blender sources reopened successfully. See docs/V3/QUALITY_KIT/evidence/review3. Final renderer and layout checks in progress.

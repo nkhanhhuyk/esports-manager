@@ -1,6 +1,6 @@
 """Audit captured sequences. Fails for missing frames, mismatched shots or a substituted replay."""
 from pathlib import Path
-import sys, hashlib, json, math, base64
+import sys, hashlib, json, math, base64, subprocess
 
 lab=Path(sys.argv[1])
 studio=Path(__file__).resolve().parents[1]/'app/build/studio'
@@ -26,7 +26,19 @@ for name in ('pre','post','Sundertide','Breachwire'):
     results[name]=dict(count=len(hashes),different=len(set(hashes)))
     if name in ('Sundertide','Breachwire'):
         require(len(set(hashes))>220,'static recording')
-        results[name]['sha256']=digest(lab/(name+'.mp4'))
+        movie=lab/(name+'.mp4')
+        # Decode and count the encoded frames too. The input JPEG list cannot
+        # catch a truncated MP4 or an export with the wrong playback speed.
+        stream,=json.loads(subprocess.check_output([
+            'ffprobe','-v','error','-select_streams','v','-count_frames',
+            '-show_entries','stream=codec_name,nb_read_frames,width,height,avg_frame_rate,duration',
+            '-of','json',str(movie)]))['streams']
+        require(int(stream['nb_read_frames'])==len(plan) and stream['avg_frame_rate']=='16/1',
+                'wrong movie cadence '+name)
+        require(stream['codec_name']=='h264' and all(frame[-2:]==[stream['width'],stream['height']]
+                for frame in plan) and abs(float(stream['duration'])-len(plan)/16)<.001,
+                'wrong movie dimensions or duration '+name)
+        results[name].update(sha256=digest(movie),stream=stream)
 # Compare the complete ordered list. A reordered clip would silently change
 # which match a numeric study cut displays, even if every JSON was present.
 summary={}
@@ -62,7 +74,15 @@ for page in pages:
             raw=base64.b64decode(bundle[row['file']],validate=True)
             require(hashlib.sha256(raw).hexdigest()==row['sha256'],row['file']+' changed')
 results['replays']=summary
-results['gallerySHA256']=digest(lab/'comparison.html')
+gallery=lab/'comparison.html'
+pairs,_=json.JSONDecoder().raw_decode(gallery.read_text().split('<script>const data=',1)[1])
+require(len(pairs)==36,'missing pairs')
+for i,pair in enumerate(pairs):
+    for field,side in [('before','pre'),('after','post')]:
+        kind,b64=pair[field].split(',',1)
+        require(kind=='data:image/jpeg;base64' and base64.b64decode(b64,validate=True)==
+                (lab/side/f'{i:03}.jpg').read_bytes(),f'wrong {side} image in gallery {i}')
+results['gallerySHA256']=digest(gallery)
 measurements=json.loads((lab/'post/audit.json').read_text())
 require(measurements['viewport']==[400,580],'timing viewport changed')
 results['timingViewport']=measurements['viewport']

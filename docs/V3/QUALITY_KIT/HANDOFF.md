@@ -123,3 +123,7 @@ Added guided portraits with camera-only yaw on drag. Reshot the final harbour ho
 ### Wrist seating · 2 Jan 2027
 
 Resumed at 80c28bf6. The four cast candidates now have shaped glove palms, thumbs, knuckles, fingers and cuff overlap. A two-link arm solve in `v3/quality/pilot.js` seats the Breachwire grips in weapon space and leaves the simulation unchanged. The heads now have shorter profiles and fitted temple details. Updated renderer checks include a return seek and a contact tolerance for each hand. The reel sampling rate is doubled to 16 Hz. Four saved Blender files reopened, the ten clip and skin checks passed and all four final GLBs have zero validation errors or warnings. The new wrist and playback captures are in progress. The earlier 35 passing Android tests on the same app code are recorded in `evidence/review3/gradle.json`.
+
+### Paired capture · 2 January
+
+[Study 3 evidence](evidence/review3/README.md) covers nine selected shots, the shared plan for all 36 comparisons, grip measurements on both operatives and the renderer audit at 8430488a. All four gallery layouts passed. Use the matching `V3-Atelier-Compared.html` with `V3-Atelier-Lab.html`. The original ten StudioTest fixture hashes agree with the stored Gradle result. The full-map labels and the shoulder angle near cover remain visible risks. No change to Kotlin, the shipping renderer or any save. Keep both casts restricted to the lab.
